@@ -2,27 +2,36 @@
 
 面向高校学术会议场景的**「网页 + 微信小程序」双端会务服务系统**，用一套线上流程替代纸质表单与临时建群，打通**报名注册、议程发布、签到接待、资料分发与 AI 会务问答**全闭环。
 
-> **模拟数据说明**：本仓库默认初始化的会议 `PTU-2026`（`2026 PTU 人工智能与软件工程学术研讨会`）及其参会者（林知远、苏清禾、周砚白等）、议程、资料与公告均为**虚构模拟数据**，仅用于功能演示与联调验收，不涉及任何真实个人信息。
+> **模拟数据与隐私隔离说明**：本仓库默认初始化的会议 `PTU-2026`（`2026 PTU 人工智能与软件工程学术研讨会`）及其参会者（林知远、苏清禾、周砚白等）、议程、资料与公告均为**虚构模拟数据**，仅用于功能演示与联调验收，不涉及任何真实个人信息。本地数据库 `data/` 与 `.env` 已配置在 `.gitignore` 中，严禁将真实身份信息、密钥或 API Key 提交至仓库。
 
 ---
 
-## 核心功能规划
+## 核心功能与阶段进展
 
-| 端侧 | 角色定位 | 当前状态 | 规划完整能力 |
+| 端侧 / 阶段 | 角色定位 | 当前状态 | 能力说明 / 后续规划 |
 | :--- | :--- | :--- | :--- |
-| **Web 工作台**（`frontend/`） | 主办方 / 会务组 | v0.1 脚手架：会议总览 KPI、4 套主题切换、议程展示、快速签到核销、资料列表、离线 AI 问答 | Phase 2：会议/议程增删改、报名审核与 CSV 导出、扫码/输码核销台、资料与公告发布、主办方口令校验 |
-| **微信小程序**（`miniprogram/`） | 参会者随身端 | v0.1 脚手架：4 标签导航（首页/议程/签到/资料与问答）、双主题样式、基础逻辑单测 | Phase 3：在线报名生成电子参会证二维码、议程筛选与收藏、一键签到、资料查阅下载、AI 会务问答 |
-| **后端服务**（`confmind/`） | 统一 API 与数据层 | **Phase 1 已完成**：FastAPI + SQLite WAL 写事务、主办方轻量口令校验、会议/议程/资料/公告 CRUD、报名筛选与状态审计、防公式注入 CSV 导出、纯 Python 签到二维码 PNG、幂等扫码核销、离线来源卡片 + 可选 LLM 增强问答与多线程并发压测 | 接入真实线上模型与正式 RBAC/JWT 权限体系（演示后演进） |
+| **后端服务**（`confmind/`） | 统一 API 与数据层（FastAPI + SQLite WAL） | **Phase 1 已全部完成** | 8 张核心数据表、并发事务加固、主办方轻量口令保护、21 个 REST 接口、纯 Python 二维码 PNG、UTF-8 BOM 防公式注入 CSV 导出、离线有据与可选云端脱敏增强 AI 问答（`pytest` 32 项通过） |
+| **Web 主办方工作台**（`frontend/`） | 主办方 / 会务组（React 19 + Vite 6 + Tailwind v4） | **Phase 2（2.1 / 2.2 / 2.3）已全部完成** | ① 4 套皮肤（闽派书院 / 晴空玻璃 / 暖阳手账 / 书院夜灯）+ Lucian 触感壳层、居中顶部横向 FLIP 弹簧导航、会议切换与新建、口令解锁会话、堆叠弹簧 Toast；<br>② 总览看板（紫霄日/夜插画、演示二维码、4 KPI、SVG 签到率环形图、身份分布条）与 4 大居中放大悬浮交互看板（议程编排 CRUD、报名审核与 CSV 导出及真实二维码电子票据、现场核销签到台含朱砂落印动画与 Web Audio 提示音、资料分发与公告发布）；<br>③ 智会 Muse AI 侧栏（文档精读模式、宽窄切换、上下文检索范围胶囊、2×2 Spaces、冲突巡检、来源跳转、公告草稿经主办方口令审批直连发布）与底部毛玻璃 `Ctrl+K` 快捷命令胶囊 |
+| **微信小程序**（`miniprogram/`） | 参会者随身端（Uni-app Vue 3） | **v0.1 脚手架** | 已具备 4 页基础结构、宣纸/夜灯双主题框架及 `test:logic` 与 H5/小程序双端构建能力；**完整参会端交互与后端联调将在 Phase 3 落地** |
+| **竞赛交付打包** | 演示与材料归档 | **Phase 4（规划中）** | 演示视频录制、说明文档生成、Cloudflare Tunnel 演示脚本、干净源码包与报名表 |
 
 ## 目录结构
 
 ```text
 ConfMind/
-├─ confmind/                 # FastAPI 后端（api / db / schemas / cli）
+├─ confmind/                 # FastAPI 后端（api / db / schemas / qr / ai / cli）
 ├─ tests/                    # 后端 pytest 回归测试与 PTU 合规守卫
-├─ frontend/                 # React 19 + Vite 6 + Tailwind v4 Web 工作台
+├─ frontend/                 # React 19 + Vite 6 + Tailwind v4 Web 主办方工作台
+│  ├─ src/
+│  │  ├─ api/                # 后端 REST 客户端封装
+│  │  ├─ components/         # 工作台面板、悬浮看板、Muse AI 侧栏与 Ctrl+K 胶囊
+│  │  └─ utils/              # 数据格式化、提示音与交互辅助工具
+│  └─ tests/
+│     └─ logic.test.mjs      # Web 端纯逻辑单元测试
 ├─ miniprogram/              # Uni-app Vue 3 微信小程序（兼容 H5 预览）
 ├─ docs/
+│  ├─ prototypes/
+│  │  └─ frontend-prototype.html  # 可交互产品原型（Web 工作台 + 小程序预览）
 │  ├─ competition-requirements.md  # 竞赛规则、选题锁定与提交清单
 │  ├─ spec-v1.md                   # v1.0 数据表与 REST 接口契约
 │  └─ HANDOFF-START.md             # 新对话续接开发交接蓝图
@@ -81,11 +90,14 @@ npm run build:mp-weixin   # 构建微信小程序包至 dist/build/mp-weixin
 uv run pytest -q
 uv run ruff check confmind tests
 
-# Web 端类型检查与构建
-cd frontend && npm run build
+# Web 端逻辑单测、类型检查与构建（仓库根目录）
+npm --prefix frontend run test:logic
+npm --prefix frontend run build
 
-# 小程序纯逻辑单测与双目标构建
-cd miniprogram && npm run test:logic && npm run build:h5 && npm run build:mp-weixin
+# 小程序纯逻辑单测与双目标构建（仓库根目录）
+npm --prefix miniprogram run test:logic
+npm --prefix miniprogram run build:h5
+npm --prefix miniprogram run build:mp-weixin
 ```
 
 ## 文档索引

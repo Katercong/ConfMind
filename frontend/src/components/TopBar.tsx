@@ -1,4 +1,4 @@
-import { Lock, Plus, RefreshCw, Unlock } from "lucide-react";
+import { Lock, Plus, RefreshCw, Sparkles, Unlock } from "lucide-react";
 import { THEMES, type ThemeId } from "../theme";
 import type { ConferenceSummary } from "../types";
 import { SpringSegment, type SegmentOption } from "./SpringSegment";
@@ -12,6 +12,7 @@ export interface TopBarProps {
   onAuthAction: () => void;
   onRefresh: () => void;
   refreshing: boolean;
+  onOpenMuse: () => void;
   theme: ThemeId;
   onThemeChange: (id: ThemeId) => void;
 }
@@ -32,6 +33,7 @@ export function TopBar({
   onAuthAction,
   onRefresh,
   refreshing,
+  onOpenMuse,
   theme,
   onThemeChange,
 }: TopBarProps) {
@@ -113,6 +115,16 @@ export function TopBar({
               className={refreshing ? "cm-spin" : undefined}
               aria-hidden="true"
             />
+          </button>
+
+          <button
+            type="button"
+            className="cm-btn cm-btn-sm cm-btn-primary"
+            onClick={onOpenMuse}
+            title="打开智会 Muse AI 会务助手"
+          >
+            <Sparkles size={14} aria-hidden="true" />
+            <span>智会 Muse</span>
           </button>
 
           <SpringSegment<ThemeId>

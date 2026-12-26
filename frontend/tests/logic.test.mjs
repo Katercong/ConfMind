@@ -41,6 +41,16 @@ import {
   normalizeCheckinInput,
   validateSessionTimes,
 } from "../src/utils/format.ts";
+import {
+  buildAnnouncementDraft,
+  buildCommandItems,
+  buildRetrievalTrace,
+  detectSessionConflicts,
+  formatAiModeLabel,
+  formatSourceCardLabel,
+  isAnnouncementDraftIntent,
+  mapSourceCardToBoard,
+} from "../src/utils/muse.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
@@ -355,6 +365,17 @@ describe("static compliance checks", () => {
     }
   });
 
+  it("README.md contains zero occurrences of forbidden 4-character university name", () => {
+    const forbidden = "\u8386\u7530\u5b66\u9662";
+    const readmePath = path.resolve(FRONTEND_DIR, "..", "README.md");
+    const content = fs.readFileSync(readmePath, "utf8");
+    assert.equal(
+      content.includes(forbidden),
+      false,
+      "Forbidden university name found in README.md"
+    );
+  });
+
   it("frontend/src/utils/ and frontend/src/components/ have zero 'transition: all' and zero stopPropagation()", () => {
     const targetDirs = [
       path.join(FRONTEND_DIR, "src", "utils"),
@@ -476,5 +497,292 @@ describe("utils/format.ts", () => {
     assert.equal(formatDateTimeShort("   "), "—");
     assert.equal(formatDateTimeShort("2026-05-16T09:30:00+08:00"), "2026-05-16 09:30");
     assert.equal(formatDateTimeShort("2026-05-16 14:05"), "2026-05-16 14:05");
+  });
+});
+
+describe("utils/muse.ts", () => {
+  function createSampleOverview() {
+    return {
+      conference: {
+        id: 1,
+        code: "PTU-2026",
+        title: "PTU 智能计算与校园服务研讨会",
+        subtitle: "AI + 校园服务",
+        venue: "PTU 学术报告厅",
+        start_date: "2026-05-16",
+        end_date: "2026-05-17",
+        organizer: "PTU 会务组",
+        status: "ongoing",
+        is_demo: true,
+        stats: {
+          registration_count: 120,
+          checked_in_count: 85,
+          session_count: 2,
+          material_count: 2,
+          announcement_count: 2,
+          checkin_rate: 70.8,
+        },
+      },
+      sessions: [
+        {
+          id: 1,
+          conference_code: "PTU-2026",
+          title: "大模型与校园知识库实践",
+          speaker: "林教授",
+          affiliation: "PTU 信息学院",
+          track: "主论坛",
+          room: "101 报告厅",
+          start_time: "2026-05-16 09:00",
+          end_time: "2026-05-16 10:30",
+          abstract: "介绍 RAG 架构在高校会议中的应用",
+          sort_order: 1,
+        },
+        {
+          id: 2,
+          conference_code: "PTU-2026",
+          title: "边缘计算与智慧教室",
+          speaker: "陈研究员",
+          affiliation: "PTU 实验中心",
+          track: "分论坛",
+          room: "202 会议室",
+          start_time: "2026-05-16 10:30",
+          end_time: "2026-05-16 12:00",
+          abstract: "探讨低延迟边缘部署",
+          sort_order: 2,
+        },
+      ],
+      registrations: [
+        {
+          id: 101,
+          conference_code: "PTU-2026",
+          name: "张明",
+          organization: "PTU 计算机系",
+          role: "学生代表",
+          contact: "13800138001",
+          checkin_code: "CF-2026001",
+          status: "checked_in",
+          created_at: "2026-05-01T09:00:00",
+          checked_in_at: "2026-05-16T08:30:00",
+        },
+        {
+          id: 102,
+          conference_code: "PTU-2026",
+          name: "李华",
+          organization: "PTU 科研处",
+          role: "特邀嘉宾",
+          contact: "lihua-secret@example.edu.cn",
+          checkin_code: "CF-2026002",
+          status: "registered",
+          created_at: "2026-05-02T10:00:00",
+          checked_in_at: null,
+        },
+      ],
+      materials: [
+        {
+          id: 201,
+          conference_code: "PTU-2026",
+          session_id: 1,
+          title: "大会议程与报到手册",
+          category: "handbook",
+          file_url: "/files/handbook.pdf",
+          file_size: "2.4 MB",
+          summary: "包含交通指引与会场平面图",
+          download_count: 42,
+          published_at: "2026-05-10T10:00:00",
+        },
+        {
+          id: 202,
+          conference_code: "PTU-2026",
+          session_id: 2,
+          title: "边缘计算报告幻灯片",
+          category: "slides",
+          file_url: "/files/edge-slides.pdf",
+          file_size: "5.1 MB",
+          summary: "第二场分论坛演讲稿",
+          download_count: 18,
+          published_at: "2026-05-15T18:00:00",
+        },
+      ],
+      announcements: [
+        {
+          id: 301,
+          conference_code: "PTU-2026",
+          title: "开幕式入场核验提醒",
+          body: "请提前 15 分钟到达主会场完成扫码签到。",
+          level: "important",
+          published_at: "2026-05-15T20:00:00",
+        },
+        {
+          id: 302,
+          conference_code: "PTU-2026",
+          title: "茶歇安排通知",
+          body: "上午 10:30 在大厅提供茶歇。",
+          level: "info",
+          published_at: "2026-05-15T21:00:00",
+        },
+      ],
+    };
+  }
+
+  it("detectSessionConflicts detects overlapping time ranges and returns empty for non-overlapping sessions", () => {
+    const overview = createSampleOverview();
+    assert.deepEqual(detectSessionConflicts(overview.sessions), []);
+
+    const overlapping = [
+      ...overview.sessions,
+      {
+        ...overview.sessions[1],
+        id: 3,
+        title: "并行圆桌讨论",
+        start_time: "2026-05-16 10:00",
+        end_time: "2026-05-16 11:00",
+      },
+    ];
+    const conflicts = detectSessionConflicts(overlapping);
+    assert.equal(conflicts.length, 2);
+    assert.equal(conflicts[0].first.id, 1);
+    assert.equal(conflicts[0].second.id, 3);
+    assert.match(conflicts[0].summary, /时间重叠/);
+    assert.equal(conflicts[1].first.id, 2);
+    assert.equal(conflicts[1].second.id, 3);
+  });
+
+  it("buildRetrievalTrace lists only enabled scopes with privacy filter note and handles all-false", () => {
+    const overview = createSampleOverview();
+
+    const fullTrace = buildRetrievalTrace(
+      { stats: true, sessions: true, materials: true, announcements: true },
+      overview
+    );
+    assert.equal(
+      fullTrace,
+      "已检索 会务实时统计 / 议程(2场) / 资料(2份) / 公告(2条) · 已过滤隐私字段"
+    );
+
+    const partialTrace = buildRetrievalTrace(
+      { stats: false, sessions: true, materials: false, announcements: true },
+      overview
+    );
+    assert.equal(partialTrace, "已检索 议程(2场) / 公告(2条) · 已过滤隐私字段");
+
+    const noneTrace = buildRetrievalTrace(
+      { stats: false, sessions: false, materials: false, announcements: false },
+      overview
+    );
+    assert.equal(noneTrace, "未勾选检索范围 · 仅使用基础会议信息");
+  });
+
+  it("isAnnouncementDraftIntent and buildAnnouncementDraft detect draft intents, set level, and exclude contact PII", () => {
+    assert.equal(isAnnouncementDraftIntent("帮我草拟一条签到提醒公告"), true);
+    assert.equal(isAnnouncementDraftIntent("请拟定会务公告"), true);
+    assert.equal(isAnnouncementDraftIntent("请问主会场在哪里？"), false);
+    assert.equal(isAnnouncementDraftIntent("目前有多少人已签到？"), false);
+
+    const overview = createSampleOverview();
+    const normalDraft = buildAnnouncementDraft(overview, "草拟一条报到通知");
+    assert.equal(normalDraft.level, "info");
+    assert.equal(normalDraft.title.includes("PTU"), true);
+    assert.equal(normalDraft.body.includes("PTU"), true);
+
+    const urgentDraft = buildAnnouncementDraft(overview, "起草一条重要紧急通知");
+    assert.equal(urgentDraft.level, "important");
+
+    for (const draft of [normalDraft, urgentDraft]) {
+      const combined = `${draft.title}\n${draft.body}`;
+      for (const reg of overview.registrations) {
+        assert.equal(
+          combined.includes(reg.contact),
+          false,
+          `Attendee contact PII leaked in announcement draft: ${reg.contact}`
+        );
+      }
+    }
+  });
+
+  it("mapSourceCardToBoard, formatSourceCardLabel, and formatAiModeLabel handle all kinds and modes", () => {
+    assert.equal(mapSourceCardToBoard("session"), "agenda");
+    assert.equal(mapSourceCardToBoard("registration_stats"), "checkin");
+    assert.equal(mapSourceCardToBoard("material"), "materials");
+    assert.equal(mapSourceCardToBoard("announcement"), "materials");
+    assert.equal(mapSourceCardToBoard("conference"), null);
+
+    assert.equal(
+      formatSourceCardLabel({ kind: "conference", title: "PTU-2026", detail: "", ref_id: null }),
+      "会议信息 · PTU-2026"
+    );
+    assert.equal(
+      formatSourceCardLabel({
+        kind: "session",
+        title: "这是一场标题特别特别长超过十八个字符的学术报告",
+        detail: "",
+        ref_id: 1,
+      }),
+      "议程 · 这是一场标题特别特别长超过十八个字符…"
+    );
+    assert.equal(
+      formatSourceCardLabel({ kind: "registration_stats", title: "  ", detail: "", ref_id: null }),
+      "实时统计"
+    );
+    assert.equal(
+      formatSourceCardLabel({ kind: "material", title: "会务手册", detail: "", ref_id: 201 }),
+      "资料 · 会务手册"
+    );
+    assert.equal(
+      formatSourceCardLabel({ kind: "announcement", title: "入场提醒", detail: "", ref_id: 301 }),
+      "公告 · 入场提醒"
+    );
+
+    assert.equal(formatAiModeLabel("offline_grounded"), "离线有据模式");
+    assert.equal(formatAiModeLabel("llm_augmented"), "云端增强模式");
+  });
+
+  it("buildCommandItems returns quick actions, filters entities, caps at 8, and never leaks contact PII", () => {
+    const overview = createSampleOverview();
+
+    const defaultItems = buildCommandItems(overview, "", false);
+    assert.equal(defaultItems.length, 7);
+    assert.equal(defaultItems.every((item) => item.category === "action"), true);
+    assert.equal(
+      defaultItems.some((item) => item.id === "action-auth" && item.label === "解锁主办方口令"),
+      true
+    );
+
+    const unlockedNullOverview = buildCommandItems(null, "", true);
+    assert.equal(
+      unlockedNullOverview.some(
+        (item) => item.id === "action-auth" && item.label === "锁定主办方口令"
+      ),
+      true
+    );
+
+    const regResults = buildCommandItems(overview, "张明", true);
+    assert.equal(regResults.some((item) => item.category === "registration" && item.label.includes("CF-2026001")), true);
+
+    const sessionResults = buildCommandItems(overview, "林教授", true);
+    assert.equal(sessionResults.some((item) => item.category === "session" && item.label.includes("大模型")), true);
+
+    const materialResults = buildCommandItems(overview, "幻灯片", true);
+    assert.equal(materialResults.some((item) => item.category === "material" && item.label.includes("边缘计算")), true);
+
+    const announcementResults = buildCommandItems(overview, "茶歇", true);
+    assert.equal(announcementResults.some((item) => item.category === "announcement" && item.label.includes("茶歇安排")), true);
+
+    const broadResults = buildCommandItems(overview, "PTU", true);
+    assert.equal(broadResults.length <= 8, true);
+
+    const queriesToCheck = ["", "PTU", "张明", "李华", "13800138001", "lihua-secret@example.edu.cn", "CF-"];
+    for (const q of queriesToCheck) {
+      const items = buildCommandItems(overview, q, true);
+      assert.equal(items.length <= 8, true);
+      for (const item of items) {
+        for (const reg of overview.registrations) {
+          assert.equal(
+            item.label.includes(reg.contact) || item.meta.includes(reg.contact),
+            false,
+            `Attendee contact PII leaked in command item for query "${q}"`
+          );
+        }
+      }
+    }
   });
 });

@@ -21,9 +21,11 @@ import {
 } from "./api/client";
 import { AgendaPanel } from "./components/AgendaPanel";
 import { CheckinPanel } from "./components/CheckinPanel";
+import { CommandPill } from "./components/CommandPill";
 import { CreateConferenceModal } from "./components/CreateConferenceModal";
 import { MaterialsPanel } from "./components/MaterialsPanel";
 import { ModalFrame } from "./components/ModalFrame";
+import { MuseSidebar } from "./components/MuseSidebar";
 import { OverviewBoard, type PopupBoardKey } from "./components/OverviewBoard";
 import { RegistrationsPanel } from "./components/RegistrationsPanel";
 import { SpringNavBar, type NavTabCounts } from "./components/SpringNavBar";
@@ -116,6 +118,7 @@ export default function App() {
   const [unlockOpen, setUnlockOpen] = useState<boolean>(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [createConfOpen, setCreateConfOpen] = useState<boolean>(false);
+  const [museOpen, setMuseOpen] = useState<boolean>(false);
 
   const { toasts, pushToast, dismissToast, pauseAll, resumeAll } = useToasts();
 
@@ -377,6 +380,48 @@ export default function App() {
     [popupBoard]
   );
 
+  const handleOpenMuse = useCallback(() => {
+    setMuseOpen(true);
+  }, []);
+
+  const handleCloseMuse = useCallback(() => {
+    setMuseOpen(false);
+  }, []);
+
+  const handleCommandOpenBoard = useCallback((board: PopupBoardKey) => {
+    setPopupBoard(board);
+  }, []);
+
+  const handleMuseOpenBoard = useCallback(
+    (board: PopupBoardKey) => {
+      setMuseOpen(false);
+      if (activeTab === "overview") {
+        setPopupBoard(board);
+      } else {
+        setActiveTab(board);
+      }
+    },
+    [activeTab]
+  );
+
+  const museContextLabel = popupBoard
+    ? popupBoard === "agenda"
+      ? "议程管理弹窗"
+      : popupBoard === "registrations"
+        ? "报名审核弹窗"
+        : popupBoard === "checkin"
+          ? "现场核销弹窗"
+          : "资料与公告弹窗"
+    : activeTab === "overview"
+      ? "会议总览"
+      : activeTab === "agenda"
+        ? "议程管理"
+        : activeTab === "registrations"
+          ? "报名审核"
+          : activeTab === "checkin"
+            ? "现场核销"
+            : "资料与公告";
+
   const handleQuickCopyCode = useCallback(
     (code: string) => {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -522,13 +567,31 @@ export default function App() {
           <div className="cm-card flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs theme-ink-secondary">
               <Sparkles size={16} aria-hidden="true" />
-              <span>
-                Phase 2.2 四大核心会务面板已全部接入：Muse AI 侧栏与底部{" "}
-                <strong className="theme-ink-primary">Ctrl+K</strong> 快捷胶囊将在{" "}
-                <strong className="theme-ink-primary">Phase 2.3</strong> 接入。
+              <span className="font-medium theme-ink-primary">
+                PTU 会务工作台 · Web 全功能就绪
               </span>
             </div>
-            <span className="cm-badge cm-badge-ok">PTU 会务工作台 · Phase 2.2</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="cm-btn cm-btn-sm cm-btn-primary"
+                onClick={handleOpenMuse}
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                <span>唤起智会 Muse</span>
+              </button>
+              <button
+                type="button"
+                className="cm-btn cm-btn-sm"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new KeyboardEvent("keydown", { key: "k", ctrlKey: true })
+                  );
+                }}
+              >
+                <span>快捷键 Ctrl+K</span>
+              </button>
+            </div>
           </div>
         </>
       );
@@ -555,6 +618,7 @@ export default function App() {
         onAuthAction={handleAuthAction}
         onRefresh={() => void handleRefresh()}
         refreshing={refreshing}
+        onOpenMuse={handleOpenMuse}
         theme={theme}
         onThemeChange={handleThemeChange}
       />
@@ -615,6 +679,17 @@ export default function App() {
         )}
       </main>
 
+      <CommandPill
+        overview={overview}
+        isOrganizerUnlocked={organizerUnlocked}
+        onOpenBoard={handleCommandOpenBoard}
+        onNavigateTab={setActiveTab}
+        onOpenMuse={handleOpenMuse}
+        onOpenCreateConference={handleOpenCreateConference}
+        onAuthAction={handleAuthAction}
+        onQuickCheckin={handleQuickCheckin}
+      />
+
       <ModalFrame
         open={popupBoard !== null && overview !== null}
         width="lg"
@@ -641,6 +716,18 @@ export default function App() {
       >
         {popupBoard ? renderBoardPanel(popupBoard) : null}
       </ModalFrame>
+
+      <MuseSidebar
+        open={museOpen}
+        onClose={handleCloseMuse}
+        overview={overview}
+        contextLabel={museContextLabel}
+        isOrganizerUnlocked={organizerUnlocked}
+        onRequestUnlock={handleRequestUnlock}
+        onChanged={handleBoardChanged}
+        onOpenBoard={handleMuseOpenBoard}
+        onToast={pushToast}
+      />
 
       <ToastStack
         toasts={toasts}
