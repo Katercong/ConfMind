@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onUnmounted, ref, watch } from 'vue'
 import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import QRCode from 'qrcode'
 import { useConferenceStore } from '../../composables/useConferenceStore'
@@ -10,6 +10,7 @@ import {
   formatAttendeeStatus,
   getAttendeeStatusMeta,
   normalizeCheckinCode,
+  parseScannedQrResult,
 } from '../../utils/logic'
 
 const QR_SIZE = 180
@@ -31,13 +32,30 @@ const {
 
 const codeInput = ref('')
 const busy = ref(false)
+const scanBusy = ref(false)
+const continuousScan = ref(false)
 const qrError = ref('')
 const resultFeedback = ref<{ ok: boolean; msg: string; status?: string } | null>(null)
+let nextScanTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearNextScanTimer() {
+  if (nextScanTimer !== null) {
+    clearTimeout(nextScanTimer)
+    nextScanTimer = null
+  }
+}
+
+onUnmounted(() => {
+  clearNextScanTimer()
+})
 
 watch(
   [activeConferenceCode, activeCheckinCode],
   ([conference, code], [previousConference, previousCode]) => {
-    if (conference !== previousConference) resultFeedback.value = null
+    if (conference !== previousConference) {
+      resultFeedback.value = null
+      clearNextScanTimer()
+    }
     if (conference !== previousConference || !codeInput.value || codeInput.value === previousCode) {
       codeInput.value = code
     }
@@ -161,6 +179,57 @@ async function syncStatus() {
   await loadOverview()
   void nextTick(() => {
     setTimeout(drawPassQr, 40)
+  })
+}
+
+async function handleScanCheckin() {
+  if (busy.value || scanBusy.value) return
+  clearNextScanTimer()
+
+  // #ifdef H5
+  if (typeof window !== 'undefined' || typeof uni.scanCode !== 'function') {
+    resultFeedback.value = {
+      ok: false,
+      msg: '当前为网页预览模式，请在微信真机使用原生扫一扫，或使用电脑核销台摄像头/识图核销。',
+    }
+    uni.showToast?.({ title: '请在微信真机扫码', icon: 'none' })
+    return
+  }
+  // #endif
+
+  if (typeof uni.scanCode !== 'function') {
+    resultFeedback.value = {
+      ok: false,
+      msg: '当前环境不支持调用扫一扫，请使用下方签到码核销或电脑核销台。',
+    }
+    return
+  }
+
+  const originCode = activeConferenceCode.value
+  scanBusy.value = true
+  uni.scanCode({
+    onlyFromCamera: false,
+    scanType: ['qrCode'],
+    success: async (res) => {
+      scanBusy.value = false
+      if (originCode !== activeConferenceCode.value) return
+      const parsed = parseScannedQrResult(res?.result || '', originCode)
+      if (!parsed.ok) {
+        resultFeedback.value = { ok: false, msg: parsed.error }
+        return
+      }
+      codeInput.value = parsed.payload
+      await submitCheckin(parsed.payload)
+      if (continuousScan.value && resultFeedback.value?.ok && originCode === activeConferenceCode.value) {
+        nextScanTimer = setTimeout(() => {
+          nextScanTimer = null
+          void handleScanCheckin()
+        }, 900)
+      }
+    },
+    fail: () => {
+      scanBusy.value = false
+    },
   })
 }
 
@@ -310,18 +379,35 @@ onPullDownRefresh(async () => {
     </view>
 
     <view class="cm-card mt-3">
-      <view class="text-sm font-bold">快捷签到码核销</view>
-      <view class="mt-1 text-xs" style="color: var(--cm-muted)">
-        支持输入 CF-XXXXXX 或 CONFMIND: 扫码载荷；重复提交保持严格幂等。
+      <view class="flex items-center justify-between gap-2">
+        <view class="text-sm font-bold">现场扫码与快捷核销</view>
+        <text
+          class="cm-chip"
+          :class="continuousScan ? 'cm-chip-active' : ''"
+          @click="continuousScan = !continuousScan"
+        >
+          {{ continuousScan ? '连续扫码：开' : '连续扫码' }}
+        </text>
       </view>
+      <view class="mt-1 text-xs" style="color: var(--cm-muted)">
+        工作人员可直扫参会者二维码一秒核销；也可输入签到码，重复提交不会重算人数。
+      </view>
+      <button
+        class="cm-btn-primary mt-3 w-full"
+        data-testid="mp-scan-checkin-btn"
+        :disabled="busy || scanBusy"
+        @click="handleScanCheckin"
+      >
+        {{ scanBusy ? '正在唤起相机…' : '扫一扫核销（工作人员）' }}
+      </button>
       <input
         v-model="codeInput"
         class="cm-input cm-num mt-3"
         placeholder="输入签到码或二维码载荷"
         :disabled="busy"
       />
-      <button class="cm-btn-primary mt-3 w-full" :disabled="busy || inputCancelled" @click="submitCheckin()">
-        {{ busy ? '核销中…' : '立即签到核销' }}
+      <button class="cm-btn-ghost mt-2 w-full" :disabled="busy || inputCancelled" @click="submitCheckin()">
+        {{ busy ? '核销中…' : '按签到码立即核销' }}
       </button>
 
       <view

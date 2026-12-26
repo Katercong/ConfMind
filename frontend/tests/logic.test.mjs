@@ -54,6 +54,12 @@ import {
   mapSourceCardToBoard,
 } from "../src/utils/muse.ts";
 import { buildBentoMetrics } from "../src/utils/overview.ts";
+import {
+  createScanCooldownGuard,
+  decodeImageDataQr,
+  parseScannedCheckinPayload,
+} from "../src/utils/qrScanner.ts";
+import QRCode from "qrcode";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
@@ -1055,5 +1061,80 @@ describe("utils/overview.ts buildBentoMetrics", () => {
       checkin: { checkedIn: 0, total: 0, rate: 0 },
       materials: { materialCount: 0, announcementCount: 0, latestTitle: "暂无资料与公告" },
     });
+  });
+});
+
+describe("utils/qrScanner.ts", () => {
+  it("parseScannedCheckinPayload accepts valid conference payloads and direct codes, rejects mismatch and garbage", () => {
+    assert.deepEqual(
+      parseScannedCheckinPayload("CONFMIND:PTU-2026:CF-123456", "PTU-2026"),
+      {
+        ok: true,
+        payload: "CONFMIND:PTU-2026:CF-123456",
+        checkinCode: "CF-123456",
+        method: "qr",
+      }
+    );
+
+    const mismatch = parseScannedCheckinPayload("CONFMIND:OTHER-2026:CF-123456", "PTU-2026");
+    assert.equal(mismatch.ok, false);
+    assert.match(mismatch.reason, /OTHER-2026/);
+    assert.match(mismatch.reason, /PTU-2026/);
+
+    assert.deepEqual(parseScannedCheckinPayload("  cf-123456  ", "PTU-2026"), {
+      ok: true,
+      payload: "CF-123456",
+      checkinCode: "CF-123456",
+      method: "qr",
+    });
+
+    assert.equal(parseScannedCheckinPayload("", "PTU-2026").ok, false);
+    assert.equal(parseScannedCheckinPayload("   ", "PTU-2026").ok, false);
+    assert.equal(parseScannedCheckinPayload("ab", "PTU-2026").ok, false);
+    assert.equal(parseScannedCheckinPayload("CONFMIND:PTU-2026", "PTU-2026").ok, false);
+    assert.equal(parseScannedCheckinPayload("CONFMIND:PTU-2026:12", "PTU-2026").ok, false);
+  });
+
+  it("createScanCooldownGuard suppresses duplicates within window, allows distinct codes and resets cleanly", () => {
+    const guard = createScanCooldownGuard(2500);
+    assert.equal(guard.shouldAccept("CF-123456", 1000), true);
+    assert.equal(guard.shouldAccept("cf-123456", 2000), false);
+    assert.equal(guard.shouldAccept("CF-999999", 2100), true);
+    assert.equal(guard.shouldAccept("CF-123456", 3499), false);
+    assert.equal(guard.shouldAccept("CF-123456", 3500), true);
+    assert.equal(guard.shouldAccept("   ", 4000), false);
+
+    guard.reset();
+    assert.equal(guard.shouldAccept("CF-123456", 3600), true);
+  });
+
+  it("decodeImageDataQr decodes a synthetic white-backed RGBA QR buffer with quiet zone", () => {
+    const payload = "CONFMIND:PTU-2026:CF-123456";
+    const qr = QRCode.create(payload, { errorCorrectionLevel: "M" });
+    const size = qr.modules.size;
+    const scale = 4;
+    const quietZone = 4;
+    const dim = (size + quietZone * 2) * scale;
+    const data = new Uint8ClampedArray(dim * dim * 4).fill(255);
+
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        if (!qr.modules.data[r * size + c]) continue;
+        const startY = (r + quietZone) * scale;
+        const startX = (c + quietZone) * scale;
+        for (let dy = 0; dy < scale; dy += 1) {
+          for (let dx = 0; dx < scale; dx += 1) {
+            const idx = ((startY + dy) * dim + (startX + dx)) * 4;
+            data[idx] = 0;
+            data[idx + 1] = 0;
+            data[idx + 2] = 0;
+            data[idx + 3] = 255;
+          }
+        }
+      }
+    }
+
+    assert.equal(decodeImageDataQr({ data, width: dim, height: dim }), payload);
+    assert.equal(decodeImageDataQr({ data: new Uint8ClampedArray(0), width: 0, height: 0 }), null);
   });
 });

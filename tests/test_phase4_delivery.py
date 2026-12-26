@@ -299,6 +299,7 @@ def test_tts_invalidates_stale_sapi_beats_in_edge_mode(
 def test_cdp_client_exposes_selector_and_wait_helpers() -> None:
     assert callable(getattr(cdp_client.ChromeCdpSession, "move_click_selector", None))
     assert callable(getattr(cdp_client.ChromeCdpSession, "wait_for_js", None))
+    assert callable(getattr(cdp_client.ChromeCdpSession, "set_file_input_files", None))
 
 
 def test_capture_uses_v1_organizer_token_and_web_v2_selectors() -> None:

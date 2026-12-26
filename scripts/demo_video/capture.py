@@ -122,6 +122,36 @@ def _lookup_demo_checkin_code(backend_url: str) -> str:
     )
 
 
+def _download_registration_qr(backend_url: str, checkin_code: str, out_path: Path) -> Path:
+    url = f"{backend_url}/api/v1/conferences/{DEMO_CONFERENCE}/registrations/{checkin_code}/qrcode"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(url, timeout=10) as resp:
+        out_path.write_bytes(resp.read())
+    return out_path
+
+
+def _hover_ripple(cdp: ChromeCdpSession, selector: str, *, wait_ms: int = 400) -> bool:
+    """Move the visual cursor over an element with a ripple, without clicking it."""
+    hit = cdp.eval_js(
+        f"""
+        (() => {{
+          const el = document.querySelector({json.dumps(selector)});
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return null;
+          const x = Math.round(r.left + r.width / 2);
+          const y = Math.round(r.top + r.height / 2);
+          if (window.__cmCursorMove) window.__cmCursorMove(x, y);
+          if (window.__cmCursorRipple) window.__cmCursorRipple(x, y);
+          return {{ x, y }};
+        }})();
+        """
+    )
+    if wait_ms > 0:
+        time.sleep(wait_ms / 1000.0)
+    return bool(hit)
+
+
 def _click_agenda_bookmark_by_time(cdp: ChromeCdpSession, time_token: str, wait_ms: int = 500) -> bool:
     js = f"""
     (() => {{
@@ -354,6 +384,7 @@ def _record_dual_checkin(
     target_code = _lookup_demo_checkin_code(backend_url)
     b0_s, _b0_e = _beat_window(beats, 0, dur)
     b1_s, _b1_e = _beat_window(beats, 1, dur)
+    qr_png = _download_registration_qr(backend_url, target_code, raw_dir / "demo_pass_qr.png")
 
     with (
         ChromeCdpSession(width=g["web_w"], height=g["web_h"], mobile=False) as web_cdp,
@@ -374,15 +405,17 @@ def _record_dual_checkin(
         web_rec.start()
         mob_rec.start()
         try:
-            # Beat 0: Web checks in target_code -> cinnabar stamp -> click again to show non-duplicate
+            # Beat 0: open check-in desk -> show camera/image scan entries -> live-decode real QR PNG
             _wait_until(t0, b0_s + 0.4)
             if not web_cdp.move_click_selector('[data-testid="bento-card-checkin"]', wait_ms=650):
                 web_cdp.move_click_selector('[data-testid="nav-tab-checkin"]', wait_ms=650)
-            _wait_until(t0, b0_s + 1.8)
-            web_cdp.fill_by_placeholder("CF-", target_code)
-            _wait_until(t0, b0_s + 2.8)
-            web_cdp.move_click_text("立即核销", wait_ms=1000)
-            _wait_until(t0, b0_s + 6.5)
+            _wait_until(t0, b0_s + 2.4)  # viewer sees camera + image-scan entries
+            _hover_ripple(web_cdp, '[data-testid="upload-qr-image-btn"]', wait_ms=600)
+            _wait_until(t0, b0_s + 3.6)
+            web_cdp.set_file_input_files('[data-testid="qr-image-input"]', [str(qr_png.resolve())])
+            web_cdp.wait_for_js("(document.body.innerText || '').includes('已核销')", timeout_sec=4.0)
+            # Click again -> repeat scan must not double-count
+            _wait_until(t0, b0_s + 6.8)
             web_cdp.move_click_text("立即核销", wait_ms=900)
 
             # Beat 1: Mobile taps sync -> stamps live; Web returns to overview showing updated ring
@@ -390,6 +423,8 @@ def _record_dual_checkin(
             mob_cdp.move_click_text("同步", exact=True, wait_ms=1000)
             _wait_until(t0, b1_s + 3.2)
             web_cdp.move_click_selector('[data-testid="nav-tab-overview"]', wait_ms=700)
+            _wait_until(t0, b1_s + 4.8)
+            mob_cdp.smooth_scroll_to(300, wait_ms=500)
             _wait_until(t0, dur)
         finally:
             web_mp4 = web_rec.stop_and_encode(

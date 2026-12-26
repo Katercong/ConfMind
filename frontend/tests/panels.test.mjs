@@ -8,6 +8,7 @@ import ts from "typescript";
 import * as client from "../src/api/client.ts";
 import * as format from "../src/utils/format.ts";
 import * as muse from "../src/utils/muse.ts";
+import * as qrScanner from "../src/utils/qrScanner.ts";
 import * as theme from "../src/theme.ts";
 
 const require = createRequire(import.meta.url);
@@ -35,6 +36,7 @@ async function mount(t, name, props = {}, api = {}) {
     if (id.endsWith("api/client")) return { ...client, ...api };
     if (id.endsWith("/format")) return format;
     if (id.endsWith("/muse")) return muse;
+    if (id.endsWith("/qrScanner")) return qrScanner;
     if (id === "./theme") return theme;
     if (id.endsWith("/ToastStack")) return { useToasts: () => ({ pushToast: onToast }) };
     if (id.startsWith(".")) return new Proxy({}, { get: (_, key) => key });
@@ -372,4 +374,70 @@ test("public overview and check-in types omit contact, protected rows require it
   assert.equal(field("CheckinResult", "registration").getProperty("contact")?.name, undefined);
   assert.equal(checker.typeToString(field("RegistrationItem", "contact")), "string");
   assert.equal(checker.typeToString(field("RegistrationStatusResult", "registration")), "RegistrationItem");
+});
+
+test("CheckinPanel renders QR scan, image upload, and continuous-scan controls", async t => {
+  const ui = await mount(t, "CheckinPanel", {
+    conferenceCode: "PTU-2026",
+    sampleRegistrations: [],
+    onChanged: async () => true,
+  });
+  const buttons = ui.find("button");
+  const byTestId = (id) => buttons.find((b) => b["data-testid"] === id);
+  assert.ok(byTestId("toggle-camera-scan-btn"));
+  assert.ok(byTestId("upload-qr-image-btn"));
+  assert.ok(byTestId("continuous-scan-toggle"));
+  assert.equal(byTestId("continuous-scan-toggle")["aria-pressed"], false);
+});
+
+test("CheckinPanel continuous scan clears input and schedules refocus after valid check-in", async t => {
+  const submitted = [];
+  const scheduled = [];
+  const ui = await mount(t, "CheckinPanel", {
+    conferenceCode: "PTU-2026",
+    sampleRegistrations: [],
+    onChanged: async () => true,
+  }, {
+    submitCheckin: async (code, payload) => {
+      submitted.push({ code, payload });
+      return {
+        already_checked_in: false,
+        checked_in_at: "2026-05-16T08:45:00Z",
+        checked_in_count: 1,
+        registration_count: 10,
+        method: payload.method,
+        operator: payload.operator,
+        registration: {
+          id: 1,
+          conference_code: "PTU-2026",
+          name: "测试参会者",
+          organization: "PTU",
+          role: "学生代表",
+          checkin_code: "CF-123456",
+          status: "checked_in",
+          created_at: "2026-05-01T10:00:00Z",
+          checked_in_at: "2026-05-16T08:45:00Z",
+        },
+      };
+    },
+  });
+  window.setTimeout = (fn, delay) => {
+    scheduled.push({ fn, delay });
+    return scheduled.length;
+  };
+
+  const toggle = () => ui.find("button").find((b) => b["data-testid"] === "continuous-scan-toggle");
+  await act(async () => { toggle().onClick(); });
+  assert.equal(toggle()["aria-pressed"], true);
+
+  await fill(ui, { "checkin-code-input": "CONFMIND:PTU-2026:CF-123456" });
+  await submit(ui);
+
+  assert.equal(submitted.length, 1);
+  assert.equal(submitted[0].code, "PTU-2026");
+  assert.equal(submitted[0].payload.checkin_code, "CONFMIND:PTU-2026:CF-123456");
+  assert.equal(ui.find("input").find((i) => i.id === "checkin-code-input").value, "");
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].delay, 60);
+  assert.doesNotThrow(() => scheduled[0].fn());
 });

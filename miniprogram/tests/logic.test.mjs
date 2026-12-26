@@ -20,6 +20,7 @@ import {
   getAttendeeStatusMeta,
   isSafeMaterialUrl,
   normalizeCheckinCode,
+  parseScannedQrResult,
   sanitizePublicAttendee,
   toggleBookmarkId,
   validateRegistrationForm,
@@ -54,7 +55,7 @@ function fixture(api = {}) {
     setClipboardData() {},
   }
   const modules = {
-    vue: { ...vue, nextTick() {} },
+    vue: { ...vue, nextTick() {}, onUnmounted() {} },
     '@dcloudio/uni-app': { onShow() {}, onPullDownRefresh() {} },
     qrcode: {},
     '../config/env': env,
@@ -296,6 +297,119 @@ test('buildQrPayload formats canonical CONFMIND payload', () => {
   assert.equal(buildQrPayload('ptu-2026', ' cf-100 002 '), 'CONFMIND:PTU-2026:CF-100002')
   assert.equal(buildQrPayload('', 'CF-100002'), '')
   assert.equal(buildQrPayload('PTU-2026', ''), '')
+})
+
+test('parseScannedQrResult parses valid QR, rejects cross-conference, accepts plain code, and rejects invalid text', () => {
+  assert.deepEqual(parseScannedQrResult('CONFMIND:PTU-2026:CF-123456', 'PTU-2026'), {
+    ok: true,
+    payload: 'CONFMIND:PTU-2026:CF-123456',
+    checkinCode: 'CF-123456',
+    method: 'qr',
+  })
+  assert.deepEqual(parseScannedQrResult(' confmind:ptu-2026:cf-123 456 ', 'ptu-2026'), {
+    ok: true,
+    payload: 'CONFMIND:PTU-2026:CF-123456',
+    checkinCode: 'CF-123456',
+    method: 'qr',
+  })
+
+  const cross = parseScannedQrResult('CONFMIND:OTHER-2026:CF-123456', 'PTU-2026')
+  assert.equal(cross.ok, false)
+  assert.match(cross.error, /OTHER-2026/)
+
+  const incomplete = parseScannedQrResult('CONFMIND:PTU-2026:', 'PTU-2026')
+  assert.equal(incomplete.ok, false)
+
+  assert.deepEqual(parseScannedQrResult('cf-123456', 'PTU-2026'), {
+    ok: true,
+    payload: 'CF-123456',
+    checkinCode: 'CF-123456',
+    method: 'code',
+  })
+
+  assert.equal(parseScannedQrResult('', 'PTU-2026').ok, false)
+  assert.equal(parseScannedQrResult('   ', 'PTU-2026').ok, false)
+  assert.equal(parseScannedQrResult('AB', 'PTU-2026').ok, false)
+  assert.equal(parseScannedQrResult('CONFMIND:PTU-2026:AB', 'PTU-2026').ok, false)
+})
+
+test('checkin handleScanCheckin verifies valid QR with method qr and blocks wrong-conference QR', async () => {
+  const calls = []
+  const store = fixture({
+    fetchOverview: (code) => overview(code, [attendee('CF-123456')]),
+    performCheckin: async (code, payload) => {
+      calls.push({ code, payload })
+      return { registration: attendee('CF-123456', 'checked_in'), message: '签到成功' }
+    },
+  })
+  store.overview.value = overview('A', [attendee('CF-123456')])
+  const page = store.page('checkin')
+
+  let onSuccess
+  store.uni.scanCode = ({ success }) => {
+    onSuccess = success
+  }
+
+  await page.handleScanCheckin()
+  await onSuccess({ result: 'CONFMIND:A:CF-123456' })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].code, 'A')
+  assert.equal(calls[0].payload.checkin_code, 'CONFMIND:A:CF-123456')
+  assert.equal(calls[0].payload.method, 'qr')
+  assert.equal(page.resultFeedback.value?.ok, true)
+
+  await page.handleScanCheckin()
+  await onSuccess({ result: 'CONFMIND:B:CF-123456' })
+  assert.equal(calls.length, 1)
+  assert.equal(page.resultFeedback.value?.ok, false)
+  assert.match(page.resultFeedback.value?.msg || '', /会议 B/)
+})
+
+test('checkin handleScanCheckin queues next scan when continuousScan is enabled', async () => {
+  const origSetTimeout = globalThis.setTimeout
+  const origClearTimeout = globalThis.clearTimeout
+  const scheduled = []
+  let nextTimerId = 1
+
+  globalThis.setTimeout = (fn, delay) => {
+    const id = nextTimerId++
+    scheduled.push({ id, fn, delay })
+    return id
+  }
+  globalThis.clearTimeout = (id) => {
+    const idx = scheduled.findIndex((item) => item.id === id)
+    if (idx >= 0) scheduled.splice(idx, 1)
+  }
+
+  try {
+    const store = fixture({
+      fetchOverview: (code) => overview(code, [attendee('CF-123456')]),
+      performCheckin: async () => ({ registration: attendee('CF-123456', 'checked_in'), message: '签到成功' }),
+    })
+    store.overview.value = overview('A', [attendee('CF-123456')])
+    const page = store.page('checkin')
+    page.continuousScan.value = true
+
+    let scanCount = 0
+    let pendingSuccess = null
+    store.uni.scanCode = ({ success }) => {
+      scanCount += 1
+      pendingSuccess = success
+    }
+
+    await page.handleScanCheckin()
+    assert.equal(scanCount, 1)
+    await pendingSuccess({ result: 'CONFMIND:A:CF-123456' })
+    assert.equal(page.resultFeedback.value?.ok, true)
+
+    const queued = scheduled.find((item) => item.delay === 900)
+    assert.ok(queued, 'expected a 900ms delayed scan to be scheduled')
+    queued.fn()
+    assert.equal(scanCount, 2)
+  } finally {
+    globalThis.setTimeout = origSetTimeout
+    globalThis.clearTimeout = origClearTimeout
+  }
 })
 
 test('filterSessionsByTrack returns all or matching track sessions', () => {

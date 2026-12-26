@@ -24,6 +24,48 @@ export function buildQrPayload(conferenceCode, checkinCode) {
   return `CONFMIND:${code}:${normalized}`
 }
 
+export function parseScannedQrResult(rawText, activeConferenceCode) {
+  const cleaned = String(rawText || '').trim()
+  if (!cleaned) {
+    return { ok: false, error: '未识别到有效的签到二维码，请重试' }
+  }
+  const expected = String(activeConferenceCode || '').trim().toUpperCase()
+  if (cleaned.toUpperCase().startsWith('CONFMIND:')) {
+    const parts = cleaned.split(':').map((part) => part.trim())
+    if (parts.length < 3 || !parts[1] || !parts[2]) {
+      return { ok: false, error: '二维码内容格式不完整，请重新对准电子参会证' }
+    }
+    const confCode = parts[1].toUpperCase()
+    if (expected && confCode !== expected) {
+      return {
+        ok: false,
+        error: `该二维码属于会议 ${confCode}，请先切换至对应会议`,
+      }
+    }
+    const checkinCode = normalizeCheckinCode(parts[2])
+    if (!checkinCode || checkinCode.length < 4) {
+      return { ok: false, error: '二维码中的签到码无效，请重试' }
+    }
+    const targetConf = expected || confCode
+    return {
+      ok: true,
+      payload: `CONFMIND:${targetConf}:${checkinCode}`,
+      checkinCode,
+      method: 'qr',
+    }
+  }
+  const checkinCode = normalizeCheckinCode(cleaned)
+  if (!checkinCode || checkinCode.length < 4) {
+    return { ok: false, error: '未识别到有效的签到码，请重试' }
+  }
+  return {
+    ok: true,
+    payload: checkinCode,
+    checkinCode,
+    method: 'code',
+  }
+}
+
 export function filterSessionsByTrack(sessions, track) {
   const list = Array.isArray(sessions) ? sessions : []
   const target = String(track || '').trim()

@@ -74,19 +74,22 @@
 ### 2.5 Phase 4 竞赛交付打包与音画升级（已完成，提交 `6232733` / `c76222d`）
 
 - **核心自动化脚本（`scripts/`，零新增 Python 第三方依赖）**：
-  - `scripts/cdp_client.py`：纯标准库 RFC6455 WebSocket Chrome/Edge 无头 CDP 客户端（新增 `move_click_selector` 与 `wait_for_js`）、节流帧录制器与独立临时 SQLite 双端服务托管器（Web + 小程序 H5 静态资源 + FastAPI API）。
+  - `scripts/cdp_client.py`：纯标准库 RFC6455 WebSocket Chrome/Edge 无头 CDP 客户端（新增 `move_click_selector`、`wait_for_js`、`DOM.enable` 及 `set_file_input_files`）、节流帧录制器与独立临时 SQLite 双端服务托管器（Web + 小程序 H5 静态资源 + FastAPI API）。
   - `scripts/public_demo.py` 与 `scripts/start_public_demo.ps1`：答辩现场一键托管 `frontend/dist` 与后端 API，支持 `--check-only` 环境预检与自动拉起 `cloudflared` 临时 HTTPS 隧道（若未安装则给出清晰本地访问地址与安装提示）。
   - `scripts/package_source.py`：仅打包干净源码与核心文档（自动剔除 `data/`、`.env`、`node_modules/`、`.venv/`、`outputs/`、`work/`、`dist/`），内置禁用校名、遗留名称、真实密钥模式与压缩包内容自动审计。
   - `scripts/build_submission_doc.py`：纯 Python OpenXML `.docx` 生成器 + 实时 CDP 截取新版 Web v2 与小程序双端界面高清图 + 调用本机 LibreOffice 导出 `.pdf`，全程支持 `--class-name`、`--leader-name`、`--project-name` 参数化命名且零外部模板依赖，文档正文已与 64px 单行顶栏 + 2×2 主题色板 + Bento 总览保持一致。
-  - `scripts/demo_video/`（`script_data.py`、`tts_gen.py`、`bgm_gen.py`、`cards.py`、`capture.py`、`compose.py`、`run_all.py`）：全自动 6 阶段演示视频流水线。已完成 **逐句节拍音画对齐重构与通俗化改造**（`9` 幕、`21` 句、`100% edge-tts zh-CN-YunxiNeural +2%`）：彻底去除后端术语（幂等、SQLite WAL、409、外键、BOM 等），新增「左文右机·步骤导览」单屏小程序版式（`mobile`），保留单双屏混切并在两处跨端高潮（核销落印同步、Muse 公告审批推送）启用真实双浏览器并发同屏录制，同时修复 Uni-app H5 `fill_by_placeholder` 与 `move_click_text`（`uni-button` 最内层元素命中）缺陷，以及字幕底部安全边距与陈旧 BGM 时长校验。
+  - `scripts/demo_video/`（`script_data.py`、`tts_gen.py`、`bgm_gen.py`、`cards.py`、`capture.py`、`compose.py`、`run_all.py`）：全自动 6 阶段演示视频流水线。已完成 **逐句节拍音画对齐重构与通俗化改造**（`9` 幕、`21` 句、`100% edge-tts zh-CN-YunxiNeural +2%`）：彻底去除后端术语（幂等、SQLite WAL、409、外键、BOM 等），新增「左文右机·步骤导览」单屏小程序版式（`mobile`），保留单双屏混切并在两处跨端高潮（核销落印同步、Muse 公告审批推送）启用真实双浏览器并发同屏录制；第 5 幕 `05_dual_checkin` 已升级为实时下载后端真实参会证二维码并通过 `set_file_input_files` 交由 `jsQR` 现场解码落印 `二维码扫码`、二次点击防重拦截及小程序滚动展示 `扫一扫核销（工作人员）`（本轮重合成 `05_dual_checkin` `b0`/`b1` 共 2 句），同时修复 Uni-app H5 `fill_by_placeholder` 与 `move_click_text`（`uni-button` 最内层元素命中）缺陷，以及字幕底部安全边距与陈旧 BGM 时长校验。
+- **双端扫码核销增强（Web + 微信小程序）**：
+  - Web 核销台（`frontend/`，新增 `jsqr ^1.4.0` 与 `src/utils/qrScanner.ts`）：支持实时摄像头扫码（`BarcodeDetector` + `jsQR` 降级与 2.5s 冷却防抖）、`识别二维码图片` 本地图片解析、以及 `扫码枪连扫` 连续模式（提交后自动清空并聚焦）。
+  - 小程序核销页（`miniprogram/`）：新增工作人员原生 `uni.scanCode` `扫一扫核销（工作人员）`、`连续扫码` 开关（核销成功后自动排队下一轮扫码）与 H5 端降级提示（`#ifdef H5` 保护）。
 - **最新全仓库验证基线与实跑产物**：
-  - 全仓库 7 项校验全绿（含 **Codex `gpt-6.3-astra` 全栈交叉审查与 14 组 TDD 缺陷修复**）：后端 `pytest`（**72 passed**）、`ruff check confmind tests scripts`（All checks passed）、Web `test:logic`（**69 passed**，新增 `frontend/tests/panels.test.mjs` 组件逻辑与契约测试）+ `build`、小程序 `test:logic`（**26 passed**）+ `build:h5` + `build:mp-weixin`（累计 **167 项自动化测试全绿**）。
+  - 全仓库 7 项校验（含 **Codex `gpt-6.3-astra` 全栈交叉审查与 14 组 TDD 缺陷修复** 及本轮双端扫码单测）：后端 `pytest`（**72 passed**，其中 `tests/test_phase4_delivery.py` **13 passed**）、`ruff check confmind tests scripts`（All checks passed）、Web `test:logic`（**74 passed**，含 `frontend/tests/panels.test.mjs` 与 `qrScanner` / `CheckinPanel` 扫码单测）+ `build`、小程序 `test:logic`（**29 passed**，含 `parseScannedQrResult` 与 `handleScanCheckin` 扫码单测）+ `build:h5` + `build:mp-weixin`（累计 **175 项自动化测试**）。
   - Codex 本轮已修并由单测验证的核心加固包括：公开 `overview`/`checkins` 剥离 `contact` PII、AI 请求/离线/云端/来源卡片/留痕全链路脱敏、Muse 异步草稿绑定 `conferenceCode` 与同帧连点防重、Web/小程序切会请求序号保护与签到码缓存隔离、运行期 `401` 统一锁定解锁、全局刷新同步报名名单、Muse 发布成功与看板刷新失败解耦、按资料 ID 独立防连点、已取消票据禁用二维码与核销、删除议程清理失效收藏、双端时间重叠解析统一、非法结构化日期/`sort_order > 9999`/资料安全 URL 校验统一、Muse 草稿标题正文长度裁剪、`CF-999999` 永久排除出随机码范围。
   - 暂缓项（待后续按需评估，本轮未改动既有契约文档）：非演示会议 `409` 旧码与公开核销边界、Muse 检索范围后端透传字段、小程序注册校验与后端最小长度边界对齐、合规红线文档原文与中文口令请求头编码统一。
   - 本机实跑已产出并核验以下示例交付物（均位于 `.gitignore` 忽略的 `outputs/` 目录，未污染 Git）：
     - `outputs/submission/班级-队长姓名-智会通ConfMind/班级-队长姓名-智会通ConfMind-源码.zip`（115 个文件，2,342,170 bytes，合规审计 `[PASS]`）
     - `outputs/submission/班级-队长姓名-智会通ConfMind/班级-队长姓名-智会通ConfMind-作品说明文档.docx`（816,893 bytes）与 `.pdf`（1,366,157 bytes）
-    - `outputs/demo-video/ConfMind-Demo.mp4`（`203.88s` / `1920x1080` / H.264 + AAC / 14.93 MB / 全程 21/21 句 `edge-tts` `zh-CN-YunxiNeural` `+2%`）、`outputs/demo-video/subtitles/ConfMind-Demo.srt` 与 `outputs/demo-video/qa-contact-sheet.jpg`。
+    - `outputs/demo-video/ConfMind-Demo.mp4`（`durationSec=207.12` / `sizeBytes=15918091` ≈ `15.18 MB` / `1920x1080` / H.264 + AAC / `under5Min=true` / 全程 `21/21` 句 `edge-tts` `zh-CN-YunxiNeural` `+2%`）、`outputs/demo-video/subtitles/ConfMind-Demo.srt` 与 `outputs/demo-video/qa-contact-sheet.jpg`；Scene 05 2×2 抽检确认 `CONFMIND:PTU-2026:CF-446863` 实时解码落印 `二维码扫码` + `已核销`、二次点击防重提示、Web 总览环 `50% 2/4` 与小程序 `扫一扫核销（工作人员）` 均清晰无字幕遮挡（注：手机端滚动展示扫码按钮时，已核销票据已滚出该帧视口）。
 
 ### 2.6 通用资产与构建脚手架
 

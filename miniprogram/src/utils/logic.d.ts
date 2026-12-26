@@ -9,6 +9,12 @@ import type {
 
 export function normalizeCheckinCode(raw: string | null | undefined): string
 export function buildQrPayload(conferenceCode: string, checkinCode: string): string
+export function parseScannedQrResult(
+  rawText: string | null | undefined,
+  activeConferenceCode?: string
+):
+  | { ok: true; payload: string; checkinCode: string; method: 'qr' | 'code' }
+  | { ok: false; error: string }
 export function filterSessionsByTrack(sessions: SessionItem[], track: string): SessionItem[]
 export function filterSessions(
   sessions: SessionItem[],

@@ -285,6 +285,7 @@ class ChromeCdpSession:
             self._ws = _SimpleWebSocket(ws_url, timeout=45.0)
             self.send("Page.enable")
             self.send("Runtime.enable")
+            self.send("DOM.enable")
             self.set_viewport(self.width, self.height, mobile=self.mobile)
         except Exception:
             self.__exit__()
@@ -551,6 +552,19 @@ class ChromeCdpSession:
         if wait_ms > 0:
             time.sleep(wait_ms / 1000.0)
         return ok
+
+    def set_file_input_files(self, selector: str, files: list[str]) -> bool:
+        """Attach local files to an <input type=file> via CDP (no OS file picker)."""
+        doc = self.send("DOM.getDocument", {"depth": 0})
+        root_id = (doc.get("root") or {}).get("nodeId")
+        if not root_id:
+            return False
+        found = self.send("DOM.querySelector", {"nodeId": root_id, "selector": selector})
+        node_id = found.get("nodeId")
+        if not node_id:
+            return False
+        self.send("DOM.setFileInputFiles", {"nodeId": node_id, "files": list(files)})
+        return True
 
     def smooth_scroll_to(self, y: int, *, wait_ms: int = 450) -> None:
         self.eval_js(f"window.scrollTo({{ top: {int(y)}, behavior: 'smooth' }});")
