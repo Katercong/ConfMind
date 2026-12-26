@@ -4,7 +4,7 @@
 
 原项目 `CampusMind 校园智答`（`D:\Univeristy`）按原方案“可自主细化”做成了通用校园生活管家。2026-12-26 正式群通知收紧口径：**必须严格从 4 个限定选题中选择一个**。团队拍板选择 **选题 3「学术会议会务服务系统」**，并新建独立本地目录 `D:\ConfMind` 与公开 GitHub 仓库 `https://github.com/Katercong/ConfMind` 开展干净重构，**不保留任何原校园管家业务代码**。
 
-## 2. 当前已就绪内容（截至 `15fc765`）
+## 2. 当前已就绪内容（截至 `1ee7db9`）
 
 ### 2.1 Phase 1 后端完整闭环（已完成，提交 `d554c55`）
 
@@ -35,36 +35,44 @@
   5. **Muse 风格 Web AI 助手侧栏（「智会 Muse」）**：带呼吸边距的 `24px` 圆角悬浮侧栏、专属星辉头像与脉动在线点、「文档」精读模式（无气泡）与「加宽 / 收窄」（`468px ↔ 620px`）切换、当前视图上下文挂载胶囊（可独立开关签到统计 / 议程 / 资料 / 公告检索范围）、欢迎态实时会务态势卡 + 2×2 Spaces 快捷空间（签到态势速报 / 议程与冲突巡检 / 草拟会务公告 / 资料与会场指引）、检索轨迹条、内嵌进度条/冲突提醒/来源跳转卡片、**Human-in-the-Loop 公告草稿人工审批卡片**（经主办方口令批准后调用 `POST .../announcements` 正式发布）、多行悬浮输入栏（`Enter` 发送、`Shift+Enter` 换行、精简 / 答辩详述风格、模拟回退开关）。
 - **小程序参会端联动原型**：已包含 4 标签页（首页在线报名防重、议程收藏与时间重叠冲突提示、电子参会证二维码与朱砂落印同步、资料查阅与 AI 问答）及宣纸 / 夜灯双主题。
 
-### 2.3 通用资产与构建脚手架
+### 2.3 Phase 2 Web 主办方工作台生产代码（已完成，提交 `c57ecb8` / `ecd9794` / `1ee7db9`）
+
+- **Phase 2.1 · 壳层、皮肤、API 客户端与口令体系（提交 `c57ecb8`）**：
+  - 拆分 `frontend/src/` 模块目录（`types.ts`、`theme.ts`、`api/client.ts`、`components/`），`api/client.ts` 覆盖全部 21 个 REST 接口且 `X-Organizer-Token` 仅随受保护接口发送，提供 CSV `Content-Disposition` 文件名解析与二维码 URL 构造。
+  - 落地 4 套皮肤 + Lucian 触感壳层（零 `transition: all`、`prefers-reduced-motion`）、`TopBar`、居中顶部横向 FLIP 弹簧导航（`SpringNavBar` / `SpringSegment`）、会议切换与新建弹窗（`CreateConferenceModal`）、主办方口令解锁弹窗与会话复验（`UnlockModal`）、4 种界面态（`StatePanels`）、堆叠弹簧 Toast（`ToastStack`，最多 3 条且悬停暂停倒计时与进度条）；新增 `frontend/tests/logic.test.mjs`。
+- **Phase 2.2 · 总览看板、4 大居中悬浮交互看板与业务闭环（提交 `ecd9794`）**：
+  - `OverviewBoard.tsx`：集成紫霄日/夜建筑插画（`/campus/`）、会议码一键复制与 `qrcode` 实时生成的参会端演示二维码、4 个可点击 KPI 卡片、132×132 SVG 签到率环形图、身份分布条、近期议程与最新公告/资料速览（全程不展示 `contact` PII）。
+  - 居中放大悬浮交互看板（`ModalFrame width="lg"`，右上角支持「展开为独立分栏」与 `90°` 旋转关闭，禁内联 `stopPropagation()`），与独立分栏复用同一套 4 大业务面板：
+    - `AgendaPanel.tsx`：专题/关键词筛选、新增/编辑/删除（提示删除议程保留关联资料并将 `session_id` 置空）。
+    - `RegistrationsPanel.tsx`：未解锁态隐私屏蔽、公开在线报名防 `409`、解锁后筛选/搜索、审计状态变更（已签到锁定不可取消）、携带口令的真实 CSV 下载、真实 `/qrcode` PNG 打孔电子票据弹窗（可一键跳转核销台）。
+    - `CheckinPanel.tsx`：兼容 `CF-XXXXXX` 与 `CONFMIND:` 扫码载荷、核销方式/工位设置、Web Audio 提示音开关、快捷测试样本与 `CF-999999` 报错测试样本、打孔电子票据 + 首次核销朱砂「已核销」落印动画与实时核销流水。
+    - `MaterialsPanel.tsx`：分类筛选、安全 URL 前缀校验并关联议程发布资料、下载计数原子自增、发布与高亮重要公告。
+  - 新增纯工具模块 `frontend/src/utils/format.ts`（身份分布、标签映射、核销码规范化、安全 URL 与时间校验、CSV 下载、Web Audio 提示音）。
+- **Phase 2.3 · 智会 Muse AI 侧栏、底部 `Ctrl+K` 胶囊与文档同步（提交 `1ee7db9`）**：
+  - `MuseSidebar.tsx`：24px 圆角带呼吸边距右侧悬浮抽屉、星辉头像与脉动在线点、`文档`无气泡精读模式、`468px ↔ 620px` 宽窄切换、当前视图上下文挂载栏与 4 个可开关检索范围胶囊、欢迎态实时会务态势卡（含进度条与冲突巡检）+ 2×2 Spaces、真实调用 `POST .../ai/ask`（展示检索轨迹、`mode`、`fallback_reason`、内嵌进度条、冲突提醒与最多 4 张可跳转看板的来源卡片）。
+  - **Human-in-the-Loop 公告草稿人工审批卡片**：支持内联编辑标题、重要程度与正文，经主办方口令校验后直连 `POST .../announcements` 正式发布并即时刷新总览。
+  - `CommandPill.tsx`：独立 `memo` 底部毛玻璃 `Ctrl+K` 快捷命令胶囊（聚焦 `392px → 500px`，支持 `↑`/`↓`/`Enter`/`Esc`，仅展示脱敏信息并内置唤起 Muse 按钮）；纯逻辑模块 `frontend/src/utils/muse.ts`；同步更新 [README.md](../README.md)。
+- **最新验证基线**：`uv run pytest -q`（**32 passed**）、`uv run ruff check confmind tests`（All checks passed）、`npm --prefix frontend run test:logic`（**25 passed**，覆盖主题/API 鉴权隔离/格式化/Muse 隐私防泄露/零 `transition: all`/零 `stopPropagation()`/`frontend/` 与 `README.md` 校名合规）、`npm --prefix frontend run build` 通过、`miniprogram` `test:logic`（3 passed）+ `build:h5` + `build:mp-weixin` 全部通过。
+- **当前未验证提醒**：Web 端与 FastAPI 后端尚未在同一环境实启动并用真实浏览器完成肉眼交互与端到端联调验收（实时二维码 PNG 加载、CSV 浏览器下载、Muse 审批发公告、4 套皮肤视觉巡检），可在进入 Phase 3 前优先做一次快速浏览器实测。
+
+### 2.4 通用资产与构建脚手架
 
 - **视觉资产**：Web 紫霄建筑插画与吉祥物（`frontend/public/campus/`，日/夜双图）、小程序底栏双主题图标与吉祥物（`miniprogram/src/static/`）。
-- **基础脚手架**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`）当前均可正常通过构建与基础单测。
+- **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，已含 `frontend/tests/logic.test.mjs` 25 项逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`）当前均可正常通过构建与单测；`README.md` 已同步至 Phase 2.3。
 - **规范与契约**：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[competition-requirements.md](competition-requirements.md)、[spec-v1.md](spec-v1.md)
 
-## 3. 分阶段开发路线图（新对话直接从 Phase 2.1 开始）
+## 3. 分阶段开发路线图（新对话从 Phase 2 浏览器实测验收 / Phase 3 开始）
 
 ### Phase 1 · 后端完整闭环与并发加固（已完成）
 - 详见第 2.1 节；已提交并推送 `d554c55`。
 
-### Phase 2 · Web 主办方工作台（当前下一步 · 原型 v2.2 已定稿，直接落 React 生产代码）
-> 按子阶段拆分推进，**每完成一个子阶段立即通过全量测试构建并 commit + push 至 `origin/main`**。
+### Phase 2 · Web 主办方工作台（已完成，提交 `c57ecb8` / `ecd9794` / `1ee7db9`）
+- **Phase 2.1（已完成）**：壳层、4 套皮肤、TopBar、居中横向 FLIP 弹簧导航、API 客户端与主办方口令解锁、会议切换与新建弹窗、4 种界面态、堆叠弹簧 Toast 与 `frontend/tests/logic.test.mjs`。
+- **Phase 2.2（已完成）**：总览看板（日/夜插画、演示二维码、4 KPI、SVG 签到率环形图、身份分布条）与 4 大居中放大悬浮交互看板（议程编排、报名审核与 CSV 导出与真实二维码电子票据、现场核销签到台含朱砂落印与 Web Audio 提示音、资料与公告中心）。
+- **Phase 2.3（已完成）**：「智会 Muse」AI 侧栏（含公告草稿人工审批直发）、底部毛玻璃 `Ctrl+K` 快捷命令胶囊、`utils/muse.ts` 与 [README.md](../README.md) 同步。
+- **可选收尾项**：进入 Phase 3 前可启动前后端服务，用真实浏览器做一次端到端实测验收（核对 4 套皮肤视觉、实时二维码加载、CSV 实际下载与 Muse 审批发布）。
 
-- **Phase 2.1 · 壳层、皮肤、API 客户端与主办方口令体系**：
-  1. 拆分 `frontend/src/` 模块目录（如 `types.ts`、`api/client.ts`、`theme.ts`、`index.css`、`components/`），严格对齐 [spec-v1.md](spec-v1.md) 字段名（`snake_case`）。
-  2. 落地 4 套皮肤 + Lucian 触感壳层（`max-width: 1240px` 居中对齐、显式属性过渡、`prefers-reduced-motion`）、顶部工具栏（会议切换、新建会议弹窗、口令解锁弹窗调用 `POST /api/v1/organizer/verify` 并在本地会话持有 token）、居中顶部横向 FLIP 弹簧导航栏、4 种界面态（加载骨架 / 空状态 / 异常重试 / 正常态）与堆叠弹簧 Toast。
-- **Phase 2.2 · 总览看板、4 大居中悬浮交互看板与业务闭环联调**：
-  1. 总览看板：集成紫霄日/夜建筑插画（`/campus/`）、参会端会议码 `PTU-2026` 与演示二维码展示、4 个可弹出看板的 KPI 卡片、签到率 SVG 环形图、身份分布条、近期议程与最新公告预览。
-  2. 4 个居中放大悬浮交互看板（右上角均支持「展开为独立分栏」、`90°` 旋转关闭、`Esc` 与 `e.target === e.currentTarget` 遮罩关闭）：
-     - **议程编排**：筛选/搜索、新增/编辑/删除弹窗（提示关联资料保留置空）。
-     - **报名名单与审核**：状态筛选/关键词搜索、新增报名（含 `409` 防重提示）、取消/恢复状态变更弹窗（填写原因与操作人写入审计流水，已签到锁定不可取消）、真实 CSV 下载（带 `X-Organizer-Token` 解析 `Content-Disposition`）、真实 `/qrcode` PNG 电子票据弹窗。
-     - **现场核销签到台**：兼容 `CF-XXXXXX` 与 `CONFMIND:` 二维码载荷、核销方式/工位、打孔电子票据 + 首次核销朱砂「已核销」落印动画 + Web Audio 提示音开关 + 实时核销流水 + 快捷测试样本按钮。
-     - **资料与公告中心**：分类筛选、发布资料（安全 URL 校验与关联议程）、原子下载计数自增、发布公告。
-- **Phase 2.3 · Muse 风格 AI 侧栏、底部 `Ctrl+K` 快捷胶囊与全量验收**：
-  1. 实现「智会 Muse」侧栏：实体头像与在线点、文档精读模式、加宽/收窄切换、视图上下文挂载胶囊、欢迎态实时态势卡 + 2×2 Spaces、检索轨迹条、内嵌进度条/冲突提醒/来源跳转卡片、公告草稿经主办方口令直连 `POST /api/v1/conferences/{code}/announcements` 审批发布，以及真实调用 `POST /api/v1/conferences/{code}/ai/ask`（正确展示 `mode` 与 `fallback_reason`）。
-  2. 实现底部毛玻璃 `Ctrl+K` 快捷搜索与命令胶囊（独立组件避免输入重渲染打断主视图）。
-  3. 同步更新 [README.md](../README.md)，通过全量后端/Web/小程序检查并提交推送。
-
-### Phase 3 · 微信小程序参会端（随身补充端）
+### Phase 3 · 微信小程序参会端（当前下一步 · 随身补充端）
 1. 先基于原型中的小程序视图确认是否有需要微调的细节；确认后再落 `miniprogram/src/` Uni-app 生产代码。
 2. 4 个标签页：会议首页（大会主视觉、公告、在线报名防连点校验）、大会议程（专题筛选、收藏「我的议程」与时间冲突提醒）、参会签到（本人电子参会证与 `canvas` 真可扫二维码、朱砂落印同步）、资料与问答（下载计数与 AI 会务问答）。
 3. 补齐宣纸 / 夜灯双主题切换与 `test:logic` 全覆盖测试，并在微信开发者工具实测。
