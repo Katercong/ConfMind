@@ -4,7 +4,7 @@
 
 原项目 `CampusMind 校园智答`（`D:\Univeristy`）按原方案“可自主细化”做成了通用校园生活管家。2026-12-26 正式群通知收紧口径：**必须严格从 4 个限定选题中选择一个**。团队拍板选择 **选题 3「学术会议会务服务系统」**，并新建独立本地目录 `D:\ConfMind` 与公开 GitHub 仓库 `https://github.com/Katercong/ConfMind` 开展干净重构，**不保留任何原校园管家业务代码**。
 
-## 2. 当前已就绪内容（截至 Phase 4 全部完成）
+## 2. 当前已就绪内容（截至 Phase 4 及 Web v2 / 视频音色统一全部完成）
 
 ### 2.1 Phase 1 后端完整闭环（已完成，提交 `d554c55`）
 
@@ -24,13 +24,13 @@
   - 增强 AI 会务问答（`confmind/ai.py`）：保留离线有据模式并新增 `source_cards[]`；配置 `CONFMIND_LLM_API_KEY` 后可调用 OpenAI 兼容接口增强，请求前通过 NFKC 归一化与零宽字符剥离隐藏参会者 `contact` PII，超时/异常/违规文本自动回退离线模式并记录 `fallback_reason`。
 - **验证基线**：`uv run pytest -q`（**32 passed**，含 16 线程并发签到、12 线程重复/唯一报名、16 线程资料下载、取消 vs 签到竞态及 Codex 对抗式审查 TDD 修复）+ `uv run ruff check confmind tests` 零报错 + `PTU` 校名合规扫描全绿。
 
-### 2.2 前端交互产品原型 v2.2（已定稿，提交 `15fc765`）
+### 2.2 前端交互产品原型 v2.3（已定稿并获批，最新提交 `c76222d`）
 
-- **离线可交互原型文件**：[docs/prototypes/frontend-prototype.html](prototypes/frontend-prototype.html)（已修复弹出层 `×` 与内部按钮点击被内联 `stopPropagation()` 拦截的问题，可作为 Phase 2 / Phase 3 的直接视觉与交互规格基准）。
-- **已确认锁定的 Web 端设计决策（来自 `/grill-me` 与实操评审）**：
-  1. **视觉与 4 套皮肤**：保留 4 套皮肤（默认 `scholar` 闽派书院 / `sky` 晴空玻璃 / `cream` 暖阳手账 / `midnight` 书院夜灯），融合 `lucianlabs.dev/uxui-prompt` 触感壳层（外层画布留白 + `22px` 主面板 + `20px` 卡片 + 极细 `1px` 描边 + `max-width: 1240px` 居中对齐 + 底部留白防悬浮胶囊遮挡）。
-  2. **顶部横向弹簧导航栏**（已明确放弃左侧悬浮栏）：5 个分栏（总览看板 / 议程编排 / 报名名单 / 核销签到台 / 资料与公告）横排居中对齐，选中高亮块带水平 FLIP 弹簧滑动动效，移动端横向平滑滚动；「虚构模拟数据」提示低调置于导航栏右侧。
-  3. **总览「居中放大悬浮交互看板」**：在总览看板内点击 KPI 卡片、功能按钮（核销/议程/报名/资料/公告）或列表条目时，直接在总览上方缩放弹出宽幅交互看板（`min(960px, 95vw)`），操作后背后总览 KPI 与签到率圆环实时同步更新；看板右上角提供「展开为独立分栏」与 `90°` 旋转关闭按钮（支持 `Esc` 与直接点击遮罩关闭）。
+- **离线可交互原型文件**：[docs/prototypes/frontend-prototype.html](prototypes/frontend-prototype.html)（已完成 v2 顶栏与 Bento 总览重构并通过用户审阅批准，零内联 `stopPropagation()`、零 `transition: all`，1440×900 实测无溢出）。
+- **已确认锁定的 Web 端设计决策（来自多轮 `/grill-me` 与实操评审）**：
+  1. **视觉与 4 套皮肤**：保留 4 套皮肤（默认 `scholar` 闽派书院 / `sky` 晴空玻璃 / `cream` 暖阳手账 / `midnight` 书院夜灯），融合 `lucianlabs.dev/uxui-prompt` 触感壳层（外层画布留白 + `22px` 主面板 + `20px` 卡片 + 极细 `1px` 描边 + `max-width: 1280px` 居中对齐 + 底部留白防悬浮胶囊遮挡）；「虚构模拟数据 · 隐私隔离已开启」提示低调置于工作区底部页脚。
+  2. **64px 单行极简粘性顶栏 + 2×2 视觉主题色板弹出层**：将原先多行堆叠头部收敛为单行 `64px` 粘性顶栏（外含 10px 悬浮顶距），合并品牌标识 + 会议切换弹出层（含底部 `+ 新建学术会议`）+ 5 项居中 FLIP 弹簧导航（总览看板 / 议程编排 / 报名名单 / 核销签到台 / 资料与公告）+ 右侧紧凑主题色板触发按钮（点击展开 2×2 视觉预览卡切换 4 套皮肤）+ 口令锁 + 刷新图标 + `智会 Muse` 主入口按钮；所有弹出层统一支持点击外部与 `Esc` 关闭。
+  3. **总览非对称双栏 Bento Hero + 居中放大悬浮交互看板**：上半区改用左/右双栏 Bento 布局——左侧为轻量化紫霄氛围会议卡片（带浅建筑背景、会议码/状态/演示标签、紧凑二维码弹出层，彻底移除原先 4 个重复纯文字按钮），右侧为 **2×2 实时态功能微预览卡**（议程编排、报名审核、带 SVG 签到率环的现场核销、资料与公告，点击直达对应分栏）；同时保留下方 KPI/列表点击触发的居中放大悬浮交互看板（`min(960px, 95vw)`，右上角支持「展开为独立分栏」与 `90°` 旋转关闭）。
   4. **全套丝滑动效**：弹簧滑动指示块（FLIP）、卡片悬停微放大/按压回弹、交错入场动画、打孔电子票据 + 首次核销「已核销」朱砂印章落印动画（配可选 Web Audio 提示音）、底部毛玻璃 `Ctrl+K` 快捷命令胶囊（聚焦展宽，搜参会人/议程/快捷操作）、右下角堆叠弹簧 Toast（最多 3 条、悬停展开并暂停倒计时、自绘勾选图标）。严禁 `transition: all`，必须尊重 `prefers-reduced-motion`。
   5. **Muse 风格 Web AI 助手侧栏（「智会 Muse」）**：带呼吸边距的 `24px` 圆角悬浮侧栏、专属星辉头像与脉动在线点、「文档」精读模式（无气泡）与「加宽 / 收窄」（`468px ↔ 620px`）切换、当前视图上下文挂载胶囊（可独立开关签到统计 / 议程 / 资料 / 公告检索范围）、欢迎态实时会务态势卡 + 2×2 Spaces 快捷空间（签到态势速报 / 议程与冲突巡检 / 草拟会务公告 / 资料与会场指引）、检索轨迹条、内嵌进度条/冲突提醒/来源跳转卡片、**Human-in-the-Loop 公告草稿人工审批卡片**（经主办方口令批准后调用 `POST .../announcements` 正式发布）、多行悬浮输入栏（`Enter` 发送、`Shift+Enter` 换行、精简 / 答辩详述风格、模拟回退开关）。
 - **小程序参会端联动原型**：已包含 4 标签页（首页在线报名防重、议程收藏与时间重叠冲突提示、电子参会证二维码与朱砂落印同步、资料查阅与 AI 问答）及宣纸 / 夜灯双主题。
@@ -53,8 +53,10 @@
   - **Human-in-the-Loop 公告草稿人工审批卡片**：支持内联编辑标题、重要程度与正文，经主办方口令校验后直连 `POST .../announcements` 正式发布并即时刷新总览。
   - `CommandPill.tsx`：独立 `memo` 底部毛玻璃 `Ctrl+K` 快捷命令胶囊（聚焦 `392px → 500px`，支持 `↑`/`↓`/`Enter`/`Esc`，仅展示脱敏信息并内置唤起 Muse 按钮）；纯逻辑模块 `frontend/src/utils/muse.ts`；同步更新 [README.md](../README.md)。
 - **Phase 2 真实浏览器 E2E 验收与视觉精修（已完成，提交 `3980600`）**：
-  - 使用独立临时 SQLite 数据库启动前后端服务，在真实浏览器中全量通过 6 大功能链路（初始加载与 `PTU` 合规、4 套皮肤与日夜插画切换、总览缩放弹出层与展开独立分栏、口令解锁 + 议程 CRUD + 报名防 `409` + 真实二维码 PNG + 审计状态变更 + CSV 导出 + 核销幂等与朱砂落印 + 资料下载计次、智会 Muse 问答与人工审批发公告、底部 `Ctrl+K` 胶囊脱敏搜索）。
-  - 发现并修复 6 项视觉/布局瑕疵：`SpringSegment` 选中态 `aria-checked`/`data-active` 文字对比度、`ModalFrame` 通过 `createPortal(..., document.body)` 脱离祖先层叠上下文并提升遮罩层级、`AgendaPanel` 弹窗表格列宽收敛消除横向裁切、`.cm-hero` 改为单栏 `display: block` 释放主标题宽度、`CommandPill` 占位符与宽度适配、顶栏主题切换过渡缩短至 `120ms`；补充 2 项回归单测并完成浏览器复测全绿。
+  - 使用独立临时 SQLite 数据库启动前后端服务，在真实浏览器中全量通过 6 大功能链路，发现并修复 6 项视觉/层叠瑕疵（`SpringSegment` 对比度、`ModalFrame` Portal、`AgendaPanel` 表格列宽、`.cm-hero` 宽度、`CommandPill` 占位符与顶栏主题切换过渡）。
+- **Web v2 顶栏瘦身与 Bento 总览升级（已完成，提交 `c76222d`）**：
+  - 新增 `frontend/src/utils/overview.ts`（`buildBentoMetrics` 纯指标聚合）与 `frontend/src/components/Icons.tsx`（`ArchBackdropSvg`、`MiniRingSvg`），重构 `TopBar.tsx`、`SpringNavBar.tsx`、`OverviewBoard.tsx`、`App.tsx` 与 `index.css`，落地 64px 单行极简顶栏（含会议切换/新建弹窗与右侧 2×2 视觉主题色板弹出层）、非对称双栏 Bento Hero（紫霄氛围会议卡 + 2×2 实时态功能微预览卡）及底部工作区页脚。
+  - 全量补齐稳定 `data-testid` 交互钩子（`conference-switcher-btn`、`conference-create-btn`、`nav-tab-*`、`theme-palette-btn`、`theme-option-*`、`organizer-lock-btn`、`refresh-btn`、`open-muse-btn`、`overview-qr-trigger`、`overview-qr-popover`、`bento-card-*`）；`frontend/tests/logic.test.mjs` 扩充至 **30 项全绿**，经 Chrome CDP 在 `1440×900` 与 `1280×800` 双视口实测无水平溢出、顶栏单行不折行、全部弹窗与跳转交互正常。
 
 ### 2.4 Phase 3 微信小程序参会端（已完成，H5 与真机实测通过）
 
@@ -69,45 +71,46 @@
 - **最新验证基线**：`uv run pytest -q`（**32 passed**）、`uv run ruff check confmind tests`（All checks passed）、`npm --prefix frontend run test:logic`（**27 passed**）、`npm --prefix frontend run build` 通过、`npm --prefix miniprogram run test:logic`（**12 passed**，含零 `transition: all`、`prefers-reduced-motion`、H5 底栏路径修复及 `PTU` 合规扫描）+ `build:h5` + `build:mp-weixin` 全部通过。
 - **实测结果**：H5 端（`127.0.0.1:5174`）已完成真实浏览器 4 页联调与底栏图标/主题秒切复测全绿，微信小程序端已由用户完成真机实测确认通过；受限于当前演示库默认 4 场议程时间互不重叠，「时间冲突提醒」已通过单测覆盖，现场演示前可在 Web 端新增一场重叠议程展示。
 
-### 2.5 Phase 4 竞赛交付打包（已完成）
+### 2.5 Phase 4 竞赛交付打包与音画升级（已完成，提交 `6232733` / `c76222d`）
 
 - **核心自动化脚本（`scripts/`，零新增 Python 第三方依赖）**：
-  - `scripts/cdp_client.py`：纯标准库 RFC6455 WebSocket Chrome/Edge 无头 CDP 客户端、节流帧录制器与独立临时 SQLite 双端服务托管器（Web + 小程序 H5 静态资源 + FastAPI API）。
+  - `scripts/cdp_client.py`：纯标准库 RFC6455 WebSocket Chrome/Edge 无头 CDP 客户端（新增 `move_click_selector` 与 `wait_for_js`）、节流帧录制器与独立临时 SQLite 双端服务托管器（Web + 小程序 H5 静态资源 + FastAPI API）。
   - `scripts/public_demo.py` 与 `scripts/start_public_demo.ps1`：答辩现场一键托管 `frontend/dist` 与后端 API，支持 `--check-only` 环境预检与自动拉起 `cloudflared` 临时 HTTPS 隧道（若未安装则给出清晰本地访问地址与安装提示）。
   - `scripts/package_source.py`：仅打包干净源码与核心文档（自动剔除 `data/`、`.env`、`node_modules/`、`.venv/`、`outputs/`、`work/`、`dist/`），内置禁用校名、遗留名称、真实密钥模式与压缩包内容自动审计。
-  - `scripts/build_submission_doc.py`：纯 Python OpenXML `.docx` 生成器 + 实时 CDP 截取双端界面高清图 + 调用本机 LibreOffice 导出 `.pdf`，全程支持 `--class-name`、`--leader-name`、`--project-name` 参数化命名且零外部模板依赖。
-  - `scripts/demo_video/`（`script_data.py`、`tts_gen.py`、`bgm_gen.py`、`cards.py`、`capture.py`、`compose.py`、`run_all.py`）：全自动 6 阶段演示视频流水线（中文配音支持 `edge-tts` 与本机 Windows SAPI 自动回退、五声音阶轻音乐合成、1920×1080 标题/片尾与双端画框卡、实时 Web + 小程序 H5 互动录屏、ASS 硬字幕与音频混音合成、ffprobe 质检与 4×3 接触表）。
-- **测试与产物验证**：
-  - 新增 `tests/test_phase4_delivery.py`（5 项测试覆盖源码打包白名单/敏感文件阻断/校名与密钥审计拦截、DOCX 最小有效包生成与合规检查、视频分镜脚本与 `public_demo --check-only`）；后端 `uv run pytest -q` 共 **37 passed**，`uv run ruff check confmind tests scripts` 全绿。
+  - `scripts/build_submission_doc.py`：纯 Python OpenXML `.docx` 生成器 + 实时 CDP 截取新版 Web v2 与小程序双端界面高清图 + 调用本机 LibreOffice 导出 `.pdf`，全程支持 `--class-name`、`--leader-name`、`--project-name` 参数化命名且零外部模板依赖，文档正文已与 64px 单行顶栏 + 2×2 主题色板 + Bento 总览保持一致。
+  - `scripts/demo_video/`（`script_data.py`、`tts_gen.py`、`bgm_gen.py`、`cards.py`、`capture.py`、`compose.py`、`run_all.py`）：全自动 6 阶段演示视频流水线。**已修复此前中段旁白音色切换问题**：`tts_gen.py` 改为 5 次指数退避抖动重试 + 清理 0 字节残片 + 取消静默回退 Windows SAPI（仅 `CONFMIND_FORCE_SAPI=1` 时启用）+ 自动淘汰旧 SAPI 缓存，确保全片 **17/17 句 100% 使用 `edge-tts`（`zh-CN-YunxiNeural`）**；`capture.py` 同步修复主办方解锁存储键名（`confmind_organizer_token_v1` + 重载生效）并全面切换至 Web v2 `data-testid` 钩子与 2×2 主题色板交互。
+- **最新全仓库验证基线与实跑产物**：
+  - `tests/test_phase4_delivery.py` 扩充至 **10 项测试**（覆盖源码打包审计、DOCX 生成与合规、分镜/公网演示预检及 `tts_gen.py` 重试/禁止静默降级/SAPI 缓存淘汰与 Web v2 录制器回归）；全仓库 7 项校验全绿：后端 `pytest`（**42 passed**）、`ruff check confmind tests scripts`（All checks passed）、Web `test:logic`（**30 passed**）+ `build`、小程序 `test:logic`（**12 passed**）+ `build:h5` + `build:mp-weixin`。
   - 本机实跑已产出并核验以下示例交付物（均位于 `.gitignore` 忽略的 `outputs/` 目录，未污染 Git）：
-    - `outputs/submission/演示班级-演示队长-智会通ConfMind/演示班级-演示队长-智会通ConfMind-源码.zip`（113 个文件，合规审计 `[PASS]`）
-    - `outputs/submission/演示班级-演示队长-智会通ConfMind/演示班级-演示队长-智会通ConfMind-作品说明文档.docx` 与 `.pdf`
-    - `outputs/demo-video/ConfMind-Demo.mp4`（`202.17s` / `1920x1080` / H.264 + AAC，低于 5 分钟上限）、`outputs/demo-video/subtitles/ConfMind-Demo.srt` 与 `outputs/demo-video/qa-contact-sheet.jpg`。
+    - `outputs/submission/班级-队长姓名-智会通ConfMind/班级-队长姓名-智会通ConfMind-源码.zip`（115 个文件，2,342,170 bytes，合规审计 `[PASS]`）
+    - `outputs/submission/班级-队长姓名-智会通ConfMind/班级-队长姓名-智会通ConfMind-作品说明文档.docx`（816,893 bytes）与 `.pdf`（1,366,157 bytes）
+    - `outputs/demo-video/ConfMind-Demo.mp4`（`184.87s` / `1920x1080` / H.264 + AAC / 12.28 MB / 全程 17/17 句 `edge-tts` `zh-CN-YunxiNeural`）、`outputs/demo-video/subtitles/ConfMind-Demo.srt` 与 `outputs/demo-video/qa-contact-sheet.jpg`。
 
 ### 2.6 通用资产与构建脚手架
 
 - **视觉资产**：Web 紫霄建筑插画与吉祥物（`frontend/public/campus/`，日/夜双图）、小程序底栏双主题图标与吉祥物（`miniprogram/src/static/`）。
-- **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，已含 `frontend/tests/logic.test.mjs` 27 项逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`，12 项逻辑与合规单测）当前均可正常通过构建与单测；`README.md` 已同步至 Phase 4。
+- **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，含 `frontend/tests/logic.test.mjs` **30 项**逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`，**12 项**逻辑与合规单测）均通过构建与单测；`README.md` 已同步至 Phase 4 与 Web v2。
 - **规范与契约**：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[competition-requirements.md](competition-requirements.md)、[spec-v1.md](spec-v1.md)
 
-## 3. 分阶段开发路线图（Phase 1–4 全部完成）
+## 3. 分阶段开发路线图（Phase 1–4 及 Web v2 / 视频音色统一全部完成）
 
 ### Phase 1 · 后端完整闭环与并发加固（已完成）
 - 详见第 2.1 节；已提交并推送 `d554c55`。
 
-### Phase 2 · Web 主办方工作台（已完成并浏览器验收，提交 `c57ecb8` / `ecd9794` / `1ee7db9` / `3980600`）
-- **Phase 2.1–2.3（已完成）**：4 套皮肤、TopBar、居中横向 FLIP 弹簧导航、API 客户端与口令体系、总览看板与 4 大居中放大悬浮交互看板、智会 Muse AI 侧栏（含公告草稿人工审批直发）及 `Ctrl+K` 快捷命令胶囊。
-- **浏览器 E2E 验收与视觉精修（已完成，提交 `3980600`）**：6 大功能链路实测全通，修复 6 项视觉/层叠瑕疵并完成复测。
+### Phase 2 · Web 主办方工作台与 v2 交互精修（已完成并验收，提交 `c57ecb8` / `ecd9794` / `1ee7db9` / `3980600` / `c76222d`）
+- **Phase 2.1–2.3（已完成）**：4 套皮肤、居中横向 FLIP 弹簧导航、API 客户端与口令体系、总览看板与 4 大居中放大悬浮交互看板、智会 Muse AI 侧栏（含公告草稿人工审批直发）及 `Ctrl+K` 快捷命令胶囊。
+- **浏览器 E2E 验收与 Web v2 升级（已完成）**：先完成 6 大业务链路 E2E 与 6 项视觉修复（`3980600`），随后完成原型审批驱动的 Web v2 改版（`c76222d`）：64px 单行极简粘性顶栏、2×2 视觉主题色板弹出层与非对称双栏 Bento 总览，1440×900 / 1280×800 双视口无溢出实测全绿。
 
-### Phase 3 · 微信小程序参会端（已完成，H5 与真机实测通过）
+### Phase 3 · 微信小程序参会端（已完成，提交 `a54c99e`，H5 与真机实测通过）
 - 已完成 4 个完整标签页、宣纸/夜灯双主题（含底栏图标联动）、纯 JS `canvas` 真可扫电子参会证、朱砂落印同步、议程收藏与重叠冲突提醒、在线报名防重、资料下载计次与 AI 有据问答；`test:logic` 12 项 + 双端构建 + H5 浏览器与微信真机实测全部通过。
 
-### Phase 4 · 竞赛交付打包（已完成）
-- 已完成 `scripts/` 全套交付工具链（公网演示脚本、干净源码打包审计、参数化 DOCX/PDF 说明文档、≤5 分钟 1080p 演示视频流水线）与 5 项自动化测试，并在本地 `outputs/` 实跑验收全部交付产物。
+### Phase 4 · 竞赛交付打包与成片终检（已完成，提交 `6232733` / `c76222d`）
+- 已完成 `scripts/` 全套交付工具链（公网演示脚本、干净源码打包审计、参数化 DOCX/PDF 说明文档、≤5 分钟 1080p 统一音色演示视频流水线）与 10 项自动化测试，并在本地 `outputs/` 实跑验收全部新版交付产物。
 - **赛前人工收尾清单（严禁将真实个人信息提交至 Git）**：
-  1. 用真实班级与队长姓名重跑 `package_source` 与 `build_submission_doc` 产出最终提交包。
-  2. 离线填写《参赛报名表》并与最终 DOCX/PDF、演示视频、源码 ZIP 一并归档提交。
-  3. 若答辩现场需要公网 HTTPS 访问 Web 端，先安装 `cloudflared` 后运行 `./scripts/start_public_demo.ps1`，并提前在微信公众平台准备好体验版二维码。
+  1. 人工试听播放 `outputs/demo-video/ConfMind-Demo.mp4`（确认全程 `zh-CN-YunxiNeural` 音色与 Web v2 新界面画面观感），并抽查 `outputs/submission/` 下新版 PDF 排版与配图。
+  2. 用真实班级与队长姓名重跑 `python -m scripts.package_source --class-name ... --leader-name ...` 与 `python -m scripts.build_submission_doc --class-name ... --leader-name ...` 产出最终提交包。
+  3. 离线填写《参赛报名表》并与最终 DOCX/PDF、演示视频、源码 ZIP 一并归档提交。
+  4. 若答辩现场需要公网 HTTPS 访问 Web 端，先安装 `cloudflared` 后运行 `./scripts/start_public_demo.ps1`，并提前在微信公众平台准备好体验版二维码。
 
 ## 4. 关键提醒
 
