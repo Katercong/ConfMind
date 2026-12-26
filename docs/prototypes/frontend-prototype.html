@@ -2561,7 +2561,7 @@
             : renderResourcesBody(d, true);
 
           html += '<div class="cm-board-backdrop' + (anim ? ' cm-animate-backdrop' : '') + '" data-close-board="1">' +
-            '<section class="cm-board' + (anim ? ' cm-animate-board' : '') + '" onclick="event.stopPropagation()" aria-label="' + esc(BOARD_TITLES[bKey]) + '">' +
+            '<section class="cm-board' + (anim ? ' cm-animate-board' : '') + '" aria-label="' + esc(BOARD_TITLES[bKey]) + '">' +
               '<header class="cm-board-head">' +
                 '<div><h2 class="cm-h2">' + esc(BOARD_TITLES[bKey]) + '</h2><div class="cm-muted">悬浮交互看板 · 总览数据在背后实时同步更新</div></div>' +
                 '<div class="cm-toolbar">' +
@@ -2662,7 +2662,7 @@
           const drawerClasses = "cm-drawer" + (animAi ? " cm-animate-drawer" : "") + (state.aiWide ? " wide" : "") + (state.aiWorkMode ? " work-mode" : "");
 
           html += '<div class="cm-drawer-backdrop' + (animAi ? ' cm-animate-backdrop' : '') + '" data-close-drawer="1">' +
-            '<aside class="' + drawerClasses + '" onclick="event.stopPropagation()" aria-label="智会 Muse AI 助手">' +
+            '<aside class="' + drawerClasses + '" aria-label="智会 Muse AI 助手">' +
               '<header class="cm-muse-head">' +
                 '<div class="cm-muse-glow"></div>' +
                 '<div class="cm-muse-id">' +
@@ -2799,7 +2799,7 @@
               '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-ann">发布公告</button></div>';
           }
 
-          html += '<div class="cm-modal-backdrop cm-animate-backdrop" data-close-modal="1"><div class="cm-modal cm-animate-board" onclick="event.stopPropagation()">' + content + '</div></div>';
+          html += '<div class="cm-modal-backdrop cm-animate-backdrop" data-close-modal="1"><div class="cm-modal cm-animate-board">' + content + '</div></div>';
         }
 
         slotOverlays.innerHTML = html;
@@ -2963,12 +2963,14 @@
           return;
         }
 
-        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-ai-space],[data-ai-ctx],[data-ai-style],[data-approve-draft],[data-dismiss-draft],[data-jump-board],[data-mp-tab],[data-mp-bookmark],[data-close-board],[data-close-drawer],[data-close-modal]");
-        if (!t) return;
+        if (e.target && e.target.dataset) {
+          if (e.target.dataset.closeModal) { state.modal = null; renderOverlays(); return; }
+          if (e.target.dataset.closeDrawer) { state.aiOpen = false; renderOverlays(); return; }
+          if (e.target.dataset.closeBoard) { state.board = null; renderOverlays(); return; }
+        }
 
-        if (t.dataset.closeBoard) { state.board = null; renderOverlays(); return; }
-        if (t.dataset.closeDrawer) { state.aiOpen = false; renderOverlays(); return; }
-        if (t.dataset.closeModal) { state.modal = null; renderOverlays(); return; }
+        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-ai-space],[data-ai-ctx],[data-ai-style],[data-approve-draft],[data-dismiss-draft],[data-jump-board],[data-mp-tab],[data-mp-bookmark]");
+        if (!t) return;
 
         if (t.dataset.openBoard) { openBoard(t.dataset.openBoard); return; }
         if (t.dataset.expandBoard) {
