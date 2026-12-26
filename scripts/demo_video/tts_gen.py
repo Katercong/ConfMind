@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import random
 import subprocess
+import time
 from pathlib import Path
 
 from scripts.demo_video.script_data import (
@@ -37,7 +40,14 @@ def probe_duration(media_path: Path) -> float:
     return float(out)
 
 
-def _synthesize_edge_tts(text: str, out_mp3: Path, voice: str, rate: str) -> bool:
+def _synthesize_edge_tts(
+    text: str,
+    out_mp3: Path,
+    voice: str,
+    rate: str,
+    *,
+    max_attempts: int = 5,
+) -> bool:
     cmd = [
         "uvx",
         "--from",
@@ -51,19 +61,28 @@ def _synthesize_edge_tts(text: str, out_mp3: Path, voice: str, rate: str) -> boo
         "--write-media",
         str(out_mp3),
     ]
-    try:
-        res = subprocess.run(
-            cmd,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=60,
-        )
-        return res.returncode == 0 and out_mp3.is_file() and out_mp3.stat().st_size > 1000
-    except (subprocess.SubprocessError, OSError):
-        return False
+    backoff_schedule = (1.5, 3.0, 5.0, 8.0)
+    for attempt in range(max_attempts):
+        try:
+            res = subprocess.run(
+                cmd,
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=60,
+            )
+            if res.returncode == 0 and out_mp3.is_file() and out_mp3.stat().st_size > 1000:
+                return True
+        except (subprocess.SubprocessError, OSError):
+            pass
+
+        out_mp3.unlink(missing_ok=True)
+        if attempt < max_attempts - 1:
+            base_delay = backoff_schedule[min(attempt, len(backoff_schedule) - 1)]
+            time.sleep(base_delay + random.uniform(0.0, 0.5))
+    return False
 
 
 def _synthesize_sapi_fallback(text: str, out_wav: Path) -> None:
@@ -139,6 +158,51 @@ def _fmt_ass_ts(sec: float) -> str:
     return f"{h:d}:{m:02d}:{s:02d}.{cs:02d}"
 
 
+def _load_existing_beats(manifest_path: Path) -> dict[tuple[str, int], dict]:
+    if not manifest_path.is_file():
+        return {}
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    existing: dict[tuple[str, int], dict] = {}
+    for scene in data.get("scenes", []):
+        scene_id = scene.get("id")
+        if not scene_id:
+            continue
+        for beat in scene.get("beats", []):
+            idx = beat.get("index")
+            if isinstance(idx, int):
+                existing[(scene_id, idx)] = beat
+    return existing
+
+
+def _is_cached_beat_valid(
+    *,
+    force: bool,
+    target_engine: str,
+    target_voice: str,
+    final_wav: Path,
+    raw_mp3: Path,
+    raw_wav: Path,
+    prev_beat: dict | None,
+) -> bool:
+    if force or not final_wav.is_file() or final_wav.stat().st_size <= 0:
+        return False
+    if prev_beat is not None:
+        prev_engine = prev_beat.get("engine")
+        if prev_engine and prev_engine != target_engine:
+            return False
+        prev_voice = prev_beat.get("voice")
+        if prev_voice and prev_voice != target_voice:
+            return False
+    if target_engine == "edge-tts":
+        if raw_wav.is_file():
+            return False
+        return raw_mp3.is_file() and raw_mp3.stat().st_size > 1000
+    return raw_wav.is_file() and raw_wav.stat().st_size > 0
+
+
 def generate_all_tts(
     build_dir: Path,
     srt_path: Path,
@@ -152,7 +216,11 @@ def generate_all_tts(
     tts_dir.mkdir(parents=True, exist_ok=True)
     srt_path.parent.mkdir(parents=True, exist_ok=True)
 
-    use_edge = os.getenv("CONFMIND_FORCE_SAPI", "") != "1"
+    target_engine = "sapi" if os.getenv("CONFMIND_FORCE_SAPI", "") == "1" else "edge-tts"
+    target_voice = "Windows SAPI zh-CN" if target_engine == "sapi" else voice
+    manifest_path = build_dir / "tts_manifest.json"
+    existing_beats = _load_existing_beats(manifest_path)
+
     global_t = 0.0
     scenes_meta: list[dict] = []
     cues: list[tuple[float, float, str]] = []
@@ -166,17 +234,31 @@ def generate_all_tts(
             raw_mp3 = tts_dir / f"{scene.id}_b{idx}.mp3"
             raw_wav = tts_dir / f"{scene.id}_b{idx}_raw.wav"
             final_wav = tts_dir / f"{scene.id}_b{idx}.wav"
+            prev_beat = existing_beats.get((scene.id, idx))
 
-            if force or not final_wav.is_file():
+            if not _is_cached_beat_valid(
+                force=force,
+                target_engine=target_engine,
+                target_voice=target_voice,
+                final_wav=final_wav,
+                raw_mp3=raw_mp3,
+                raw_wav=raw_wav,
+                prev_beat=prev_beat,
+            ):
                 spoken = prepare_tts_text(beat.text)
-                ok = False
-                if use_edge:
-                    ok = _synthesize_edge_tts(spoken, raw_mp3, voice, rate)
-                    if not ok:
-                        use_edge = False  # avoid retrying slow network calls on subsequent beats
-                if ok:
+                if target_engine == "edge-tts":
+                    raw_wav.unlink(missing_ok=True)
+                    final_wav.unlink(missing_ok=True)
+                    if not _synthesize_edge_tts(spoken, raw_mp3, voice, rate):
+                        raise RuntimeError(
+                            f"edge-tts synthesis failed for {scene.id} beat {idx} after retries; "
+                            "refusing to fall back to Windows SAPI mid-video. "
+                            "Set CONFMIND_FORCE_SAPI=1 only if you intentionally want SAPI for all beats."
+                        )
                     _normalize_to_wav(raw_mp3, final_wav, beat.pause_after)
                 else:
+                    raw_mp3.unlink(missing_ok=True)
+                    final_wav.unlink(missing_ok=True)
                     _synthesize_sapi_fallback(spoken, raw_wav)
                     _normalize_to_wav(raw_wav, final_wav, beat.pause_after)
 
@@ -187,6 +269,8 @@ def generate_all_tts(
                 {
                     "index": idx,
                     "text": beat.text,
+                    "engine": target_engine,
+                    "voice": target_voice,
                     "localStart": round(local_t, 3),
                     "localEnd": round(speak_end, 3),
                     "duration": round(dur, 3),
@@ -271,11 +355,48 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     manifest = {
         "totalDuration": round(global_t, 3),
         "cueCount": len(cues),
-        "voice": voice if use_edge else "Windows SAPI zh-CN",
+        "engine": target_engine,
+        "voice": target_voice,
         "scenes": scenes_meta,
     }
-    (build_dir / "tts_manifest.json").write_text(
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     return manifest
+
+
+def main(argv: list[str] | None = None) -> int:
+    repo_root = Path(__file__).resolve().parents[2]
+    parser = argparse.ArgumentParser(description="Synthesize ConfMind demo video TTS narration.")
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=repo_root / "work" / "demo_video_build",
+    )
+    parser.add_argument(
+        "--srt-path",
+        type=Path,
+        default=repo_root / "outputs" / "demo-video" / "subtitles" / "ConfMind-Demo.srt",
+    )
+    parser.add_argument("--voice", default=DEFAULT_TTS_VOICE)
+    parser.add_argument("--rate", default=DEFAULT_TTS_RATE)
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+
+    manifest = generate_all_tts(
+        args.build_dir,
+        args.srt_path,
+        voice=args.voice,
+        rate=args.rate,
+        force=args.force,
+    )
+    print(
+        f"TTS generated: total={manifest['totalDuration']:.2f}s, "
+        f"cues={manifest['cueCount']}, engine={manifest['engine']}, voice={manifest['voice']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

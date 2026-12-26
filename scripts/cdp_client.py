@@ -461,6 +461,35 @@ class ChromeCdpSession:
             time.sleep(wait_ms / 1000.0)
         return bool(hit)
 
+    def move_click_selector(self, selector: str, *, wait_ms: int = 350) -> bool:
+        js = f"""
+        (() => {{
+          const el = document.querySelector({json.dumps(selector)});
+          if (!el) return null;
+          el.scrollIntoView({{ block: 'center', inline: 'center' }});
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return null;
+          const x = Math.round(r.left + r.width / 2);
+          const y = Math.round(r.top + r.height / 2);
+          if (window.__cmCursorMove) window.__cmCursorMove(x, y);
+          if (window.__cmCursorRipple) window.__cmCursorRipple(x, y);
+          el.click();
+          return {{ x, y }};
+        }})();
+        """
+        hit = self.eval_js(js)
+        if wait_ms > 0:
+            time.sleep(wait_ms / 1000.0)
+        return bool(hit)
+
+    def wait_for_js(self, expr: str, *, timeout_sec: float = 5.0, poll_ms: int = 80) -> bool:
+        deadline = time.monotonic() + timeout_sec
+        while time.monotonic() < deadline:
+            if bool(self.eval_js(expr)):
+                return True
+            time.sleep(poll_ms / 1000.0)
+        return bool(self.eval_js(expr))
+
     def fill_by_placeholder(self, placeholder_substr: str, value: str) -> bool:
         js = f"""
         (() => {{

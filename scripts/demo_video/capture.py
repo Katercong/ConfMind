@@ -17,14 +17,16 @@ def _sleep_remaining(t0: float, target_dur: float) -> None:
         time.sleep(rem)
 
 
-def _unlock_web_organizer(cdp: ChromeCdpSession) -> None:
-    cdp.eval_js(
-        """
-        sessionStorage.setItem('confmind_organizer_token', 'ptu-demo-2026');
-        window.dispatchEvent(new Event('storage'));
-        """
-    )
-    time.sleep(0.2)
+def _unlock_web_organizer(cdp: ChromeCdpSession, backend_url: str) -> None:
+    cdp.navigate(f"{backend_url}/", wait_ms=400)
+    cdp.eval_js("sessionStorage.setItem('confmind_organizer_token_v1', 'ptu-demo-2026');")
+    cdp.navigate(f"{backend_url}/", wait_ms=900)
+
+
+def _switch_theme(cdp: ChromeCdpSession, theme_id: str) -> None:
+    cdp.move_click_selector('[data-testid="theme-palette-btn"]', wait_ms=350)
+    cdp.move_click_selector(f'[data-testid="theme-option-{theme_id}"]', wait_ms=250)
+    cdp.wait_for_js(f"document.documentElement.dataset.theme === '{theme_id}'", timeout_sec=5.0)
 
 
 def _record_web_overview(
@@ -42,13 +44,14 @@ def _record_web_overview(
     rec.start()
     try:
         time.sleep(max(1.2, dur * 0.22))
-        cdp.move_click_text("书院夜灯", wait_ms=900)
+        _switch_theme(cdp, "midnight")
         time.sleep(max(0.8, dur * 0.14))
-        cdp.move_click_text("晴空玻璃", wait_ms=700)
-        cdp.move_click_text("闽派书院", wait_ms=650)
-        cdp.move_click_text("议程管理", wait_ms=750)
+        _switch_theme(cdp, "sky")
+        time.sleep(0.45)
+        _switch_theme(cdp, "scholar")
+        if not cdp.move_click_selector('[data-testid="bento-card-agenda"]', wait_ms=750):
+            cdp.move_click_selector('[data-testid="nav-tab-agenda"]', wait_ms=750)
         time.sleep(max(0.8, dur * 0.15))
-        cdp.move_click_text("关闭弹窗", selector="button", wait_ms=400)
         _sleep_remaining(t0, dur)
     finally:
         out_mp4 = rec.stop_and_encode(
@@ -100,21 +103,20 @@ def _record_dual_checkin(
 
     # Web side: unlock -> check-in desk -> vermilion stamp
     cdp.set_viewport(g["web_w"], g["web_h"], mobile=False)
-    cdp.navigate(f"{backend_url}/", wait_ms=800)
-    _unlock_web_organizer(cdp)
-    cdp.navigate(f"{backend_url}/", wait_ms=800)
+    _unlock_web_organizer(cdp, backend_url)
     cdp.install_cursor_overlay()
     web_rec = FrameClipRecorder(cdp, raw_dir / "frames_03_web")
     t1 = time.monotonic()
     web_rec.start()
     try:
-        cdp.move_click_text("打开现场核销", wait_ms=700)
+        if not cdp.move_click_selector('[data-testid="bento-card-checkin"]', wait_ms=700):
+            cdp.move_click_selector('[data-testid="nav-tab-checkin"]', wait_ms=700)
         time.sleep(0.6)
         cdp.fill_by_placeholder("CF-", target_code)
         time.sleep(0.5)
         cdp.move_click_text("立即核销", wait_ms=1200)
         time.sleep(1.2)
-        cdp.move_click_text("关闭弹窗", selector="button", wait_ms=500)
+        cdp.move_click_selector('[data-testid="nav-tab-overview"]', wait_ms=500)
         _sleep_remaining(t1, dur)
     finally:
         web_mp4 = web_rec.stop_and_encode(
@@ -132,19 +134,17 @@ def _record_web_manage(
 ) -> Path:
     g = LAYOUT_GEOMETRY["web"]
     cdp.set_viewport(g["web_w"], g["web_h"], mobile=False)
-    cdp.navigate(f"{backend_url}/", wait_ms=700)
-    _unlock_web_organizer(cdp)
-    cdp.navigate(f"{backend_url}/", wait_ms=800)
+    _unlock_web_organizer(cdp, backend_url)
     cdp.install_cursor_overlay()
     rec = FrameClipRecorder(cdp, raw_dir / "frames_04_web")
     t0 = time.monotonic()
     rec.start()
     try:
-        cdp.move_click_text("议程管理", selector="button", wait_ms=900)
+        cdp.move_click_selector('[data-testid="nav-tab-agenda"]', wait_ms=900)
         time.sleep(max(1.0, dur * 0.25))
-        cdp.move_click_text("报名审核", selector="button", wait_ms=900)
+        cdp.move_click_selector('[data-testid="nav-tab-registrations"]', wait_ms=900)
         time.sleep(max(1.0, dur * 0.25))
-        cdp.move_click_text("资料与公告", selector="button", wait_ms=900)
+        cdp.move_click_selector('[data-testid="nav-tab-materials"]', wait_ms=900)
         time.sleep(max(0.8, dur * 0.2))
         _sleep_remaining(t0, dur)
     finally:
@@ -164,15 +164,13 @@ def _record_dual_muse_and_mp(
     g = LAYOUT_GEOMETRY["dual"]
     # Web side: Muse AI Q&A + Announcement draft approval + Ctrl+K
     cdp.set_viewport(g["web_w"], g["web_h"], mobile=False)
-    cdp.navigate(f"{backend_url}/", wait_ms=800)
-    _unlock_web_organizer(cdp)
-    cdp.navigate(f"{backend_url}/", wait_ms=800)
+    _unlock_web_organizer(cdp, backend_url)
     cdp.install_cursor_overlay()
     web_rec = FrameClipRecorder(cdp, raw_dir / "frames_05_web")
     t0 = time.monotonic()
     web_rec.start()
     try:
-        cdp.move_click_text("智会 Muse", wait_ms=700)
+        cdp.move_click_selector('[data-testid="open-muse-btn"]', wait_ms=700)
         time.sleep(0.5)
         cdp.move_click_text("签到态势速报", wait_ms=1300)
         time.sleep(1.0)

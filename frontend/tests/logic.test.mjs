@@ -51,6 +51,7 @@ import {
   isAnnouncementDraftIntent,
   mapSourceCardToBoard,
 } from "../src/utils/muse.ts";
+import { buildBentoMetrics } from "../src/utils/overview.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
@@ -793,7 +794,8 @@ describe("Phase 2 E2E visual regression guards", () => {
     assert.match(css, /\.cm-seg-btn\[aria-checked="true"\]/);
     assert.match(css, /\.cm-seg-btn\[data-active="true"\]/);
     assert.match(css, /\.cm-modal-backdrop\s*\{[^}]*z-index:\s*90;/);
-    assert.match(css, /\.cm-hero\s*\{[^}]*display:\s*block;/);
+    assert.match(css, /\.cm-bento-hero\s*\{[^}]*display:\s*grid;/);
+    assert.match(css, /\.cm-topbar-inner\s*\{[^}]*height:\s*64px;/);
   });
 
   it("renders ModalFrame via document.body portal to escape stacking contexts", () => {
@@ -802,5 +804,190 @@ describe("Phase 2 E2E visual regression guards", () => {
       "utf8"
     );
     assert.match(modalSource, /createPortal\(modalContent,\s*document\.body\)/);
+  });
+
+  it("TopBar and OverviewBoard satisfy single-row & Bento structural contracts", () => {
+    const topBarSource = fs.readFileSync(
+      path.join(FRONTEND_DIR, "src", "components", "TopBar.tsx"),
+      "utf8"
+    );
+    const navBarSource = fs.readFileSync(
+      path.join(FRONTEND_DIR, "src", "components", "SpringNavBar.tsx"),
+      "utf8"
+    );
+    const overviewSource = fs.readFileSync(
+      path.join(FRONTEND_DIR, "src", "components", "OverviewBoard.tsx"),
+      "utf8"
+    );
+
+    assert.equal(topBarSource.includes('data-testid="conference-switcher-btn"'), true);
+    assert.equal(topBarSource.includes('data-testid="conference-create-btn"'), true);
+    assert.equal(topBarSource.includes('data-testid="theme-palette-btn"'), true);
+    assert.equal(topBarSource.includes("theme-option-"), true);
+    assert.equal(topBarSource.includes('data-testid="organizer-lock-btn"'), true);
+    assert.equal(topBarSource.includes('data-testid="refresh-btn"'), true);
+    assert.equal(topBarSource.includes('data-testid="open-muse-btn"'), true);
+
+    assert.equal(navBarSource.includes("nav-tab-"), true);
+    assert.equal(navBarSource.includes("cm-topbar-center"), true);
+
+    assert.equal(overviewSource.includes('data-testid="overview-qr-trigger"'), true);
+    assert.equal(overviewSource.includes('data-testid="overview-qr-popover"'), true);
+    assert.equal(overviewSource.includes('data-testid="bento-card-agenda"'), true);
+    assert.equal(overviewSource.includes('data-testid="bento-card-registrations"'), true);
+    assert.equal(overviewSource.includes('data-testid="bento-card-checkin"'), true);
+    assert.equal(overviewSource.includes('data-testid="bento-card-materials"'), true);
+  });
+});
+
+describe("utils/overview.ts buildBentoMetrics", () => {
+  it("computes Bento summaries accurately for populated conference overview", () => {
+    const metrics = buildBentoMetrics({
+      conference: {
+        id: 1,
+        code: "PTU-2026",
+        title: "PTU 智慧会议",
+        subtitle: "",
+        venue: "主报告厅",
+        start_date: "2026-05-16",
+        end_date: "2026-05-17",
+        organizer: "PTU 会务组",
+        status: "ongoing",
+        is_demo: true,
+        stats: {
+          registration_count: 10,
+          checked_in_count: 6,
+          session_count: 3,
+          material_count: 4,
+          announcement_count: 2,
+          checkin_rate: 60,
+        },
+      },
+      sessions: [
+        {
+          id: 1,
+          conference_code: "PTU-2026",
+          title: "开幕式主旨报告",
+          speaker: "林教授",
+          affiliation: "PTU",
+          track: "主论坛",
+          room: "101",
+          start_time: "2026-05-16T09:00:00",
+          end_time: "2026-05-16T10:30:00",
+          abstract: "",
+          sort_order: 1,
+        },
+      ],
+      registrations: [
+        {
+          id: 1,
+          conference_code: "PTU-2026",
+          name: "张三",
+          organization: "PTU",
+          role: "学生代表",
+          contact: "13800000000",
+          checkin_code: "CF-001",
+          status: "registered",
+          created_at: "2026-05-01T10:00:00",
+          checked_in_at: null,
+        },
+        {
+          id: 2,
+          conference_code: "PTU-2026",
+          name: "李四",
+          organization: "PTU",
+          role: "特邀嘉宾",
+          contact: "13900000000",
+          checkin_code: "CF-002",
+          status: "checked_in",
+          created_at: "2026-05-01T10:05:00",
+          checked_in_at: "2026-05-16T08:40:00",
+        },
+        {
+          id: 3,
+          conference_code: "PTU-2026",
+          name: "王五",
+          organization: "PTU",
+          role: "学生代表",
+          contact: "13700000000",
+          checkin_code: "CF-003",
+          status: "cancelled",
+          created_at: "2026-05-01T10:10:00",
+          checked_in_at: null,
+        },
+      ],
+      materials: [
+        {
+          id: 1,
+          conference_code: "PTU-2026",
+          session_id: 1,
+          title: "会议手册 PDF",
+          category: "handbook",
+          file_url: "/files/handbook.pdf",
+          file_size: "2MB",
+          summary: "",
+          download_count: 10,
+          published_at: "2026-05-10T10:00:00",
+        },
+      ],
+      announcements: [
+        {
+          id: 1,
+          conference_code: "PTU-2026",
+          title: "请提前 15 分钟入场",
+          body: "主会场将于 08:45 开放检票。",
+          level: "important",
+          published_at: "2026-05-15T18:00:00",
+        },
+      ],
+    });
+
+    assert.equal(metrics.agenda.count, 3);
+    assert.equal(metrics.agenda.nextLabel, "2026-05-16 09:00 · 开幕式主旨报告");
+    assert.equal(metrics.registrations.total, 10);
+    assert.equal(metrics.registrations.pendingCount, 1);
+    assert.equal(metrics.registrations.checkinRate, 60);
+    assert.equal(metrics.checkin.checkedIn, 6);
+    assert.equal(metrics.checkin.total, 10);
+    assert.equal(metrics.checkin.rate, 60);
+    assert.equal(metrics.materials.materialCount, 4);
+    assert.equal(metrics.materials.announcementCount, 2);
+    assert.equal(metrics.materials.latestTitle, "请提前 15 分钟入场");
+  });
+
+  it("handles empty arrays, zero totals, and NaN rates safely", () => {
+    const metrics = buildBentoMetrics({
+      conference: {
+        id: 2,
+        code: "PTU-EMPTY",
+        title: "空白测试会议",
+        subtitle: "",
+        venue: "待定",
+        start_date: "2026-06-01",
+        end_date: "2026-06-02",
+        organizer: "PTU",
+        status: "upcoming",
+        is_demo: false,
+        stats: {
+          registration_count: 0,
+          checked_in_count: 0,
+          session_count: 0,
+          material_count: 0,
+          announcement_count: 0,
+          checkin_rate: Number.NaN,
+        },
+      },
+      sessions: [],
+      registrations: [],
+      materials: [],
+      announcements: [],
+    });
+
+    assert.deepEqual(metrics, {
+      agenda: { count: 0, nextLabel: "暂无议程" },
+      registrations: { total: 0, pendingCount: 0, checkinRate: 0 },
+      checkin: { checkedIn: 0, total: 0, rate: 0 },
+      materials: { materialCount: 0, announcementCount: 0, latestTitle: "暂无资料与公告" },
+    });
   });
 });

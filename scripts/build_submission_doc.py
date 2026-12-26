@@ -481,7 +481,7 @@ def _architecture_html() -> str:
       <div class="col-hd"><span>双端交互层</span><span class="badge">网页 + 小程序</span></div>
       <div class="card">
         <div class="card-title">React 19 Web 主办方工作台</div>
-        <div class="card-desc">总览看板 · 4 大缩放悬浮交互看板 · 议程编排<br/>报名审核与 CSV 导出 · 核销签到台 · 4 套书院皮肤</div>
+        <div class="card-desc">64px 单行顶栏 · Bento 实时功能预览卡 · 议程编排<br/>报名审核与 CSV 导出 · 核销签到台 · 2×2 主题调色盘</div>
       </div>
       <div class="card">
         <div class="card-title">智会 Muse AI 侧栏 &amp; Ctrl+K 胶囊</div>
@@ -611,7 +611,8 @@ def capture_visual_assets(work_dir: Path) -> VisualAssets:
             cdp.navigate(f"{backend_url}/", wait_ms=1400)
             cdp.screenshot_png(web_overview)
 
-            cdp.move_click_text("智会 Muse", wait_ms=600)
+            if not cdp.move_click_selector('[data-testid="open-muse-btn"]', wait_ms=600):
+                cdp.move_click_text("智会 Muse", wait_ms=600)
             cdp.move_click_text("签到态势速报", wait_ms=1400)
             cdp.screenshot_png(web_muse)
 
@@ -688,8 +689,8 @@ def build_submission_docx(
     doc.add_table(
         ["端侧", "模块 / 页面", "核心能力"],
         [
-            ["Web 主办方工作台", "总览看板 & 4 套皮肤", "紫霄日/夜建筑插画、演示二维码、4 项 KPI、SVG 签到率环、身份分布条；闽派书院/晴空玻璃/暖阳手账/书院夜灯一键切换"],
-            ["Web 主办方工作台", "4 大缩放悬浮交互看板", "议程 CRUD、报名审核与防公式注入 CSV 导出及真实 PNG 电子票据、核销签到台（朱砂落印 + Web Audio 提示音）、资料发布与公告管理"],
+            ["Web 主办方工作台", "64px 单行顶栏 & 2×2 主题调色盘", "紫霄日/夜建筑插画、演示二维码、4 项 KPI、SVG 签到率环、身份分布条；通过 2×2 视觉主题调色盘弹出面板切换闽派书院/晴空玻璃/暖阳手账/书院夜灯"],
+            ["Web 主办方工作台", "Bento 实时预览卡 & 业务分栏", "议程 CRUD、报名审核与防公式注入 CSV 导出及真实 PNG 电子票据、核销签到台（朱砂落印 + Web Audio 提示音）、资料发布与公告管理"],
             ["Web 主办方工作台", "智会 Muse & Ctrl+K", "24px 圆角悬浮侧栏、精读/加宽模式、4 类检索范围开关、冲突巡检、Human-in-the-Loop 公告草稿人工批准发布；底部毛玻璃快捷命令胶囊"],
             ["微信小程序参会端", "首页 / 议程 / 签到 / 资料", "在线报名防重、议程收藏与重叠冲突提醒、纯 JS `canvas` 二维码电子参会证与朱砂落印同步、AI 依据卡问答与资料查阅计次、宣纸/夜灯双主题"],
         ],

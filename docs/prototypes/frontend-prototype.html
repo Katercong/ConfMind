@@ -218,17 +218,18 @@
     .cm-animate-drawer { animation: cm-drawer-in 300ms var(--ease-out) both; }
     .cm-animate-warn { animation: cm-pulse-warn 340ms var(--ease-spring); }
 
-    /* Top Bar */
+    /* Unified Slim 64px Single-Row Top Bar */
     .cm-topbar {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
       padding: 10px 14px 0;
     }
     .cm-topbar-inner {
-      max-width: 1240px;
+      max-width: 1280px;
+      height: 64px;
       margin: 0 auto;
-      padding: 8px 14px;
+      padding: 0 14px;
       background: var(--cm-header);
       border: 1px solid var(--cm-border);
       border-radius: 16px;
@@ -236,24 +237,177 @@
       -webkit-backdrop-filter: blur(18px) saturate(150%);
       box-shadow: var(--cm-shadow-card);
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
-    .cm-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cm-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+    .cm-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .cm-logo {
-      width: 34px; height: 34px; border-radius: 11px;
+      width: 32px; height: 32px; border-radius: 10px;
       background: var(--cm-accent); color: var(--cm-accent-fg);
       display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 13px; letter-spacing: -0.02em; flex-shrink: 0;
+      font-weight: 800; font-size: 12px; letter-spacing: -0.02em; flex-shrink: 0;
       transition: transform 200ms var(--ease-spring);
     }
     .cm-logo:hover { transform: scale(1.08) rotate(-3deg); }
-    .cm-brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
-    .cm-brand-sub { font-size: 12px; color: var(--cm-muted); margin: 0; white-space: nowrap; }
+    .cm-brand-line { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .cm-brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .cm-brand-tag { font-size: 11.5px; font-weight: 600; color: var(--cm-muted); }
+    .cm-topbar-div {
+      width: 1px; height: 20px;
+      background: var(--cm-border-strong);
+      flex-shrink: 0;
+    }
+    .cm-topbar-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cm-topbar-center::-webkit-scrollbar { display: none; }
+    .cm-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
 
-    .cm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    /* Popover Containers & Triggers */
+    .cm-popover-wrap { position: relative; }
+    .cm-trigger-pill {
+      height: 34px;
+      border: 1px solid var(--cm-border);
+      background: var(--cm-card);
+      color: var(--cm-ink);
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 160ms var(--ease-spring), box-shadow 160ms var(--ease-out);
+    }
+    .cm-trigger-pill:hover {
+      border-color: var(--cm-border-strong);
+      box-shadow: var(--cm-shadow-card);
+      transform: translateY(-1px);
+    }
+    .cm-trigger-pill:active { transform: scale(0.96); }
+    .cm-swatch-dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: var(--cm-accent);
+      box-shadow: 0 0 0 2px var(--cm-accent-soft);
+      flex-shrink: 0;
+    }
+    .cm-popover-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 264px;
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 24px 54px -18px rgba(0, 0, 0, 0.36);
+      z-index: 60;
+      animation: cm-popover-in 200ms var(--ease-spring) both;
+    }
+    .cm-popover-menu.right { left: auto; right: 0; }
+    .cm-conf-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--cm-ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .cm-conf-opt:hover { background: var(--cm-subtle); }
+    .cm-conf-opt.active { background: var(--cm-accent-soft); color: var(--cm-accent); }
+    .cm-popover-foot {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--cm-border);
+    }
+
+    /* 2x2 Visual Theme Palette Popover */
+    .cm-theme-popover {
+      width: 288px;
+      padding: 10px;
+    }
+    .cm-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cm-theme-card {
+      border: 1px solid var(--cm-border);
+      background: var(--cm-panel);
+      color: var(--cm-ink);
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 160ms var(--ease-out), transform 180ms var(--ease-spring), box-shadow 180ms var(--ease-out);
+    }
+    .cm-theme-card:hover {
+      border-color: var(--cm-border-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--cm-shadow-card);
+    }
+    .cm-theme-card.active {
+      border-color: var(--cm-accent);
+      box-shadow: 0 0 0 2px var(--cm-accent-soft);
+    }
+    .cm-theme-strip {
+      height: 28px;
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border: 1px solid rgba(128, 128, 128, 0.16);
+    }
+    .cm-theme-chip {
+      height: 14px;
+      flex: 1;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .cm-theme-bar {
+      width: 16px;
+      height: 6px;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 920px) {
+      .cm-topbar-inner { height: auto; min-height: 60px; flex-wrap: wrap; padding: 8px 12px; }
+      .cm-topbar-center { order: 3; flex: 1 0 100%; justify-content: flex-start; padding-top: 4px; border-top: 1px solid var(--cm-border); }
+    }
 
     /* Spring Sliding Segmented Control */
     .cm-seg {
@@ -353,9 +507,9 @@
     .cm-close-btn:hover { transform: rotate(90deg) scale(1.08); border-color: var(--cm-border-strong); }
     .cm-close-btn:active { transform: rotate(90deg) scale(0.92); }
 
-    /* Shell with Centered Top Horizontal Spring-Sliding Navigation Bar */
+    /* Workspace Shell */
     .cm-shell {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 14px 14px 0;
       display: flex;
@@ -363,38 +517,25 @@
       gap: 14px;
     }
 
-    .cm-topnav-bar {
-      background: var(--cm-panel);
-      border: 1px solid var(--cm-border);
-      border-radius: 18px;
-      box-shadow: var(--cm-shadow-card);
-      padding: 8px 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .cm-topnav-scroll {
-      overflow-x: auto;
-      max-width: 100%;
-      scrollbar-width: none;
-    }
-    .cm-topnav-scroll::-webkit-scrollbar { display: none; }
+    /* Single-Row Spring Sliding Navigation inside TopBar */
     .cm-topnav-list {
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      background: var(--cm-subtle);
+      border: 1px solid var(--cm-border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
     }
     .cm-topnav-pill {
       position: absolute;
       top: 0; left: 0;
       background: var(--cm-accent);
-      border-radius: 11px;
+      border-radius: 9px;
       pointer-events: none;
       z-index: 0;
-      box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35);
       transition: transform 340ms var(--ease-spring), width 340ms var(--ease-spring), height 340ms var(--ease-spring);
     }
     .cm-topnav-btn {
@@ -403,26 +544,27 @@
       border: none;
       background: transparent;
       color: var(--cm-ink2);
-      padding: 8px 14px;
-      border-radius: 11px;
-      font-size: 13.5px;
+      padding: 5px 11px;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
       white-space: nowrap;
       transition: color 180ms var(--ease-out), transform 180ms var(--ease-spring);
     }
-    .cm-topnav-btn:hover { color: var(--cm-ink); transform: translateY(-1px) scale(1.02); }
+    .cm-topnav-btn:hover { color: var(--cm-ink); }
     .cm-topnav-btn:active { transform: scale(0.96); }
     .cm-topnav-btn.active,
     .cm-topnav-btn.active:hover { color: var(--cm-accent-fg); font-weight: 600; }
     .cm-topnav-count {
-      font-size: 11.5px;
-      padding: 1px 6px;
+      font-size: 11px;
+      padding: 0 5px;
+      line-height: 16px;
       border-radius: 999px;
-      background: var(--cm-subtle);
+      background: var(--cm-card);
       color: var(--cm-muted);
       font-variant-numeric: tabular-nums;
       transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
@@ -432,16 +574,19 @@
       color: var(--cm-accent-fg);
     }
     #cm-app[data-skin="midnight"] .cm-topnav-btn.active .cm-topnav-count {
-      background: rgba(23, 18, 12, 0.18);
+      background: rgba(23, 18, 12, 0.2);
     }
 
-    .cm-sim-inline {
-      display: none;
+    .cm-workspace-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px 0;
       font-size: 12px;
       color: var(--cm-muted);
-      white-space: nowrap;
     }
-    @media (min-width: 900px) { .cm-sim-inline { display: block; } }
 
     /* Main Workspace Panel (Lucian 20px outer panel) */
     .cm-panel {
@@ -478,25 +623,29 @@
     .cm-row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .cm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    /* Banner */
-    .cm-conf-banner {
+    /* Bento Upper-Area Feature Showcase */
+    .cm-bento-hero {
       display: grid;
       grid-template-columns: 1fr;
-      overflow: hidden;
-      padding: 0;
+      gap: 14px;
     }
-    @media (min-width: 780px) {
-      .cm-conf-banner { grid-template-columns: minmax(0, 1fr) 232px; }
+    @media (min-width: 980px) {
+      .cm-bento-hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
     }
-    .cm-banner-art {
-      background: var(--cm-banner-sky);
+    .cm-bento-conf {
       position: relative;
-      padding: 22px 24px;
+      overflow: hidden;
+      background: var(--cm-banner-sky);
+      border: 1px solid var(--cm-border);
+      border-radius: 20px;
+      box-shadow: var(--cm-shadow-card);
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
-      min-height: 162px;
-      overflow: hidden;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 244px;
+      color: var(--cm-banner-ink);
     }
     .cm-banner-glow {
       position: absolute;
@@ -509,24 +658,181 @@
     }
     .cm-banner-svg {
       position: absolute;
-      right: -12px; bottom: 0;
-      width: 340px; height: 152px;
+      right: -14px; bottom: -4px;
+      width: 310px; height: 142px;
       pointer-events: none;
-      opacity: 0.92;
+      opacity: 0.72;
     }
-    .cm-banner-copy { position: relative; z-index: 1; color: var(--cm-banner-ink); max-width: 580px; }
-    .cm-banner-qr {
-      padding: 16px;
-      border-top: 1px solid var(--cm-border);
+    .cm-bento-conf-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .cm-bento-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--cm-card);
+      color: var(--cm-ink);
+      border: 1px solid var(--cm-border);
+    }
+    .cm-bento-pill.accent {
+      background: var(--cm-accent);
+      color: var(--cm-accent-fg);
+      border-color: transparent;
+    }
+    .cm-bento-conf-body {
+      position: relative;
+      z-index: 1;
+    }
+    .cm-bento-title {
+      font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .cm-bento-desc {
+      font-size: 13px;
+      margin: 8px 0 0;
+      opacity: 0.85;
+      max-width: 520px;
+    }
+    .cm-bento-conf-foot {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cm-bento-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cm-meta-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid var(--cm-border);
+      color: var(--cm-banner-ink);
+      backdrop-filter: blur(8px);
+    }
+    #cm-app[data-skin="midnight"] .cm-meta-chip {
+      background: rgba(24, 23, 26, 0.72);
+    }
+    .cm-qr-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 10px 6px 6px;
+      border-radius: 14px;
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border);
+      color: var(--cm-ink);
+      cursor: pointer;
+      box-shadow: var(--cm-shadow-card);
+      transition: transform 200ms var(--ease-spring), border-color 160ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+    .cm-qr-trigger:hover {
+      transform: translateY(-2px);
+      border-color: var(--cm-border-strong);
+      box-shadow: var(--cm-shadow-hover);
+    }
+
+    /* Right 2x2 Live-Status Feature Micro-Preview Cards */
+    .cm-bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 540px) {
+      .cm-bento-grid { grid-template-columns: 1fr; }
+    }
+    .cm-bento-tile {
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border);
+      border-radius: 18px;
+      padding: 15px 16px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--cm-ink);
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--cm-shadow-card);
+      transition: transform 220ms var(--ease-spring), border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .cm-bento-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--cm-border-strong);
+      box-shadow: var(--cm-shadow-hover);
+    }
+    .cm-bento-tile:active { transform: scale(0.98); }
+    .cm-bento-tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cm-bento-icon {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: var(--cm-accent-soft);
+      color: var(--cm-accent);
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      text-align: center;
+      flex-shrink: 0;
     }
-    @media (min-width: 780px) {
-      .cm-banner-qr { border-top: none; border-left: 1px solid var(--cm-border); }
+    .cm-bento-arrow {
+      color: var(--cm-muted);
+      font-size: 13px;
+      transition: transform 180ms var(--ease-spring), color 160ms var(--ease-out);
+    }
+    .cm-bento-tile:hover .cm-bento-arrow {
+      transform: translate(2px, -2px);
+      color: var(--cm-accent);
+    }
+    .cm-bento-tile-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .cm-bento-tile-val {
+      font-size: 19px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .cm-bento-tile-sub {
+      font-size: 12px;
+      color: var(--cm-muted);
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cm-mini-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--cm-subtle);
+      overflow: hidden;
+    }
+    .cm-mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--cm-accent);
+      transition: width 360ms var(--ease-out);
     }
 
     /* KPI Grid */
@@ -1341,10 +1647,10 @@
   <script>
     (function () {
       const SKINS = [
-        { id: "scholar", name: "闽派书院" },
-        { id: "sky", name: "晴空玻璃" },
-        { id: "cream", name: "暖阳手账" },
-        { id: "midnight", name: "书院夜灯" }
+        { id: "scholar", shortName: "书院", name: "书院纸白", bg: "#f7f4ed", card: "#fffdf8", accent: "#a93226" },
+        { id: "sky", shortName: "晴空", name: "晴空薄蓝", bg: "#f4f8ff", card: "#ffffff", accent: "#1d6fe2" },
+        { id: "cream", shortName: "手账", name: "复古手账", bg: "#fcf7ee", card: "#ffffff", accent: "#c9621f" },
+        { id: "midnight", shortName: "夜灯", name: "温暖夜灯", bg: "#101012", card: "#18171a", accent: "#dca35e" }
       ];
 
       const ROLE_LABELS = {
@@ -1389,6 +1695,8 @@
         mpTheme: "light",
         uiState: "normal",
         organizerUnlocked: false,
+        confPopoverOpen: false,
+        themePopoverOpen: false,
         activeConfCode: "PTU-2026",
         soundEnabled: true,
         board: null,
@@ -1700,6 +2008,16 @@
           "</svg>";
       }
 
+      function makeMiniRingSvg(rate) {
+        const r = 15;
+        const c = 2 * Math.PI * r;
+        const dash = (Math.max(0, Math.min(100, rate)) / 100) * c;
+        return '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">' +
+          '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--cm-subtle)" stroke-width="4.5"/>' +
+          '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--cm-accent)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/>' +
+          "</svg>";
+      }
+
       function syncSliders(root) {
         const scope = root || document;
         scope.querySelectorAll("[data-slider-key]").forEach(function (container) {
@@ -1987,35 +2305,120 @@
             '</div>';
         }).join("");
 
+        const nextSession = d.sessions[0];
+        const pendingCount = d.regs.filter(function (r) { return r.status === "registered"; }).length;
+        const regRatio = d.stats.registration_count ? Math.round((d.stats.checked_in_count / d.stats.registration_count) * 100) : 0;
+        const latestNotice = d.anns[0];
+        const latestMat = d.mats[0];
+        const statusLabel = conf.status === "ongoing" ? "进行中" : conf.status === "upcoming" ? "筹备中" : "已归档";
+
         return (
-          '<section class="cm-card cm-conf-banner cm-stagger" style="--i:0;">' +
-            '<div class="cm-banner-art"><div class="cm-banner-glow"></div>' + makeArchSvg() +
-              '<div class="cm-banner-copy">' +
-                '<h1 style="font-size:21px;font-weight:700;margin:0;letter-spacing:-0.025em;">' + esc(conf.title) + '</h1>' +
-                '<p style="font-size:13px;margin:6px 0 0;opacity:0.86;">' + esc(conf.venue) + ' · ' + esc(conf.start_date) + ' 至 ' + esc(conf.end_date) + ' · ' + esc(conf.organizer) + '</p>' +
-                '<div class="cm-toolbar" style="margin-top:13px;">' +
-                  '<button class="cm-btn cm-btn-primary cm-btn-sm" data-open-board="checkin">弹出核销看板</button>' +
-                  '<button class="cm-btn cm-btn-sm" data-open-board="registrations">弹出报名看板</button>' +
-                  '<button class="cm-btn cm-btn-sm" data-action="export-csv">导出 CSV 花名册</button>' +
-                '</div>' +
+          '<section class="cm-bento-hero">' +
+            '<article class="cm-bento-conf cm-stagger" style="--i:0;">' +
+              '<div class="cm-banner-glow"></div>' + makeArchSvg() +
+              '<div class="cm-bento-conf-top">' +
+                '<span class="cm-bento-pill accent cm-num">' + esc(conf.code) + '</span>' +
+                '<span class="cm-bento-pill">' + esc(statusLabel) + '</span>' +
+                '<span class="cm-bento-pill">模拟演示</span>' +
               '</div>' +
-            '</div>' +
-            '<div class="cm-banner-qr">' +
-              makeQrSvg("CONFMIND:" + conf.code + ":PORTAL", 92) +
-              '<div style="font-size:13px;font-weight:700;" class="cm-num">会议码 ' + esc(conf.code) + '</div>' +
-              '<button class="cm-btn cm-btn-sm" data-action="switch-mp">打开小程序预览</button>' +
+              '<div class="cm-bento-conf-body">' +
+                '<h1 class="cm-bento-title">' + esc(conf.title) + '</h1>' +
+                '<p class="cm-bento-desc">' + esc(conf.organizer) + ' · 覆盖报名注册、议程发布、现场核销与 AI 会务问答全流程。</p>' +
+              '</div>' +
+              '<div class="cm-bento-conf-foot">' +
+                '<div class="cm-bento-meta">' +
+                  '<span class="cm-meta-chip cm-num">' + esc(conf.start_date) + ' 至 ' + esc(conf.end_date) + '</span>' +
+                  '<span class="cm-meta-chip">' + esc(conf.venue) + '</span>' +
+                '</div>' +
+                '<button class="cm-qr-trigger" data-action="switch-mp" title="点击打开小程序电子参会证预览">' +
+                  makeQrSvg("CONFMIND:" + conf.code + ":PORTAL", 38) +
+                  '<div style="text-align:left;">' +
+                    '<div style="font-size:12px;font-weight:700;">小程序电子参会证</div>' +
+                    '<div class="cm-muted" style="font-size:11px;">点击切换参会端 ↗</div>' +
+                  '</div>' +
+                '</button>' +
+              '</div>' +
+            '</article>' +
+
+            '<div class="cm-bento-grid">' +
+              '<button class="cm-bento-tile cm-stagger" style="--i:1;" data-nav="sessions">' +
+                '<div class="cm-bento-tile-head">' +
+                  '<span class="cm-bento-icon" aria-hidden="true">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
+                  '</span>' +
+                  '<span class="cm-bento-arrow">↗</span>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="cm-bento-tile-title">议程管理</div>' +
+                  '<div class="cm-bento-tile-val">' + d.stats.session_count + ' <span class="cm-muted" style="font-weight:500;">场议程</span></div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="cm-bento-tile-sub">' + (nextSession ? esc(nextSession.start_time.slice(11)) + ' · ' + esc(nextSession.title) : '暂无议程安排') + '</div>' +
+                  '<div class="cm-mini-track" style="margin-top:6px;"><div class="cm-mini-fill" style="width:' + Math.min(100, d.stats.session_count * 22) + '%;"></div></div>' +
+                '</div>' +
+              '</button>' +
+
+              '<button class="cm-bento-tile cm-stagger" style="--i:2;" data-nav="registrations">' +
+                '<div class="cm-bento-tile-head">' +
+                  '<span class="cm-bento-icon" aria-hidden="true">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+                  '</span>' +
+                  '<span class="cm-bento-arrow">↗</span>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="cm-bento-tile-title">报名审核</div>' +
+                  '<div style="display:flex;align-items:center;gap:6px;margin-top:2px;">' +
+                    '<span class="cm-status ' + (pendingCount > 0 ? 'cm-status-warn' : 'cm-status-ok') + '">' + (pendingCount > 0 ? '待签 ' + pendingCount + ' 人' : '全部已签到') + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="cm-bento-tile-sub">有效报名 ' + d.stats.registration_count + ' 人 · 已核销 ' + d.stats.checked_in_count + ' 人</div>' +
+                  '<div class="cm-mini-track" style="margin-top:6px;"><div class="cm-mini-fill" style="width:' + regRatio + '%;"></div></div>' +
+                '</div>' +
+              '</button>' +
+
+              '<button class="cm-bento-tile cm-stagger" style="--i:3;" data-nav="checkin">' +
+                '<div class="cm-bento-tile-head">' +
+                  '<span class="cm-bento-icon" aria-hidden="true">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 12l2.5 2.5L16 9"/></svg>' +
+                  '</span>' +
+                  '<span class="cm-bento-arrow">↗</span>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                  '<div>' +
+                    '<div class="cm-bento-tile-title">现场核销</div>' +
+                    '<div class="cm-bento-tile-val" style="color:var(--cm-accent);">' + d.stats.checkin_rate + '%</div>' +
+                  '</div>' +
+                  makeMiniRingSvg(d.stats.checkin_rate) +
+                '</div>' +
+                '<div class="cm-bento-tile-sub">已签到 ' + d.stats.checked_in_count + ' / ' + d.stats.registration_count + ' · 点击直达核销台</div>' +
+              '</button>' +
+
+              '<button class="cm-bento-tile cm-stagger" style="--i:4;" data-nav="resources">' +
+                '<div class="cm-bento-tile-head">' +
+                  '<span class="cm-bento-icon" aria-hidden="true">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>' +
+                  '</span>' +
+                  '<span class="cm-bento-arrow">↗</span>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="cm-bento-tile-title">资料与公告</div>' +
+                  '<div class="cm-bento-tile-val">' + d.stats.material_count + ' <span class="cm-muted" style="font-weight:500;">份资料 · ' + d.stats.announcement_count + ' 条公告</span></div>' +
+                '</div>' +
+                '<div class="cm-bento-tile-sub">' + (latestNotice ? esc(latestNotice.title) : latestMat ? esc(latestMat.title) : '暂无资料与公告') + '</div>' +
+              '</button>' +
             '</div>' +
           '</section>' +
 
           '<section class="cm-kpi-grid">' +
-            '<button class="cm-kpi cm-stagger" style="--i:1;" data-open-board="registrations"><div class="cm-kpi-label"><span>有效报名</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.registration_count + '</div><div class="cm-kpi-hint">点击弹出报名看板</div></button>' +
-            '<button class="cm-kpi cm-stagger" style="--i:2;" data-open-board="checkin"><div class="cm-kpi-label"><span>已签到 / 签到率</span><span>↗</span></div><div class="cm-kpi-val" style="color:var(--cm-accent);">' + d.stats.checked_in_count + ' <span class="cm-muted" style="font-weight:500;">' + d.stats.checkin_rate + '%</span></div><div class="cm-kpi-hint">点击弹出核销看板</div></button>' +
-            '<button class="cm-kpi cm-stagger" style="--i:3;" data-open-board="sessions"><div class="cm-kpi-label"><span>议程场次</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.session_count + '</div><div class="cm-kpi-hint">点击弹出议程看板</div></button>' +
-            '<button class="cm-kpi cm-stagger" style="--i:4;" data-open-board="resources"><div class="cm-kpi-label"><span>会议资料</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.material_count + '</div><div class="cm-kpi-hint">点击弹出资料看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:5;" data-open-board="registrations"><div class="cm-kpi-label"><span>有效报名</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.registration_count + '</div><div class="cm-kpi-hint">弹出报名看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:6;" data-open-board="checkin"><div class="cm-kpi-label"><span>已签到 / 签到率</span><span>↗</span></div><div class="cm-kpi-val" style="color:var(--cm-accent);">' + d.stats.checked_in_count + ' <span class="cm-muted" style="font-weight:500;">' + d.stats.checkin_rate + '%</span></div><div class="cm-kpi-hint">弹出核销看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:7;" data-open-board="sessions"><div class="cm-kpi-label"><span>议程场次</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.session_count + '</div><div class="cm-kpi-hint">弹出议程看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:8;" data-open-board="resources"><div class="cm-kpi-label"><span>会议资料</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.material_count + '</div><div class="cm-kpi-hint">弹出资料看板</div></button>' +
           '</section>' +
 
           '<div class="cm-grid-2">' +
-            '<section class="cm-card cm-card-interactive cm-stagger" style="--i:5;">' +
+            '<section class="cm-card cm-card-interactive cm-stagger" style="--i:9;">' +
               '<div class="cm-row-between"><h2 class="cm-h2">近期议程安排</h2><button class="cm-btn cm-btn-sm" data-open-board="sessions">管理议程 ↗</button></div>' +
               '<div style="margin-top:8px;">' +
                 d.sessions.slice(0, 4).map(function (s) {
@@ -2029,7 +2432,7 @@
             '</section>' +
 
             '<div style="display:flex;flex-direction:column;gap:14px;">' +
-              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:6;">' +
+              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:10;">' +
                 '<div class="cm-row-between"><h2 class="cm-h2">签到进度与身份分布</h2><button class="cm-btn cm-btn-sm" data-open-board="checkin">核销台 ↗</button></div>' +
                 '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px;">' +
                   makeDonutSvg(d.stats.checkin_rate) +
@@ -2037,7 +2440,7 @@
                 '</div>' +
               '</section>' +
 
-              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:7;">' +
+              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:11;">' +
                 '<div class="cm-row-between"><h2 class="cm-h2">最新公告</h2><button class="cm-btn cm-btn-sm" data-open-board="resources">发布公告 ↗</button></div>' +
                 '<div style="margin-top:8px;">' +
                   d.anns.slice(0, 3).map(function (a) {
@@ -2283,34 +2686,99 @@
       }
 
       function renderTopbar() {
+        const d = getConfData();
+        const activeConf = getConf();
+        const activeSkin = SKINS.find(function (s) { return s.id === state.skin; }) || SKINS[0];
+        const pendingRegCnt = d.regs.filter(function (r) { return r.status === "registered"; }).length;
+        const navItems = [
+          ["overview", "总览", ""],
+          ["sessions", "议程", d.stats.session_count],
+          ["registrations", "报名", pendingRegCnt > 0 ? pendingRegCnt : ""],
+          ["checkin", "核销", d.stats.checked_in_count + "/" + d.stats.registration_count],
+          ["resources", "资料", d.stats.material_count + d.stats.announcement_count]
+        ];
+
         slotTopbar.innerHTML =
           '<header class="cm-topbar"><div class="cm-topbar-inner">' +
-            '<div class="cm-brand">' +
-              '<div class="cm-logo">CM</div>' +
-              '<div><h1 class="cm-brand-title">智会通 ConfMind 原型 v2</h1><p class="cm-brand-sub">PTU 学术会议 · 顶部导航与触感动效评审稿</p></div>' +
+            '<div class="cm-topbar-left">' +
+              '<div class="cm-brand">' +
+                '<div class="cm-logo">CM</div>' +
+                '<div class="cm-brand-line"><h1 class="cm-brand-title">ConfMind</h1><span class="cm-brand-tag">智会通</span></div>' +
+              '</div>' +
+              '<span class="cm-topbar-div" aria-hidden="true"></span>' +
+              '<div class="cm-popover-wrap" data-popover="conf">' +
+                '<button class="cm-trigger-pill" data-action="toggle-conf-popover" aria-expanded="' + (state.confPopoverOpen ? "true" : "false") + '" title="' + esc(activeConf.title) + '">' +
+                  '<span class="cm-num">' + esc(activeConf.code) + '</span>' +
+                  '<span style="font-size:10px;opacity:0.65;">▾</span>' +
+                '</button>' +
+                (state.confPopoverOpen
+                  ? '<div class="cm-popover-menu" role="menu">' +
+                      state.conferences.map(function (c) {
+                        const isCur = c.code === state.activeConfCode;
+                        return '<button class="cm-conf-opt' + (isCur ? ' active' : '') + '" data-pick-conf="' + esc(c.code) + '" role="menuitem">' +
+                          '<div style="min-width:0;flex:1;">' +
+                            '<div class="cm-num" style="font-size:12.5px;font-weight:700;">' + esc(c.code) + '</div>' +
+                            '<div class="cm-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.title) + '</div>' +
+                          '</div>' +
+                          (isCur ? '<span style="font-weight:700;">✓</span>' : '') +
+                        '</button>';
+                      }).join("") +
+                      '<div class="cm-popover-foot">' +
+                        '<button class="cm-conf-opt" data-action="open-add-conf" style="color:var(--cm-accent);font-weight:600;"><span>+ 新建学术会议</span><span>↗</span></button>' +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+              '</div>' +
             '</div>' +
-            '<div class="cm-controls">' +
+
+            (state.clientMode === "web"
+              ? '<nav class="cm-topbar-center" aria-label="主办方功能导航">' +
+                  '<div class="cm-topnav-list" data-slider-key="nav">' +
+                    '<div class="cm-topnav-pill" data-slider-pill></div>' +
+                    navItems.map(function (n) {
+                      return '<button class="cm-topnav-btn' + (state.webTab === n[0] ? " active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-topnav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
+                    }).join("") +
+                  '</div>' +
+                '</nav>'
+              : '<div class="cm-topbar-center"><span class="cm-muted" style="font-weight:600;">小程序参会端实时预览（与 Web 主办方共享状态）</span></div>') +
+
+            '<div class="cm-topbar-right">' +
               '<div class="cm-seg" data-slider-key="client">' +
                 '<div class="cm-seg-pill" data-slider-pill></div>' +
-                '<button class="' + (state.clientMode === "web" ? "active" : "") + '" data-client="web">Web 主办方</button>' +
-                '<button class="' + (state.clientMode === "mp" ? "active" : "") + '" data-client="mp">小程序预览</button>' +
+                '<button class="' + (state.clientMode === "web" ? "active" : "") + '" data-client="web">Web</button>' +
+                '<button class="' + (state.clientMode === "mp" ? "active" : "") + '" data-client="mp">小程序</button>' +
               '</div>' +
-              '<select class="cm-select" data-bind="conf-switch" aria-label="切换会议">' +
-                state.conferences.map(function (c) { return '<option value="' + esc(c.code) + '"' + (c.code === state.activeConfCode ? " selected" : "") + '>' + esc(c.code) + '</option>'; }).join("") +
-              '</select>' +
-              '<button class="cm-btn cm-btn-sm" data-action="open-add-conf">新建会议</button>' +
-              '<select class="cm-select" data-bind="skin-switch" aria-label="主题皮肤">' +
-                SKINS.map(function (s) { return '<option value="' + s.id + '"' + (s.id === state.skin ? " selected" : "") + '>' + s.name + '</option>'; }).join("") +
-              '</select>' +
-              (state.clientMode === "web"
-                ? '<select class="cm-select" data-bind="uistate-switch" aria-label="界面状态预览">' +
-                    [["normal", "正常态"], ["loading", "加载态"], ["empty", "空状态"], ["error", "异常重试态"]].map(function (u) {
-                      return '<option value="' + u[0] + '"' + (u[0] === state.uiState ? " selected" : "") + '>' + u[1] + '</option>';
-                    }).join("") +
-                  '</select>'
-                : '') +
-              '<button class="cm-btn cm-btn-sm ' + (state.organizerUnlocked ? "cm-btn-ok" : "") + '" data-action="toggle-auth">' + (state.organizerUnlocked ? "已解锁" : "口令锁") + '</button>' +
-              '<button class="cm-btn cm-btn-sm cm-btn-primary" data-action="open-ai">AI 助手</button>' +
+
+              '<div class="cm-popover-wrap" data-popover="theme">' +
+                '<button class="cm-trigger-pill" data-action="toggle-theme-popover" aria-expanded="' + (state.themePopoverOpen ? "true" : "false") + '" title="切换界面主题">' +
+                  '<span class="cm-swatch-dot"></span>' +
+                  '<span>' + esc(activeSkin.shortName) + '</span>' +
+                  '<span style="font-size:10px;opacity:0.65;">▾</span>' +
+                '</button>' +
+                (state.themePopoverOpen
+                  ? '<div class="cm-popover-menu right cm-theme-popover" role="menu">' +
+                      '<div class="cm-muted" style="font-weight:600;margin:0 0 8px 2px;">选择界面主题</div>' +
+                      '<div class="cm-theme-grid">' +
+                        SKINS.map(function (s) {
+                          const isCur = s.id === state.skin;
+                          return '<button class="cm-theme-card' + (isCur ? ' active' : '') + '" data-pick-skin="' + s.id + '">' +
+                            '<div class="cm-theme-strip" style="background:' + s.bg + ';">' +
+                              '<div class="cm-theme-chip" style="background:' + s.card + ';"><span class="cm-theme-bar" style="background:' + s.accent + ';"></span></div>' +
+                              '<span style="width:8px;height:8px;border-radius:999px;background:' + s.accent + ';flex-shrink:0;"></span>' +
+                            '</div>' +
+                            '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;">' +
+                              '<span>' + esc(s.name) + '</span>' +
+                              (isCur ? '<span style="color:var(--cm-accent);">✓</span>' : '') +
+                            '</div>' +
+                          '</button>';
+                        }).join("") +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+              '</div>' +
+
+              '<button class="cm-btn cm-btn-sm ' + (state.organizerUnlocked ? "cm-btn-ok" : "") + '" data-action="toggle-auth" title="' + (state.organizerUnlocked ? "主办方权限已解锁，点击锁定" : "主办方操作需口令解锁") + '">' + (state.organizerUnlocked ? "已解锁" : "锁定") + '</button>' +
+              '<button class="cm-btn cm-btn-sm cm-btn-primary" data-action="open-ai">✦ 智会 Muse</button>' +
             '</div>' +
           '</div></header>';
         syncSliders(slotTopbar);
@@ -2461,13 +2929,6 @@
           return;
         }
 
-        const navItems = [
-          ["overview", "总览看板", ""],
-          ["sessions", "议程编排", d.stats.session_count],
-          ["registrations", "报名名单", d.stats.registration_count],
-          ["checkin", "核销签到台", d.stats.checked_in_count + "/" + d.stats.registration_count],
-          ["resources", "资料与公告", d.stats.material_count + d.stats.announcement_count]
-        ];
         const overlay = renderStateOverlay();
         const inner = overlay || (
           state.webTab === "overview" ? renderOverview(conf, d)
@@ -2479,18 +2940,16 @@
 
         slotMain.innerHTML =
           '<div class="cm-shell">' +
-            '<nav class="cm-topnav-bar" aria-label="主办方功能导航">' +
-              '<div class="cm-topnav-scroll">' +
-                '<div class="cm-topnav-list" data-slider-key="nav">' +
-                  '<div class="cm-topnav-pill" data-slider-pill></div>' +
-                  navItems.map(function (n) {
-                    return '<button class="cm-topnav-btn' + (state.webTab === n[0] ? " active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-topnav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
-                  }).join("") +
-                '</div>' +
-              '</div>' +
-              '<div class="cm-sim-inline">当前 ' + esc(state.activeConfCode) + ' 及名单均为虚构模拟数据</div>' +
-            '</nav>' +
             '<main class="cm-panel' + (animateView ? ' cm-animate-view' : '') + '">' + inner + '</main>' +
+            '<footer class="cm-workspace-footer">' +
+              '<span>当前 ' + esc(state.activeConfCode) + ' 会议、参会者名单与联系方式均为模拟演示数据 · 隐私隔离已开启</span>' +
+              '<div class="cm-toolbar">' +
+                '<span class="cm-muted">界面状态：</span>' +
+                [["normal", "正常态"], ["loading", "加载态"], ["empty", "空状态"], ["error", "异常态"]].map(function (u) {
+                  return '<button class="cm-btn cm-btn-sm' + (state.uiState === u[0] ? ' cm-btn-primary' : '') + '" data-uistate="' + u[0] + '">' + u[1] + '</button>';
+                }).join("") +
+              '</div>' +
+            '</footer>' +
           '</div>';
         syncSliders(slotMain);
       }
@@ -2845,7 +3304,11 @@
           e.preventDefault();
           submitAiQuestion(state.aiQuestion);
         } else if (e.key === "Escape") {
-          if (state.modal) { state.modal = null; renderOverlays(); }
+          if (state.confPopoverOpen || state.themePopoverOpen) {
+            state.confPopoverOpen = false;
+            state.themePopoverOpen = false;
+            renderTopbar();
+          } else if (state.modal) { state.modal = null; renderOverlays(); }
           else if (state.aiOpen) { state.aiOpen = false; renderOverlays(); }
           else if (state.board) { state.board = null; renderOverlays(); }
           else if (state.cmdFocused) {
@@ -2936,6 +3399,7 @@
         renderCmdPopover();
         if (cmd.startsWith("board:")) {
           state.clientMode = "web";
+          state.webTab = "overview";
           renderTopbar();
           renderMain();
           openBoard(cmd.slice(6));
@@ -2956,6 +3420,12 @@
       });
 
       app.addEventListener("click", function (e) {
+        if ((state.confPopoverOpen || state.themePopoverOpen) && !e.target.closest("[data-popover]")) {
+          state.confPopoverOpen = false;
+          state.themePopoverOpen = false;
+          renderTopbar();
+        }
+
         const toastAct = e.target.closest("[data-toast-action]");
         if (toastAct) {
           const fn = toastActions.get(Number(toastAct.dataset.toastAction));
@@ -2969,8 +3439,33 @@
           if (e.target.dataset.closeBoard) { state.board = null; renderOverlays(); return; }
         }
 
-        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-ai-space],[data-ai-ctx],[data-ai-style],[data-approve-draft],[data-dismiss-draft],[data-jump-board],[data-mp-tab],[data-mp-bookmark]");
+        const t = e.target.closest("[data-action],[data-nav],[data-pick-conf],[data-pick-skin],[data-uistate],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-ai-space],[data-ai-ctx],[data-ai-style],[data-approve-draft],[data-dismiss-draft],[data-jump-board],[data-mp-tab],[data-mp-bookmark]");
         if (!t) return;
+
+        if (t.dataset.pickConf) {
+          state.activeConfCode = t.dataset.pickConf;
+          state.confPopoverOpen = false;
+          state.sessionFilter = { track: "全部", q: "" };
+          state.regFilter = { status: "all", q: "" };
+          state.checkinFeedback = null;
+          state.board = null;
+          renderAll();
+          return;
+        }
+        if (t.dataset.pickSkin) {
+          state.skin = t.dataset.pickSkin;
+          state.themePopoverOpen = false;
+          app.setAttribute("data-skin", state.skin);
+          renderTopbar();
+          renderMain();
+          renderOverlays();
+          return;
+        }
+        if (t.dataset.uistate) {
+          state.uiState = t.dataset.uistate;
+          renderMain();
+          return;
+        }
 
         if (t.dataset.openBoard) { openBoard(t.dataset.openBoard); return; }
         if (t.dataset.expandBoard) {
@@ -3119,7 +3614,15 @@
         }
 
         const act = t.dataset.action;
-        if (act === "reset-ui-state") { state.uiState = "normal"; renderMain(); }
+        if (act === "toggle-conf-popover") {
+          state.confPopoverOpen = !state.confPopoverOpen;
+          state.themePopoverOpen = false;
+          renderTopbar();
+        } else if (act === "toggle-theme-popover") {
+          state.themePopoverOpen = !state.themePopoverOpen;
+          state.confPopoverOpen = false;
+          renderTopbar();
+        } else if (act === "reset-ui-state") { state.uiState = "normal"; renderMain(); }
         else if (act === "switch-mp") { state.clientMode = "mp"; state.board = null; renderAll(); }
         else if (act === "switch-web") { state.clientMode = "web"; renderAll(); }
         else if (act === "toggle-mp-theme") { state.mpTheme = state.mpTheme === "light" ? "dark" : "light"; renderMain(); }
@@ -3156,7 +3659,11 @@
             pushToast({ title: "主办方已解锁", detail: "可进行增删改及 CSV 导出操作" });
           }
         } else if (act === "export-csv") requireOrganizer(generateCsv);
-        else if (act === "open-add-conf") requireOrganizer(function () { state.modal = { type: "add-conf", error: "" }; renderOverlays(); });
+        else if (act === "open-add-conf") {
+          state.confPopoverOpen = false;
+          renderTopbar();
+          requireOrganizer(function () { state.modal = { type: "add-conf", error: "" }; renderOverlays(); });
+        }
         else if (act === "submit-conf") {
           const code = (document.getElementById("conf-code")?.value || "").trim().toUpperCase();
           const title = (document.getElementById("conf-title")?.value || "").trim();

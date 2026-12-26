@@ -28,7 +28,7 @@ import { ModalFrame } from "./components/ModalFrame";
 import { MuseSidebar } from "./components/MuseSidebar";
 import { OverviewBoard, type PopupBoardKey } from "./components/OverviewBoard";
 import { RegistrationsPanel } from "./components/RegistrationsPanel";
-import { SpringNavBar, type NavTabCounts } from "./components/SpringNavBar";
+import type { NavTabCounts } from "./components/SpringNavBar";
 import { EmptyState, ErrorRetryState, LoadingSkeleton } from "./components/StatePanels";
 import { ToastStack, useToasts } from "./components/ToastStack";
 import { TopBar } from "./components/TopBar";
@@ -621,14 +621,12 @@ export default function App() {
         onOpenMuse={handleOpenMuse}
         theme={theme}
         onThemeChange={handleThemeChange}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        navCounts={navCounts}
       />
 
       <main className="cm-shell">
-        <SpringNavBar
-          activeTab={activeTab}
-          onChange={setActiveTab}
-          counts={navCounts}
-        />
 
         {loading && !overview ? (
           <LoadingSkeleton />
@@ -675,6 +673,13 @@ export default function App() {
             ) : null}
 
             {renderTabContent()}
+
+            {overview.conference.is_demo ? (
+              <footer className="cm-workspace-footer" data-testid="workspace-footer">
+                <span>模拟演示数据 · 隐私隔离已开启</span>
+                <span>PTU 学术会议会务服务系统 · Web 主办方工作台</span>
+              </footer>
+            ) : null}
           </section>
         )}
       </main>

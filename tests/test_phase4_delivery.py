@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 import wave
 import zipfile
 from pathlib import Path
 
-from scripts import build_submission_doc, package_source, public_demo
-from scripts.demo_video import bgm_gen, script_data
+import pytest
+
+from scripts import build_submission_doc, cdp_client, package_source, public_demo
+from scripts.demo_video import bgm_gen, script_data, tts_gen
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BANNED_SCHOOL_NAME = "\u8386\u7530\u5b66\u9662"
@@ -132,3 +136,183 @@ def test_scripts_compliance_no_banned_name_or_legacy_brand() -> None:
         text = path.read_text(encoding="utf-8")
         assert BANNED_SCHOOL_NAME not in text, f"Banned school name in {path}"
         assert LEGACY_BRAND not in text, f"Legacy brand in {path}"
+
+
+def _write_dummy_wav(path: Path, duration_sec: float = 0.5) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames = int(tts_gen.AUDIO_SAMPLE_RATE * duration_sec)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(tts_gen.AUDIO_SAMPLE_RATE)
+        wf.writeframes(b"\x00\x00\x00\x00" * frames)
+
+
+def test_tts_edge_retry_succeeds_after_transient_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out_mp3 = tmp_path / "beat.mp3"
+    attempts = {"count": 0}
+    sleeps: list[float] = []
+
+    def fake_run(*args, **kwargs):
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            out_mp3.write_bytes(b"")  # 0-byte file on failed attempt
+            return subprocess.CompletedProcess(args[0], 1, "", "transient network error")
+        out_mp3.write_bytes(b"ID3" + b"\x11" * 2048)
+        return subprocess.CompletedProcess(args[0], 0, "", "")
+
+    monkeypatch.setattr(tts_gen.subprocess, "run", fake_run)
+    monkeypatch.setattr(tts_gen.time, "sleep", lambda sec: sleeps.append(sec))
+
+    assert tts_gen._synthesize_edge_tts("测试语音", out_mp3, "zh-CN-XiaoxiaoNeural", "+6%")
+    assert attempts["count"] == 3
+    assert len(sleeps) == 2
+    assert out_mp3.is_file() and out_mp3.stat().st_size > 1000
+
+
+def test_tts_persistent_edge_failure_raises_without_sapi_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CONFMIND_FORCE_SAPI", raising=False)
+    monkeypatch.setattr(
+        tts_gen,
+        "SCENES",
+        [
+            script_data.SceneSpec(
+                id="01_test",
+                layout="card",
+                chapter_tag="test",
+                title="test",
+                subtitle="test",
+                beats=[script_data.Beat(text="第一句。", pause_after=0.3)],
+            )
+        ],
+    )
+    monkeypatch.setattr(tts_gen, "_synthesize_edge_tts", lambda *args, **kwargs: False)
+
+    sapi_called = {"value": False}
+
+    def fail_if_sapi(*args, **kwargs):
+        sapi_called["value"] = True
+        raise AssertionError("SAPI fallback must not be called")
+
+    monkeypatch.setattr(tts_gen, "_synthesize_sapi_fallback", fail_if_sapi)
+
+    with pytest.raises(RuntimeError, match="edge-tts synthesis failed"):
+        tts_gen.generate_all_tts(tmp_path / "build", tmp_path / "out.srt")
+    assert not sapi_called["value"]
+
+
+def test_tts_invalidates_stale_sapi_beats_in_edge_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CONFMIND_FORCE_SAPI", raising=False)
+    monkeypatch.setattr(
+        tts_gen,
+        "SCENES",
+        [
+            script_data.SceneSpec(
+                id="01_test",
+                layout="card",
+                chapter_tag="test",
+                title="test",
+                subtitle="test",
+                beats=[
+                    script_data.Beat(text="保留的有效片段。", pause_after=0.3),
+                    script_data.Beat(text="陈旧的 SAPI 片段。", pause_after=0.3),
+                ],
+            )
+        ],
+    )
+
+    build_dir = tmp_path / "build"
+    tts_dir = build_dir / "tts"
+    tts_dir.mkdir(parents=True, exist_ok=True)
+
+    # Beat 0: valid cached edge-tts beat
+    (tts_dir / "01_test_b0.mp3").write_bytes(b"ID3" + b"\x11" * 2048)
+    _write_dummy_wav(tts_dir / "01_test_b0.wav", 1.0)
+
+    # Beat 1: stale SAPI beat (has _raw.wav + manifest engine == sapi)
+    _write_dummy_wav(tts_dir / "01_test_b1_raw.wav", 1.0)
+    _write_dummy_wav(tts_dir / "01_test_b1.wav", 1.0)
+
+    (build_dir / "tts_manifest.json").write_text(
+        json.dumps(
+            {
+                "scenes": [
+                    {
+                        "id": "01_test",
+                        "beats": [
+                            {
+                                "index": 0,
+                                "engine": "edge-tts",
+                                "voice": script_data.DEFAULT_TTS_VOICE,
+                            },
+                            {
+                                "index": 1,
+                                "engine": "sapi",
+                                "voice": "Windows SAPI zh-CN",
+                            },
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    synthesized: list[str] = []
+
+    def fake_edge(text: str, out_mp3: Path, voice: str, rate: str) -> bool:
+        synthesized.append(out_mp3.name)
+        out_mp3.write_bytes(b"ID3" + b"\x22" * 2048)
+        return True
+
+    def fake_norm(src: Path, dst_wav: Path, pad_after: float) -> None:
+        _write_dummy_wav(dst_wav, 1.2)
+
+    def fake_concat(cmd, **kwargs):
+        out_scene = Path(cmd[-1])
+        _write_dummy_wav(out_scene, 2.2)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(tts_gen, "_synthesize_edge_tts", fake_edge)
+    monkeypatch.setattr(tts_gen, "_normalize_to_wav", fake_norm)
+    monkeypatch.setattr(tts_gen, "probe_duration", lambda p: 1.2)
+    monkeypatch.setattr(tts_gen.subprocess, "run", fake_concat)
+
+    manifest = tts_gen.generate_all_tts(build_dir, tmp_path / "out.srt")
+    assert synthesized == ["01_test_b1.mp3"]
+    assert not (tts_dir / "01_test_b1_raw.wav").exists()
+    assert manifest["engine"] == "edge-tts"
+    assert manifest["voice"] == script_data.DEFAULT_TTS_VOICE
+    assert [b["engine"] for b in manifest["scenes"][0]["beats"]] == ["edge-tts", "edge-tts"]
+    assert [b["voice"] for b in manifest["scenes"][0]["beats"]] == [
+        script_data.DEFAULT_TTS_VOICE,
+        script_data.DEFAULT_TTS_VOICE,
+    ]
+
+
+def test_cdp_client_exposes_selector_and_wait_helpers() -> None:
+    assert callable(getattr(cdp_client.ChromeCdpSession, "move_click_selector", None))
+    assert callable(getattr(cdp_client.ChromeCdpSession, "wait_for_js", None))
+
+
+def test_capture_uses_v1_organizer_token_and_web_v2_selectors() -> None:
+    capture_src = (REPO_ROOT / "scripts" / "demo_video" / "capture.py").read_text(encoding="utf-8")
+    assert "confmind_organizer_token_v1" in capture_src
+    assert "'confmind_organizer_token'" not in capture_src
+    for selector in (
+        '[data-testid="theme-palette-btn"]',
+        '[data-testid="theme-option-{theme_id}"]',
+        '[data-testid="bento-card-agenda"]',
+        '[data-testid="bento-card-checkin"]',
+        '[data-testid="nav-tab-agenda"]',
+        '[data-testid="nav-tab-registrations"]',
+        '[data-testid="nav-tab-materials"]',
+        '[data-testid="open-muse-btn"]',
+    ):
+        assert selector in capture_src, f"Missing expected Web v2 selector: {selector}"

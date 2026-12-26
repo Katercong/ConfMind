@@ -12,7 +12,7 @@ export interface NavTabCounts {
 
 interface SpringNavBarProps {
   activeTab: NavTabId;
-  onChange: (tab: NavTabId) => void;
+  onTabChange: (tab: NavTabId) => void;
   counts: NavTabCounts;
 }
 
@@ -37,8 +37,8 @@ const NAV_TABS: readonly TabDef[] = [
     label: "会议总览",
     icon: (
       <svg
-        width={16}
-        height={16}
+        width={15}
+        height={15}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -59,8 +59,8 @@ const NAV_TABS: readonly TabDef[] = [
     label: "议程管理",
     icon: (
       <svg
-        width={16}
-        height={16}
+        width={15}
+        height={15}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -79,8 +79,8 @@ const NAV_TABS: readonly TabDef[] = [
     label: "报名审核",
     icon: (
       <svg
-        width={16}
-        height={16}
+        width={15}
+        height={15}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -100,8 +100,8 @@ const NAV_TABS: readonly TabDef[] = [
     label: "现场核销",
     icon: (
       <svg
-        width={16}
-        height={16}
+        width={15}
+        height={15}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -117,11 +117,11 @@ const NAV_TABS: readonly TabDef[] = [
   },
   {
     id: "materials",
-    label: "资料与公告",
+    label: "资料公告",
     icon: (
       <svg
-        width={16}
-        height={16}
+        width={15}
+        height={15}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -152,7 +152,7 @@ function getTabBadge(id: NavTabId, counts: NavTabCounts): string | number {
   }
 }
 
-export function SpringNavBar({ activeTab, onChange, counts }: SpringNavBarProps) {
+export function SpringNavBar({ activeTab, onTabChange, counts }: SpringNavBarProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Map<NavTabId, HTMLButtonElement>>(new Map());
@@ -238,9 +238,9 @@ export function SpringNavBar({ activeTab, onChange, counts }: SpringNavBarProps)
   };
 
   return (
-    <nav className="cm-topnav-bar" aria-label="工作台主导航">
+    <nav className="cm-topbar-center" aria-label="主功能导航">
       <div ref={scrollRef} className="cm-topnav-scroll">
-        <div ref={listRef} role="tablist" aria-label="工作台主导航" className="cm-topnav-list">
+        <div ref={listRef} role="tablist" aria-label="主功能导航" className="cm-topnav-list">
           <span
             aria-hidden="true"
             className="cm-topnav-pill"
@@ -264,7 +264,8 @@ export function SpringNavBar({ activeTab, onChange, counts }: SpringNavBarProps)
                 aria-selected={isActive}
                 className="cm-topnav-btn"
                 data-active={isActive ? "true" : "false"}
-                onClick={() => onChange(tab.id)}
+                data-testid={`nav-tab-${tab.id}`}
+                onClick={() => onTabChange(tab.id)}
               >
                 {tab.icon}
                 <span>{tab.label}</span>

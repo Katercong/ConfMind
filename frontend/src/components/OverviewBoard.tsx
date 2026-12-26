@@ -10,7 +10,6 @@ import {
   MapPin,
   Megaphone,
   QrCode,
-  Sparkles,
   Users,
 } from "lucide-react";
 import type { ConferenceOverview, MaterialCategory, NavTabId } from "../types";
@@ -20,6 +19,8 @@ import {
   formatMaterialCategoryLabel,
   formatRoleDistribution,
 } from "../utils/format";
+import { buildBentoMetrics } from "../utils/overview";
+import { ArchBackdropSvg, MiniRingSvg } from "./Icons";
 
 export type PopupBoardKey = "agenda" | "registrations" | "checkin" | "materials";
 
@@ -35,18 +36,15 @@ export interface OverviewBoardProps {
 const RING_RADIUS = 52;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-function formatConferenceStatus(status: string): {
-  label: string;
-  badgeClass: string;
-} {
+function formatConferenceStatus(status: string): string {
   switch (status) {
     case "ongoing":
-      return { label: "进行中", badgeClass: "cm-badge cm-badge-ok" };
+      return "进行中";
     case "ended":
-      return { label: "已结束", badgeClass: "cm-badge" };
+      return "已结束";
     case "upcoming":
     default:
-      return { label: "即将开幕", badgeClass: "cm-badge cm-badge-accent" };
+      return "即将开幕";
   }
 }
 
@@ -62,20 +60,19 @@ export function OverviewBoard({
   const { stats } = conference;
 
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [qrPopoverOpen, setQrPopoverOpen] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const copyTimerRef = useRef<number | null>(null);
+  const qrWrapRef = useRef<HTMLDivElement | null>(null);
 
   const dark = isDarkTheme(theme);
-  const heroImageSrc = dark
-    ? "/campus/zixiao-library-night.jpg"
-    : "/campus/zixiao-library-banner.jpg";
-
-  const statusMeta = formatConferenceStatus(conference.status);
+  const statusLabel = formatConferenceStatus(conference.status);
+  const bento = useMemo(() => buildBentoMetrics(overview), [overview]);
 
   useEffect(() => {
     let cancelled = false;
     const payload = `CONFMIND:${conference.code}:PORTAL`;
-    QRCode.toDataURL(payload, { width: 120, margin: 1 })
+    QRCode.toDataURL(payload, { width: 160, margin: 1 })
       .then((url) => {
         if (!cancelled) {
           setQrDataUrl(url);
@@ -99,6 +96,32 @@ export function OverviewBoard({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!qrPopoverOpen) {
+      return undefined;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && qrWrapRef.current && !qrWrapRef.current.contains(target)) {
+        setQrPopoverOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setQrPopoverOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [qrPopoverOpen]);
 
   const handleCopyCode = () => {
     onQuickCopyCode(conference.code);
@@ -141,284 +164,273 @@ export function OverviewBoard({
   const previewSessions = sessions.slice(0, 4);
   const previewAnnouncements = announcements.slice(0, 3);
 
-  const heroOverlayStyle = {
-    background: dark
-      ? "linear-gradient(102deg, rgba(16, 16, 18, 0.94) 0%, rgba(16, 16, 18, 0.84) 56%, rgba(16, 16, 18, 0.62) 100%)"
-      : "linear-gradient(102deg, rgba(255, 253, 248, 0.95) 0%, rgba(255, 253, 248, 0.86) 56%, rgba(255, 253, 248, 0.64) 100%)",
-  };
-
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. Hero Banner */}
-      <section
-        className="cm-card cm-hero relative overflow-hidden p-0"
-        style={{ padding: 0 }}
-      >
-        <img
-          src={heroImageSrc}
-          alt="PTU 紫霄学术报告厅视觉图"
-          className="cm-hero-img pointer-events-none absolute inset-0 h-full w-full object-cover"
-        />
-        <div
-          className="cm-hero-overlay pointer-events-none absolute inset-0"
-          style={heroOverlayStyle}
-        />
+      {/* 1. Asymmetric 2-Column Bento Hero */}
+      <section className="cm-bento-hero">
+        {/* Left: Conference Atmosphere Card */}
+        <article className="cm-bento-conf">
+          <div className="cm-banner-glow" aria-hidden="true" />
+          <ArchBackdropSvg dark={dark} />
 
-        <div className="relative z-10 flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="cm-badge cm-badge-accent tabular">
-                {conference.code}
+          <div className="cm-bento-conf-top">
+            <span className="cm-bento-pill accent tabular">{conference.code}</span>
+            <span className="cm-bento-pill">{statusLabel}</span>
+            {conference.is_demo ? (
+              <span className="cm-bento-pill">模拟演示</span>
+            ) : null}
+          </div>
+
+          <div className="cm-bento-conf-body">
+            <h1 className="cm-bento-title">{conference.title}</h1>
+            <p className="cm-bento-desc">
+              {conference.subtitle ||
+                `${conference.organizer} · 覆盖报名注册、议程发布、现场核销与 AI 会务问答全流程。`}
+            </p>
+          </div>
+
+          <div className="cm-bento-conf-foot">
+            <div className="cm-bento-meta">
+              <span className="cm-meta-chip tabular inline-flex items-center gap-1.5">
+                <CalendarClock size={12} aria-hidden="true" />
+                {conference.start_date} – {conference.end_date}
               </span>
-              <span className={statusMeta.badgeClass}>{statusMeta.label}</span>
-              {conference.is_demo && (
-                <span className="cm-badge cm-badge-warn">
-                  <Sparkles className="h-3 w-3" />
-                  模拟演示会议数据
-                </span>
-              )}
-            </div>
-
-            <h1
-              className="mt-3 text-xl font-bold tracking-tight sm:text-2xl"
-              style={{ color: "var(--cm-ink)" }}
-            >
-              {conference.title}
-            </h1>
-
-            {conference.subtitle && (
-              <p
-                className="mt-1 text-sm"
-                style={{ color: "var(--cm-ink2)" }}
-              >
-                {conference.subtitle}
-              </p>
-            )}
-
-            <div
-              className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px]"
-              style={{ color: "var(--cm-muted)" }}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="cm-meta-chip inline-flex items-center gap-1.5">
+                <MapPin size={12} aria-hidden="true" />
                 {conference.venue}
               </span>
-              <span className="inline-flex items-center gap-1.5 tabular">
-                <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-                {conference.start_date} 至 {conference.end_date}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 shrink-0" />
+              <span className="cm-meta-chip inline-flex items-center gap-1.5">
+                <Users size={12} aria-hidden="true" />
                 {conference.organizer}
               </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div ref={qrWrapRef} className="cm-popover-wrap">
               <button
                 type="button"
-                className="cm-btn cm-btn-primary cm-btn-sm"
-                onClick={() => onOpenBoard("checkin")}
+                className="cm-qr-trigger"
+                data-testid="overview-qr-trigger"
+                aria-expanded={qrPopoverOpen}
+                aria-haspopup="dialog"
+                onClick={() => setQrPopoverOpen((prev) => !prev)}
               >
-                <QrCode className="h-3.5 w-3.5" />
-                打开现场核销
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white p-0.5">
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt={`会议码 ${conference.code} 预览二维码`}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <QrCode size={16} style={{ color: "var(--cm-muted)" }} />
+                  )}
+                </span>
+                <span className="text-left">
+                  <span className="block text-[11px] font-medium" style={{ color: "var(--cm-muted)" }}>
+                    参会端码
+                  </span>
+                  <span className="block text-xs font-semibold">小程序电子参会证</span>
+                </span>
               </button>
-              <button
-                type="button"
-                className="cm-btn cm-btn-sm"
-                onClick={() => onOpenBoard("agenda")}
-              >
-                <CalendarClock className="h-3.5 w-3.5" />
-                管理议程
-              </button>
-              <button
-                type="button"
-                className="cm-btn cm-btn-sm"
-                onClick={() => onOpenBoard("registrations")}
-              >
-                <Users className="h-3.5 w-3.5" />
-                报名审核
-              </button>
-              <button
-                type="button"
-                className="cm-btn cm-btn-sm"
-                onClick={() => onOpenBoard("materials")}
-              >
-                <FileText className="h-3.5 w-3.5" />
-                资料与公告
-              </button>
+
+              {qrPopoverOpen ? (
+                <div
+                  className="cm-popover-menu right cm-qr-popover"
+                  data-testid="overview-qr-popover"
+                  role="dialog"
+                  aria-label="小程序电子参会证二维码"
+                >
+                  <div className="flex flex-col items-center gap-2.5 p-2 text-center">
+                    <div
+                      className="flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-xl border bg-white p-2"
+                      style={{ borderColor: "var(--cm-border)" }}
+                    >
+                      {qrDataUrl ? (
+                        <img
+                          src={qrDataUrl}
+                          alt={`会议码 ${conference.code} 参会端二维码`}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <QrCode size={48} style={{ color: "var(--cm-muted)" }} />
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-[11px]" style={{ color: "var(--cm-muted)" }}>
+                        参会端会议码
+                      </div>
+                      <div className="tabular text-sm font-bold tracking-wide">
+                        {conference.code}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="cm-btn cm-btn-sm w-full justify-center"
+                      onClick={handleCopyCode}
+                    >
+                      {copied ? (
+                        <>
+                          <Check size={13} style={{ color: "var(--cm-ok)" }} />
+                          <span>已复制会议码</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={13} />
+                          <span>复制会议码</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
+        </article>
 
-          {/* Right-side QR & Conference Code Card */}
-          <div
-            className="cm-qr-box flex shrink-0 flex-row items-center gap-3.5 rounded-2xl border p-3.5 sm:flex-col sm:items-center sm:text-center"
-            style={{
-              backgroundColor: "var(--cm-glass)",
-              borderColor: "var(--cm-border-strong)",
-              backdropFilter: "blur(12px)",
-            }}
+        {/* Right: 2x2 Live-Status Feature Micro-Preview Cards */}
+        <div className="cm-bento-grid">
+          <button
+            type="button"
+            className="cm-bento-tile"
+            data-testid="bento-card-agenda"
+            onClick={() => onNavigateTab("agenda")}
           >
-            <div
-              className="flex h-[108px] w-[108px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white p-1.5"
-              style={{ borderColor: "var(--cm-border)" }}
-            >
-              {qrDataUrl ? (
-                <img
-                  src={qrDataUrl}
-                  alt={`会议码 ${conference.code} 参会端二维码`}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <QrCode
-                  className="h-10 w-10"
-                  style={{ color: "var(--cm-muted)" }}
-                />
-              )}
+            <div className="cm-bento-tile-head">
+              <span className="cm-bento-icon" aria-hidden="true">
+                <CalendarClock size={16} />
+              </span>
+              <span className="cm-bento-arrow" aria-hidden="true">
+                ↗
+              </span>
             </div>
+            <div>
+              <div className="cm-bento-tile-title">议程管理</div>
+              <div className="cm-bento-tile-val">
+                {bento.agenda.count}{" "}
+                <span className="text-xs font-medium" style={{ color: "var(--cm-muted)" }}>
+                  场议程
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="cm-mini-track">
+                <div
+                  className="cm-mini-fill"
+                  style={{ width: bento.agenda.count > 0 ? "68%" : "0%" }}
+                />
+              </div>
+              <div className="cm-bento-tile-sub" title={bento.agenda.nextLabel}>
+                {bento.agenda.nextLabel}
+              </div>
+            </div>
+          </button>
 
-            <div className="flex flex-col gap-1.5 sm:items-center">
-              <div
-                className="text-[11px] font-medium"
-                style={{ color: "var(--cm-muted)" }}
-              >
-                参会端会议码
-              </div>
-              <div
-                className="tabular text-sm font-bold tracking-wide"
-                style={{ color: "var(--cm-ink)" }}
-              >
-                {conference.code}
-              </div>
-              <button
-                type="button"
-                className="cm-btn cm-btn-sm"
-                onClick={handleCopyCode}
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" style={{ color: "var(--cm-ok)" }} />
-                    已复制
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    复制会议码
-                  </>
-                )}
-              </button>
+          <button
+            type="button"
+            className="cm-bento-tile"
+            data-testid="bento-card-registrations"
+            onClick={() => onNavigateTab("registrations")}
+          >
+            <div className="cm-bento-tile-head">
+              <span className="cm-bento-icon" aria-hidden="true">
+                <Users size={16} />
+              </span>
+              <span className="cm-bento-arrow" aria-hidden="true">
+                ↗
+              </span>
             </div>
-          </div>
+            <div>
+              <div className="cm-bento-tile-title">报名审核</div>
+              <div
+                className="cm-bento-tile-val"
+                style={{
+                  color:
+                    bento.registrations.pendingCount > 0
+                      ? "var(--cm-warn)"
+                      : "var(--cm-ok)",
+                }}
+              >
+                {bento.registrations.pendingCount > 0
+                  ? `待签 ${bento.registrations.pendingCount} 人`
+                  : "全员已签"}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="cm-mini-track">
+                <div
+                  className="cm-mini-fill"
+                  style={{ width: `${bento.registrations.checkinRate}%` }}
+                />
+              </div>
+              <div className="cm-bento-tile-sub tabular">
+                总报名 {bento.registrations.total} 人 · 签到率{" "}
+                {bento.registrations.checkinRate.toFixed(1)}%
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="cm-bento-tile"
+            data-testid="bento-card-checkin"
+            onClick={() => onNavigateTab("checkin")}
+          >
+            <div className="cm-bento-tile-head">
+              <span className="cm-bento-icon" aria-hidden="true">
+                <QrCode size={16} />
+              </span>
+              <span className="cm-bento-arrow" aria-hidden="true">
+                ↗
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="cm-bento-tile-title">现场核销</div>
+                <div
+                  className="cm-bento-tile-val"
+                  style={{ color: "var(--cm-accent)" }}
+                >
+                  {bento.checkin.rate.toFixed(1)}%
+                </div>
+              </div>
+              <MiniRingSvg rate={bento.checkin.rate} />
+            </div>
+            <div className="cm-bento-tile-sub tabular">
+              已签到 {bento.checkin.checkedIn} / {bento.checkin.total} · 点击直达核销台
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="cm-bento-tile"
+            data-testid="bento-card-materials"
+            onClick={() => onNavigateTab("materials")}
+          >
+            <div className="cm-bento-tile-head">
+              <span className="cm-bento-icon" aria-hidden="true">
+                <FileText size={16} />
+              </span>
+              <span className="cm-bento-arrow" aria-hidden="true">
+                ↗
+              </span>
+            </div>
+            <div>
+              <div className="cm-bento-tile-title">资料与公告</div>
+              <div className="cm-bento-tile-val">
+                {bento.materials.materialCount}{" "}
+                <span className="text-xs font-medium" style={{ color: "var(--cm-muted)" }}>
+                  份资料 · {bento.materials.announcementCount} 条公告
+                </span>
+              </div>
+            </div>
+            <div className="cm-bento-tile-sub" title={bento.materials.latestTitle}>
+              {bento.materials.latestTitle}
+            </div>
+          </button>
         </div>
       </section>
 
-      {/* 2. Four Clickable KPI Cards */}
-      <section className="cm-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <button
-          type="button"
-          className="cm-card cm-kpi flex flex-col justify-between text-left"
-          onClick={() => onOpenBoard("registrations")}
-        >
-          <div
-            className="cm-kpi-label flex items-center justify-between text-xs font-semibold"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            <span>报名人数</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <div
-            className="cm-kpi-val tabular mt-2 text-2xl font-bold"
-            style={{ color: "var(--cm-ink)" }}
-          >
-            {stats.registration_count}
-          </div>
-          <div
-            className="cm-kpi-hint mt-1.5 text-xs"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            点击弹出报名审核看板
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="cm-card cm-kpi flex flex-col justify-between text-left"
-          onClick={() => onOpenBoard("checkin")}
-        >
-          <div
-            className="cm-kpi-label flex items-center justify-between text-xs font-semibold"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            <span>已核销人数</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <div
-            className="cm-kpi-val tabular mt-2 text-2xl font-bold"
-            style={{ color: "var(--cm-accent)" }}
-          >
-            {stats.checked_in_count}
-          </div>
-          <div
-            className="cm-kpi-hint tabular mt-1.5 text-xs"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            签到率 {stats.checkin_rate}% · 点击核销
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="cm-card cm-kpi flex flex-col justify-between text-left"
-          onClick={() => onOpenBoard("agenda")}
-        >
-          <div
-            className="cm-kpi-label flex items-center justify-between text-xs font-semibold"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            <span>大会议程</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <div
-            className="cm-kpi-val tabular mt-2 text-2xl font-bold"
-            style={{ color: "var(--cm-ink)" }}
-          >
-            {stats.session_count}
-          </div>
-          <div
-            className="cm-kpi-hint mt-1.5 text-xs"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            点击弹出议程编排看板
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="cm-card cm-kpi flex flex-col justify-between text-left"
-          onClick={() => onOpenBoard("materials")}
-        >
-          <div
-            className="cm-kpi-label flex items-center justify-between text-xs font-semibold"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            <span>会议资料</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <div
-            className="cm-kpi-val tabular mt-2 text-2xl font-bold"
-            style={{ color: "var(--cm-ink)" }}
-          >
-            {stats.material_count}
-          </div>
-          <div
-            className="cm-kpi-hint tabular mt-1.5 text-xs"
-            style={{ color: "var(--cm-muted)" }}
-          >
-            含 {stats.announcement_count} 条公告 · 点击管理
-          </div>
-        </button>
-      </section>
-
-      {/* 3. Two-Column Content Row */}
+      {/* 2. Two-Column Content Row */}
       <div className="cm-grid-2 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Left Column */}
         <div className="flex flex-col gap-4">
