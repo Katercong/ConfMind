@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+SqliteId = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)]
 RegistrationStatus = Literal["registered", "checked_in", "cancelled"]
 CheckinMethod = Literal["qr", "code", "manual"]
 MaterialCategory = Literal["slides", "handbook", "poster", "paper"]
@@ -56,10 +58,13 @@ class SessionItem(BaseModel):
 
 
 class RegistrationCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(..., min_length=1, max_length=60, description="参会者姓名")
     organization: str = Field(default="", max_length=120, description="所在院系或单位")
     role: str = Field(default="参会代表", max_length=40, description="参会身份")
-    contact: str = Field(..., min_length=3, max_length=120, description="联系方式（演示可用虚构邮箱/尾号）")
+    contact: str = Field(
+        ..., min_length=3, max_length=120, description="联系方式（演示可用虚构邮箱/尾号）"
+    )
 
 
 class RegistrationItem(BaseModel):
@@ -76,7 +81,9 @@ class RegistrationItem(BaseModel):
 
 
 class CheckinRequest(BaseModel):
-    checkin_code: str = Field(..., min_length=4, max_length=32, description="电子签到码，例如 CF-100001")
+    checkin_code: str = Field(
+        ..., min_length=4, max_length=80, description="电子签到码，例如 CF-100001"
+    )
     method: CheckinMethod = "code"
     operator: str = Field(default="会务签到台", max_length=60)
 
@@ -126,7 +133,121 @@ class AiAskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=400, description="向会务助手提出的问题")
 
 
+class AiSourceCard(BaseModel):
+    kind: Literal["conference", "session", "registration_stats", "material", "announcement"]
+    title: str
+    detail: str
+    ref_id: int | None = None
+
+
 class AiAskResponse(BaseModel):
     answer: str
     sources: list[str]
-    mode: Literal["offline_grounded"] = "offline_grounded"
+    mode: Literal["offline_grounded", "llm_augmented"] = "offline_grounded"
+    source_cards: list[AiSourceCard] = Field(default_factory=list)
+    fallback_reason: str | None = None
+
+
+class OrganizerVerifyResponse(BaseModel):
+    authorized: Literal[True] = True
+    role: Literal["organizer"] = "organizer"
+
+
+ConferenceStatus = Literal["upcoming", "ongoing", "ended"]
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class ConferenceCreate(_Input):
+    code: str = Field(pattern=r"^[A-Z0-9][A-Z0-9_-]{2,31}$")
+    title: str = Field(min_length=2, max_length=120)
+    subtitle: str = Field("", max_length=200)
+    venue: str = Field(min_length=2, max_length=120)
+    organizer: str = Field(min_length=2, max_length=120)
+    start_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    end_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    status: ConferenceStatus = "upcoming"
+    is_demo: bool = True
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def normalize(cls, value):
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def dates(self) -> Self:
+        if date.fromisoformat(self.end_date) < date.fromisoformat(self.start_date):
+            raise ValueError("结束日期不能早于开始日期")
+        return self
+
+
+class SessionCreate(_Input):
+    title: str = Field(min_length=1, max_length=160)
+    speaker: str = Field(min_length=1, max_length=80)
+    affiliation: str = Field("", max_length=120)
+    track: str = Field("主会场", min_length=1, max_length=60)
+    room: str = Field(min_length=1, max_length=80)
+    start_time: str = Field(min_length=1, max_length=40)
+    end_time: str = Field(min_length=1, max_length=40)
+    abstract: str = Field("", max_length=1000)
+    sort_order: int = Field(0, ge=0, le=9999, strict=True)
+
+    @model_validator(mode="after")
+    def times(self) -> Self:
+        try:
+            start, end = map(datetime.fromisoformat, (self.start_time, self.end_time))
+        except ValueError:
+            return self
+        if (start.tzinfo is None) != (end.tzinfo is None) or end <= start:
+            raise ValueError("时间须使用一致的时区格式，结束时间须晚于开始时间")
+        return self
+
+
+class SessionUpdate(SessionCreate):
+    pass
+
+
+class DeleteResponse(BaseModel):
+    deleted: Literal[True] = True
+    id: int
+
+
+class RegistrationStatusUpdate(_Input):
+    status: Literal["registered", "cancelled"]
+    reason: str = Field("", max_length=200)
+    operator: str = Field("会务管理员", min_length=1, max_length=60)
+
+
+class RegistrationStatusResult(RegistrationStatusUpdate):
+    registration: RegistrationItem
+    previous_status: RegistrationStatus
+    changed: bool
+    updated_at: str
+
+
+class MaterialCreate(_Input):
+    title: str = Field(min_length=1, max_length=160)
+    category: MaterialCategory
+    file_url: str = Field(min_length=1, max_length=500)
+    file_size: str = Field("", max_length=40)
+    summary: str = Field("", max_length=500)
+    session_id: SqliteId | None = None
+
+    @field_validator("file_url")
+    @classmethod
+    def safe_url(cls, value: str) -> str:
+        if (
+            not value.startswith(("/", "http://", "https://"))
+            or value.startswith("//")
+            or any(c in value for c in "\\\r\n\t")
+        ):
+            raise ValueError("请使用站内路径或 HTTP(S) 链接")
+        return value
+
+
+class AnnouncementCreate(_Input):
+    title: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=2000)
+    level: AnnouncementLevel = "info"

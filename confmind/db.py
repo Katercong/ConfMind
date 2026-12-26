@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
+import random
 import secrets
 import sqlite3
+import time
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from confmind import schemas as m
+from confmind.ai import answer_question
 from confmind.schemas import (
     AiAskResponse,
     AnnouncementItem,
@@ -46,16 +53,57 @@ def normalize_checkin_code(raw: str) -> str:
 def get_connection(db_path: str | Path) -> sqlite3.Connection:
     path = Path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=10.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    conn.execute("PRAGMA busy_timeout=5000;")
-    return conn
+    conn = sqlite3.connect(path, isolation_level=None)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.create_function("casefold", 1, str.casefold, deterministic=True)
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+    except BaseException:
+        conn.close()
+        raise
+
+
+@contextmanager
+def open_read_connection(db_path: str | Path):
+    conn = get_connection(db_path)
+    try:
+        conn.execute("BEGIN")
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
+def write_transaction(db_path: str | Path):
+    # 只在取得写锁前重试，避免重复执行业务操作。
+    for attempt in range(4):
+        acquired = False
+        try:
+            with closing(get_connection(db_path)) as conn:
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    acquired = True
+                    yield conn
+                    conn.execute("COMMIT")
+                    return
+                finally:
+                    if conn.in_transaction:
+                        conn.execute("ROLLBACK")
+        except sqlite3.OperationalError as exc:
+            if (
+                acquired
+                or attempt == 3
+                or not any(x in str(exc).lower() for x in ("busy", "locked"))
+            ):
+                raise
+            time.sleep(random.uniform(0.01, 0.05) * (attempt + 1))
 
 
 def init_db(db_path: str | Path) -> None:
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS conferences (
@@ -100,6 +148,17 @@ def init_db(db_path: str | Path) -> None:
                 created_at TEXT NOT NULL,
                 UNIQUE (conference_code, contact),
                 FOREIGN KEY (conference_code) REFERENCES conferences(code) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS registration_audits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                registration_id INTEGER NOT NULL REFERENCES registrations(id) ON DELETE CASCADE,
+                conference_code TEXT NOT NULL REFERENCES conferences(code) ON DELETE CASCADE,
+                from_status TEXT NOT NULL,
+                to_status TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                operator TEXT NOT NULL,
+                created_at TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS checkins (
@@ -155,7 +214,7 @@ def init_db(db_path: str | Path) -> None:
 
 def seed_demo_conference(db_path: str | Path) -> None:
     """幂等写入虚构演示会议 PTU-2026（所有数据均为模拟演示数据）。"""
-    with get_connection(db_path) as conn:
+    with write_transaction(db_path) as conn:
         exists = conn.execute(
             "SELECT 1 FROM conferences WHERE code = ?", (DEMO_CONFERENCE_CODE,)
         ).fetchone()
@@ -403,9 +462,7 @@ def _compute_stats(conn: sqlite3.Connection, code: str) -> ConferenceStats:
     )
 
 
-def _conference_row_to_summary(
-    conn: sqlite3.Connection, row: sqlite3.Row
-) -> ConferenceSummary:
+def _conference_row_to_summary(conn: sqlite3.Connection, row: sqlite3.Row) -> ConferenceSummary:
     return ConferenceSummary(
         id=row["id"],
         code=row["code"],
@@ -429,8 +486,10 @@ def _ensure_conference_exists(conn: sqlite3.Connection, code: str) -> sqlite3.Ro
 
 
 def list_conferences(db_path: str | Path) -> list[ConferenceSummary]:
-    with get_connection(db_path) as conn:
-        rows = conn.execute("SELECT * FROM conferences ORDER BY start_date DESC, id DESC").fetchall()
+    with open_read_connection(db_path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM conferences ORDER BY start_date DESC, id DESC"
+        ).fetchall()
         return [_conference_row_to_summary(conn, row) for row in rows]
 
 
@@ -450,25 +509,16 @@ def _row_to_registration(row: sqlite3.Row) -> RegistrationItem:
 
 
 def get_conference_overview(db_path: str | Path, code: str) -> ConferenceOverview:
-    with get_connection(db_path) as conn:
+    with open_read_connection(db_path) as conn:
         conf_row = _ensure_conference_exists(conn, code)
         sessions = [
             SessionItem(**dict(r))
             for r in conn.execute(
-                "SELECT * FROM sessions WHERE conference_code = ? ORDER BY sort_order, start_time",
+                "SELECT * FROM sessions WHERE conference_code = ? ORDER BY sort_order, start_time, id",
                 (code,),
             ).fetchall()
         ]
-        reg_rows = conn.execute(
-            """
-            SELECT r.*, c.checked_in_at
-            FROM registrations r
-            LEFT JOIN checkins c ON c.registration_id = r.id
-            WHERE r.conference_code = ?
-            ORDER BY r.id DESC
-            """,
-            (code,),
-        ).fetchall()
+        reg_rows = conn.execute(_REG_SQL + " ORDER BY r.id DESC", (code,))
         registrations = [_row_to_registration(r) for r in reg_rows]
         materials = [
             MaterialItem(**dict(r))
@@ -493,17 +543,6 @@ def get_conference_overview(db_path: str | Path, code: str) -> ConferenceOvervie
         )
 
 
-def _generate_unique_checkin_code(conn: sqlite3.Connection) -> str:
-    for _ in range(20):
-        candidate = f"CF-{secrets.randbelow(900000) + 100000}"
-        taken = conn.execute(
-            "SELECT 1 FROM registrations WHERE checkin_code = ?", (candidate,)
-        ).fetchone()
-        if not taken:
-            return candidate
-    raise RuntimeError("生成唯一签到码失败，请重试。")
-
-
 def create_registration(
     db_path: str | Path, code: str, payload: RegistrationCreate
 ) -> RegistrationItem:
@@ -512,7 +551,7 @@ def create_registration(
     organization = payload.organization.strip()
     role = payload.role.strip() or "参会代表"
 
-    with get_connection(db_path) as conn:
+    with write_transaction(db_path) as conn:
         _ensure_conference_exists(conn, code)
         existing = conn.execute(
             "SELECT checkin_code FROM registrations WHERE conference_code = ? AND contact = ?",
@@ -523,30 +562,56 @@ def create_registration(
                 f"该联系方式已完成报名，请勿重复提交（已有签到码：{existing['checkin_code']}）"
             )
 
-        checkin_code = _generate_unique_checkin_code(conn)
-        now = _now_iso()
-        try:
-            cur = conn.execute(
+        for _ in range(20):
+            candidate = f"CF-{secrets.randbelow(900000) + 100000}"
+            row = conn.execute(
                 """
                 INSERT INTO registrations
-                    (conference_code, name, organization, role, contact, checkin_code, status, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, 'registered', ?)
+                    (conference_code,name,organization,role,contact,checkin_code,created_at)
+                VALUES (?,?,?,?,?,?,?)
+                ON CONFLICT(checkin_code) DO NOTHING RETURNING *
                 """,
-                (code, name, organization, role, contact, checkin_code, now),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError("该联系方式已报名，请刷新后查看签到码。") from exc
+                (code, name, organization, role, contact, candidate, _now_iso()),
+            ).fetchone()
+            if row:
+                return RegistrationItem(**dict(row))
+        raise ConflictError("生成唯一签到码失败，请重试。")
 
-        row = conn.execute(
-            """
-            SELECT r.*, c.checked_in_at
-            FROM registrations r
-            LEFT JOIN checkins c ON c.registration_id = r.id
-            WHERE r.id = ?
-            """,
-            (cur.lastrowid,),
-        ).fetchone()
-        return _row_to_registration(row)
+
+def parse_checkin_qr_or_code(expected_conference_code: str, raw: str) -> str:
+    raw = raw.strip()
+    if raw.upper().startswith("CONFMIND:"):
+        fields = raw.split(":")
+        if (
+            len(fields) != 3
+            or fields[1].upper() != expected_conference_code.upper()
+            or not fields[2].strip()
+        ):
+            raise NotFoundError("二维码格式错误或不属于本会议")
+        raw = fields[2]
+    return normalize_checkin_code(raw)
+
+
+_REG_SQL = """
+SELECT r.*, c.checked_in_at,c.method,c.operator FROM registrations r
+LEFT JOIN checkins c ON c.registration_id=r.id AND c.conference_code=r.conference_code
+WHERE r.conference_code=?
+"""
+
+
+def _active_registration(conn, code, raw):
+    normalized = parse_checkin_qr_or_code(code, raw)
+    row = conn.execute(_REG_SQL + " AND r.checkin_code=?", (code, normalized)).fetchone()
+    if not row:
+        raise NotFoundError("未找到签到码对应的报名记录")
+    if row["status"] == "cancelled":
+        raise ConflictError("报名已取消，无法核销")
+    return row
+
+
+def get_registration_by_checkin_code(db_path, code, checkin_code) -> RegistrationItem:
+    with open_read_connection(db_path) as conn:
+        return _row_to_registration(_active_registration(conn, code, checkin_code))
 
 
 def perform_checkin(
@@ -556,80 +621,48 @@ def perform_checkin(
     method: CheckinMethod = "code",
     operator: str = "会务签到台",
 ) -> CheckinResult:
-    normalized = normalize_checkin_code(checkin_code)
-    op = operator.strip() or "会务签到台"
-
-    with get_connection(db_path) as conn:
-        _ensure_conference_exists(conn, code)
-        reg = conn.execute(
-            "SELECT * FROM registrations WHERE conference_code = ? AND checkin_code = ?",
-            (code, normalized),
-        ).fetchone()
-        if not reg:
-            raise NotFoundError(f"未找到签到码 {normalized} 对应的报名记录。")
-        if reg["status"] == "cancelled":
-            raise ConflictError(f"签到码 {normalized} 对应的报名已取消，无法核销。")
-
-        existing_checkin = conn.execute(
-            "SELECT * FROM checkins WHERE registration_id = ?", (reg["id"],)
-        ).fetchone()
-        if existing_checkin:
-            stats = _compute_stats(conn, code)
-            refreshed = conn.execute(
-                """
-                SELECT r.*, c.checked_in_at
-                FROM registrations r
-                LEFT JOIN checkins c ON c.registration_id = r.id
-                WHERE r.id = ?
-                """,
-                (reg["id"],),
-            ).fetchone()
-            return CheckinResult(
-                already_checked_in=True,
-                message=f"{reg['name']} 已于 {existing_checkin['checked_in_at']} 完成签到，本次未重复计数。",
-                registration=_row_to_registration(refreshed),
-                method=existing_checkin["method"],
-                operator=existing_checkin["operator"],
-                checked_in_at=existing_checkin["checked_in_at"],
-                checked_in_count=stats.checked_in_count,
-                registration_count=stats.registration_count,
+    with write_transaction(db_path) as conn:
+        reg = _active_registration(conn, code, checkin_code)
+        already = reg["status"] == "checked_in" or reg["checked_in_at"] is not None
+        if reg["checked_in_at"] is None:
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO checkins(registration_id,conference_code,method,operator,checked_in_at)
+                    VALUES (?,?,?,?,?)""",
+                    (reg["id"], code, method, operator.strip() or "会务签到台", _now_iso()),
+                )
+            except sqlite3.IntegrityError:
+                if not conn.execute(
+                    "SELECT 1 FROM checkins WHERE registration_id=? AND conference_code=?",
+                    (reg["id"], code),
+                ).fetchone():
+                    raise ConflictError("签到记录异常，请联系会务组核实") from None
+                already = True
+        if reg["status"] != "checked_in":
+            conn.execute(
+                "UPDATE registrations SET status='checked_in' WHERE id=? AND conference_code=?",
+                (reg["id"], code),
             )
-
-        now = _now_iso()
-        conn.execute(
-            """
-            INSERT INTO checkins (registration_id, conference_code, method, operator, checked_in_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (reg["id"], code, method, op, now),
-        )
-        conn.execute(
-            "UPDATE registrations SET status = 'checked_in' WHERE id = ?", (reg["id"],)
-        )
+        if reg["checked_in_at"] is None or reg["status"] != "checked_in":
+            reg = _active_registration(conn, code, checkin_code)
         stats = _compute_stats(conn, code)
-        refreshed = conn.execute(
-            """
-            SELECT r.*, c.checked_in_at
-            FROM registrations r
-            LEFT JOIN checkins c ON c.registration_id = r.id
-            WHERE r.id = ?
-            """,
-            (reg["id"],),
-        ).fetchone()
         return CheckinResult(
-            already_checked_in=False,
-            message=f"{reg['name']} 签到成功！欢迎参加本场学术会议。",
-            registration=_row_to_registration(refreshed),
-            method=method,
-            operator=op,
-            checked_in_at=now,
+            already_checked_in=already,
+            message=f"{reg['name']} 已于 {reg['checked_in_at']} 完成签到，本次未重复计数。"
+            if already
+            else f"{reg['name']} 签到成功！欢迎参加本场学术会议。",
+            registration=_row_to_registration(reg),
+            method=reg["method"],
+            operator=reg["operator"],
+            checked_in_at=reg["checked_in_at"],
             checked_in_count=stats.checked_in_count,
             registration_count=stats.registration_count,
         )
 
 
 def list_materials(db_path: str | Path, code: str) -> list[MaterialItem]:
-    with get_connection(db_path) as conn:
+    with open_read_connection(db_path) as conn:
         _ensure_conference_exists(conn, code)
         rows = conn.execute(
             "SELECT * FROM materials WHERE conference_code = ? ORDER BY id DESC", (code,)
@@ -637,125 +670,268 @@ def list_materials(db_path: str | Path, code: str) -> list[MaterialItem]:
         return [MaterialItem(**dict(r)) for r in rows]
 
 
-def _match_score(text: str, keywords: list[str]) -> int:
-    lowered = text.lower()
-    return sum(1 for kw in keywords if kw and kw in lowered)
+def inspect_row_dict(row: sqlite3.Row) -> dict[str, Any]:
+    return dict(row)
 
 
-def _extract_keywords(question: str) -> list[str]:
-    base_terms = [
-        "签到",
-        "议程",
-        "日程",
-        "时间",
-        "地点",
-        "报告厅",
-        "分会场",
-        "分论坛",
-        "资料",
-        "讲义",
-        "手册",
-        "白皮书",
-        "海报",
-        "主旨",
-        "报名",
-        "讲者",
-        "开幕",
-        "闭幕",
-        "公告",
-        "交通",
-    ]
-    lowered = question.lower()
-    found = [t for t in base_terms if t in lowered]
-    for token in lowered.replace("？", " ").replace("?", " ").replace("，", " ").split():
-        if len(token) >= 2 and token not in found:
-            found.append(token)
-    return found
+def create_conference(db_path, payload: m.ConferenceCreate) -> ConferenceSummary:
+    with write_transaction(db_path) as conn:
+        row = conn.execute(
+            """
+            INSERT INTO conferences(code,title,subtitle,venue,start_date,end_date,organizer,status,is_demo,created_at)
+            VALUES (:code,:title,:subtitle,:venue,:start_date,:end_date,:organizer,:status,:is_demo,:now)
+            ON CONFLICT(code) DO NOTHING RETURNING *
+        """,
+            dict(payload.model_dump(), now=_now_iso()),
+        ).fetchone()
+        if not row:
+            raise ConflictError("会议码已存在")
+        return _conference_row_to_summary(conn, row)
 
 
-def answer_conference_question(
-    db_path: str | Path, code: str, question: str
-) -> AiAskResponse:
-    """基于实时会议数据的离线有据问答，并记录问答日志。"""
-    overview = get_conference_overview(db_path, code)
+def _search(columns, q, params):
+    if not q:
+        return ""
+    folded = q.casefold()
+    if "\x00" in folded or len(folded) > 1000:
+        params.extend([folded] * len(columns))
+        return " AND (" + " OR ".join(f"instr(casefold({col}), ?)" for col in columns) + ")"
+    escaped = folded.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    params.extend([f"%{escaped}%"] * len(columns))
+    return " AND (" + " OR ".join(f"casefold({col}) LIKE ? ESCAPE '\\'" for col in columns) + ")"
+
+
+def list_sessions(db_path, code, track=None, q=None) -> list[SessionItem]:
+    with open_read_connection(db_path) as conn:
+        _ensure_conference_exists(conn, code)
+        sql = "SELECT * FROM sessions WHERE conference_code=?"
+        params = [code]
+        if track:
+            sql += " AND track=?"
+            params.append(track)
+        sql += _search(["title", "speaker", "affiliation", "room", "abstract"], q, params)
+        return [
+            SessionItem(**dict(row))
+            for row in conn.execute(sql + " ORDER BY sort_order,start_time,id", params)
+        ]
+
+
+def create_session(db_path, code, payload: m.SessionCreate) -> SessionItem:
+    with write_transaction(db_path) as conn:
+        _ensure_conference_exists(conn, code)
+        row = conn.execute(
+            """
+            INSERT INTO sessions(conference_code,title,speaker,affiliation,track,room,start_time,end_time,abstract,sort_order)
+            VALUES (:code,:title,:speaker,:affiliation,:track,:room,:start_time,:end_time,:abstract,:sort_order)
+            RETURNING *
+        """,
+            dict(payload.model_dump(), code=code),
+        ).fetchone()
+        return SessionItem(**dict(row))
+
+
+def update_session(db_path, code, session_id, payload: m.SessionUpdate) -> SessionItem:
+    with write_transaction(db_path) as conn:
+        row = conn.execute(
+            """
+            UPDATE sessions SET title=:title,speaker=:speaker,affiliation=:affiliation,
+            track=:track,room=:room,start_time=:start_time,end_time=:end_time,
+            abstract=:abstract,sort_order=:sort_order WHERE id=:id AND conference_code=:code RETURNING *
+        """,
+            dict(payload.model_dump(), id=session_id, code=code),
+        ).fetchone()
+        if not row:
+            raise NotFoundError("未找到议程")
+        return SessionItem(**dict(row))
+
+
+def delete_session(db_path, code, session_id) -> m.DeleteResponse:
+    with write_transaction(db_path) as conn:
+        if not conn.execute(
+            "DELETE FROM sessions WHERE id=? AND conference_code=?", (session_id, code)
+        ).rowcount:
+            raise NotFoundError("未找到议程")
+        return m.DeleteResponse(id=session_id)
+
+
+def _registrations(conn, code, status, q):
+    _ensure_conference_exists(conn, code)
+    sql = _REG_SQL
+    params = [code]
+    if status:
+        sql += " AND r.status=?"
+        params.append(status)
+    sql += _search(["r.name", "r.organization", "r.role", "r.contact", "r.checkin_code"], q, params)
+    return conn.execute(sql + " ORDER BY r.id DESC", params)
+
+
+def list_registrations(db_path, code, status=None, q=None) -> list[RegistrationItem]:
+    with open_read_connection(db_path) as conn:
+        return [_row_to_registration(row) for row in _registrations(conn, code, status, q)]
+
+
+def _csv_cell(value):
+    if value and (
+        value.startswith(("\t", "\r")) or value.lstrip().startswith(("=", "+", "-", "@"))
+    ):
+        return "'" + value
+    return value
+
+
+def export_registrations_csv(db_path, code, status=None, q=None) -> str:
+    output = io.StringIO(newline="")
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "签到码",
+            "姓名",
+            "单位/院系",
+            "身份",
+            "联系方式",
+            "报名状态",
+            "报名时间",
+            "签到时间",
+            "签到方式",
+            "核销人",
+        ]
+    )
+    columns = (
+        "checkin_code",
+        "name",
+        "organization",
+        "role",
+        "contact",
+        "status",
+        "created_at",
+        "checked_in_at",
+        "method",
+        "operator",
+    )
+    with open_read_connection(db_path) as conn:
+        for row in _registrations(conn, code, status, q):
+            writer.writerow(_csv_cell(row[key]) for key in columns)
+    return output.getvalue()
+
+
+def update_registration_status(
+    db_path, code, registration_id, payload: m.RegistrationStatusUpdate
+) -> m.RegistrationStatusResult:
+    with write_transaction(db_path) as conn:
+        row = conn.execute(_REG_SQL + " AND r.id=?", (code, registration_id)).fetchone()
+        if not row:
+            raise NotFoundError("未找到报名记录")
+        registration = _row_to_registration(row)
+        previous = registration.status
+        if previous == "checked_in" or registration.checked_in_at is not None:
+            raise ConflictError("已签到的报名不能更改状态")
+        now = _now_iso()
+        changed = previous != payload.status
+        if changed:
+            conn.execute(
+                "UPDATE registrations SET status=? WHERE id=? AND conference_code=?",
+                (payload.status, registration_id, code),
+            )
+            conn.execute(
+                """
+                INSERT INTO registration_audits(registration_id,conference_code,from_status,to_status,reason,operator,created_at)
+                VALUES (?,?,?,?,?,?,?)
+            """,
+                (
+                    registration_id,
+                    code,
+                    previous,
+                    payload.status,
+                    payload.reason,
+                    payload.operator,
+                    now,
+                ),
+            )
+            registration.status = payload.status
+        return m.RegistrationStatusResult(
+            **payload.model_dump(),
+            registration=registration,
+            previous_status=previous,
+            changed=changed,
+            updated_at=now,
+        )
+
+
+def create_material(db_path, code, payload: m.MaterialCreate) -> MaterialItem:
+    with write_transaction(db_path) as conn:
+        _ensure_conference_exists(conn, code)
+        if (
+            payload.session_id is not None
+            and not conn.execute(
+                "SELECT 1 FROM sessions WHERE id=? AND conference_code=?",
+                (payload.session_id, code),
+            ).fetchone()
+        ):
+            raise NotFoundError("未找到议程")
+        row = conn.execute(
+            """
+            INSERT INTO materials(conference_code,session_id,title,category,file_url,file_size,summary,published_at)
+            VALUES (:code,:session_id,:title,:category,:file_url,:file_size,:summary,:now) RETURNING *
+        """,
+            dict(payload.model_dump(), code=code, now=_now_iso()),
+        ).fetchone()
+        return MaterialItem(**dict(row))
+
+
+def increment_material_download(db_path, code, material_id) -> MaterialItem:
+    with write_transaction(db_path) as conn:
+        row = conn.execute(
+            """
+            UPDATE materials SET download_count = download_count + 1
+            WHERE id = ? AND conference_code = ? RETURNING *
+        """,
+            (material_id, code),
+        ).fetchone()
+        if not row:
+            raise NotFoundError("未找到资料")
+        return MaterialItem(**dict(row))
+
+
+def list_announcements(db_path, code) -> list[m.AnnouncementItem]:
+    with open_read_connection(db_path) as conn:
+        _ensure_conference_exists(conn, code)
+        return [
+            AnnouncementItem(**dict(row))
+            for row in conn.execute(
+                "SELECT * FROM announcements WHERE conference_code=? ORDER BY id DESC", (code,)
+            )
+        ]
+
+
+def create_announcement(db_path, code, payload: m.AnnouncementCreate) -> AnnouncementItem:
+    with write_transaction(db_path) as conn:
+        _ensure_conference_exists(conn, code)
+        row = conn.execute(
+            """
+            INSERT INTO announcements(conference_code,title,body,level,published_at)
+            VALUES (:code,:title,:body,:level,:now) RETURNING *
+        """,
+            dict(payload.model_dump(), code=code, now=_now_iso()),
+        ).fetchone()
+        return AnnouncementItem(**dict(row))
+
+
+def answer_conference_question(db_path: str | Path, code: str, question: str) -> AiAskResponse:
     q = question.strip()
-    keywords = _extract_keywords(q)
-    sources: list[str] = []
-    parts: list[str] = []
-
-    conf = overview.conference
-    if any(k in q for k in ("地点", "在哪", "哪里", "时间", "什么时候", "主办", "会场")):
-        parts.append(
-            f"会议「{conf.title}」于 {conf.start_date} 至 {conf.end_date} 在 {conf.venue} 举办，主办方为 {conf.organizer}。"
-        )
-        sources.append(f"会议信息：{conf.code}")
-
-    if any(k in q for k in ("签到", "核销", "报名", "参会码", "二维码")):
-        parts.append(
-            f"当前共有 {conf.stats.registration_count} 人报名、{conf.stats.checked_in_count} 人已完成签到（签到率 {conf.stats.checkin_rate}%）。"
-            "签到支持扫码或输入电子签到码（格式如 CF-100001），重复核销不会重复计数。"
-        )
-        sources.append("实时统计：报名与签到台账")
-        for ann in overview.announcements:
-            if ann.level == "important" or "签到" in ann.title or "签到" in ann.body:
-                parts.append(f"【{ann.title}】{ann.body}")
-                sources.append(f"会议公告：{ann.title}")
-
-    if any(k in q for k in ("议程", "日程", "安排", "报告", "分论坛", "主旨", "演讲", "讲者", "开幕", "闭幕", "海报")):
-        scored_sessions = sorted(
-            overview.sessions,
-            key=lambda s: _match_score(f"{s.title} {s.speaker} {s.track} {s.room} {s.abstract}", keywords),
-            reverse=True,
-        )
-        lines = [
-            f"- {s.start_time[11:]}–{s.end_time[11:]}｜{s.title}（{s.speaker}，{s.room}）"
-            for s in scored_sessions[:4]
-        ]
-        parts.append("为您查到以下会议议程安排：\n" + "\n".join(lines))
-        sources.extend([f"议程：{s.title}" for s in scored_sessions[:2]])
-
-    if any(k in q for k in ("资料", "讲义", "手册", "下载", "ppt", "PDF", "pdf", "白皮书", "论文", "文件")):
-        mat_lines = [
-            f"- {m.title}（{m.file_size}，已查阅 {m.download_count} 次）：{m.summary}"
-            for m in overview.materials
-        ]
-        parts.append("当前已发布的会议资料如下：\n" + "\n".join(mat_lines))
-        sources.extend([f"资料：{m.title}" for m in overview.materials])
-
-    if any(k in q for k in ("公告", "通知", "提醒", "变更")) and "会议公告：" not in " ".join(sources):
-        ann_lines = [f"- 【{a.title}】{a.body}" for a in overview.announcements]
-        parts.append("最新会议公告：\n" + "\n".join(ann_lines))
-        sources.extend([f"会议公告：{a.title}" for a in overview.announcements])
-
-    if not parts:
-        # 通用摘要兜底
-        parts.append(
-            f"这是「{conf.title}」的离线有据会务助手。目前会议共有 {conf.stats.session_count} 场议程、"
-            f"{conf.stats.material_count} 份公开资料和 {conf.stats.announcement_count} 条公告。"
-            "你可以直接问我：大会有哪些议程？在哪里签到？有哪些资料可以下载？"
-        )
-        sources.append(f"会议概览：{conf.code}")
-
-    answer = "\n\n".join(parts)
-    unique_sources = list(dict.fromkeys(sources))
-
-    with get_connection(db_path) as conn:
+    result = answer_question(get_conference_overview(db_path, code), q)
+    with write_transaction(db_path) as conn:
         conn.execute(
             """
-            INSERT INTO ai_messages (conference_code, role, question, answer, sources_json, mode, created_at)
-            VALUES (?, 'user', ?, ?, ?, 'offline_grounded', ?)
-            """,
+            INSERT INTO ai_messages(conference_code,question,answer,sources_json,mode,created_at)
+            VALUES (?,?,?,?,?,?)
+        """,
             (
                 code,
                 q,
-                answer,
-                json.dumps(unique_sources, ensure_ascii=False),
+                result.answer,
+                json.dumps(result.sources, ensure_ascii=False),
+                result.mode,
                 _now_iso(),
             ),
         )
-
-    return AiAskResponse(answer=answer, sources=unique_sources, mode="offline_grounded")
-
-
-def inspect_row_dict(row: sqlite3.Row) -> dict[str, Any]:
-    return dict(row)
+    return result
