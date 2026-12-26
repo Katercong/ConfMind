@@ -30,6 +30,17 @@ import {
   THEME_STORAGE_KEY,
   THEMES,
 } from "../src/theme.ts";
+import {
+  formatAnnouncementLevelLabel,
+  formatCheckinMethodLabel,
+  formatDateTimeShort,
+  formatMaterialCategoryLabel,
+  formatRegistrationStatusLabel,
+  formatRoleDistribution,
+  isSafeMaterialUrl,
+  normalizeCheckinInput,
+  validateSessionTimes,
+} from "../src/utils/format.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
@@ -342,5 +353,128 @@ describe("static compliance checks", () => {
         `Forbidden university name found in ${path.relative(FRONTEND_DIR, filePath)}`
       );
     }
+  });
+
+  it("frontend/src/utils/ and frontend/src/components/ have zero 'transition: all' and zero stopPropagation()", () => {
+    const targetDirs = [
+      path.join(FRONTEND_DIR, "src", "utils"),
+      path.join(FRONTEND_DIR, "src", "components"),
+    ];
+
+    for (const dirPath of targetDirs) {
+      const files = collectFiles(dirPath);
+      assert.equal(files.length > 0, true, `Expected files in ${dirPath}`);
+      for (const filePath of files) {
+        const content = fs.readFileSync(filePath, "utf8");
+        const rel = path.relative(FRONTEND_DIR, filePath);
+        assert.equal(
+          /transition\s*:\s*all\b/i.test(content),
+          false,
+          `${rel} must not use 'transition: all'`
+        );
+        assert.equal(
+          content.includes("stopPropagation("),
+          false,
+          `${rel} must not use stopPropagation()`
+        );
+      }
+    }
+  });
+});
+
+describe("utils/format.ts", () => {
+  it("formatRoleDistribution excludes cancelled, sorts descending by count, and sums to 100%", () => {
+    const result = formatRoleDistribution([
+      { role: "学生代表", status: "registered" },
+      { role: "特邀嘉宾", status: "checked_in" },
+      { role: "学生代表", status: "checked_in" },
+      { role: "特邀嘉宾", status: "cancelled" },
+      { role: "学生代表", status: "registered" },
+      { role: "企业嘉宾", status: "registered" },
+      { role: "", status: "registered" },
+    ]);
+
+    assert.deepEqual(result, [
+      { role: "学生代表", count: 3, pct: 50 },
+      { role: "参会代表", count: 1, pct: 17 },
+      { role: "企业嘉宾", count: 1, pct: 17 },
+      { role: "特邀嘉宾", count: 1, pct: 16 },
+    ]);
+    assert.equal(
+      result.reduce((sum, item) => sum + item.pct, 0),
+      100
+    );
+    assert.deepEqual(
+      formatRoleDistribution([{ role: "特邀嘉宾", status: "cancelled" }]),
+      []
+    );
+  });
+
+  it("formats registration status, checkin method, material category, and announcement level labels", () => {
+    assert.equal(formatRegistrationStatusLabel("registered"), "已报名");
+    assert.equal(formatRegistrationStatusLabel("checked_in"), "已签到");
+    assert.equal(formatRegistrationStatusLabel("cancelled"), "已取消");
+
+    assert.equal(formatCheckinMethodLabel("qr"), "二维码核销");
+    assert.equal(formatCheckinMethodLabel("code"), "签到码核销");
+    assert.equal(formatCheckinMethodLabel("manual"), "人工核销");
+
+    assert.equal(formatMaterialCategoryLabel("slides"), "汇报幻灯片");
+    assert.equal(formatMaterialCategoryLabel("handbook"), "会务手册");
+    assert.equal(formatMaterialCategoryLabel("poster"), "墙报海报");
+    assert.equal(formatMaterialCategoryLabel("paper"), "论文集");
+
+    assert.equal(formatAnnouncementLevelLabel("important"), "重要公告");
+    assert.equal(formatAnnouncementLevelLabel("info"), "常规通知");
+  });
+
+  it("normalizeCheckinInput trims/strips spaces and uppercases CF- codes and CONFMIND: payloads", () => {
+    assert.equal(normalizeCheckinInput("   "), "");
+    assert.equal(normalizeCheckinInput("  cf-2026 001a  "), "CF-2026001A");
+    assert.equal(
+      normalizeCheckinInput("  confmind: ptu-2026 : ck 001  "),
+      "CONFMIND:PTU-2026:CK001"
+    );
+    assert.equal(normalizeCheckinInput("  ck001  "), "ck001");
+  });
+
+  it("isSafeMaterialUrl accepts safe relative/http(s) URLs and rejects unsafe schemes or control chars", () => {
+    assert.equal(isSafeMaterialUrl("/files/a.pdf"), true);
+    assert.equal(isSafeMaterialUrl("https://example.com/a.pdf"), true);
+    assert.equal(isSafeMaterialUrl("http://localhost:8000/x"), true);
+
+    assert.equal(isSafeMaterialUrl("//evil.com"), false);
+    assert.equal(isSafeMaterialUrl("javascript:alert(1)"), false);
+    assert.equal(isSafeMaterialUrl("data:text/html,<script>alert(1)</script>"), false);
+    assert.equal(isSafeMaterialUrl("/files/a\\b.pdf"), false);
+    assert.equal(isSafeMaterialUrl("/files/a\rb.pdf"), false);
+    assert.equal(isSafeMaterialUrl("/files/a\nb.pdf"), false);
+    assert.equal(isSafeMaterialUrl("/files/a\tb.pdf"), false);
+    assert.equal(isSafeMaterialUrl("   "), false);
+    assert.equal(isSafeMaterialUrl(""), false);
+  });
+
+  it("validateSessionTimes detects end <= start, allows end > start, and allows freeform strings", () => {
+    assert.equal(
+      validateSessionTimes("2026-05-16T10:00", "2026-05-16T09:30"),
+      "结束时间必须晚于开始时间"
+    );
+    assert.equal(
+      validateSessionTimes("2026-05-16 10:00", "2026-05-16 10:00"),
+      "结束时间必须晚于开始时间"
+    );
+    assert.equal(
+      validateSessionTimes("2026-05-16T09:00", "2026-05-16T10:30"),
+      null
+    );
+    assert.equal(validateSessionTimes("上午场", "下午场"), null);
+  });
+
+  it("formatDateTimeShort formats ISO strings compactly and falls back to '—' for null/empty", () => {
+    assert.equal(formatDateTimeShort(null), "—");
+    assert.equal(formatDateTimeShort(undefined), "—");
+    assert.equal(formatDateTimeShort("   "), "—");
+    assert.equal(formatDateTimeShort("2026-05-16T09:30:00+08:00"), "2026-05-16 09:30");
+    assert.equal(formatDateTimeShort("2026-05-16 14:05"), "2026-05-16 14:05");
   });
 });

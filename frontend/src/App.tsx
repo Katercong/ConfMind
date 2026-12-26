@@ -3,11 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarClock,
-  CheckCircle2,
   FileText,
-  Lock,
-  MapPin,
-  Megaphone,
   QrCode,
   Sparkles,
   Users,
@@ -23,13 +19,19 @@ import {
   saveOrganizerToken,
   verifyOrganizerToken,
 } from "./api/client";
+import { AgendaPanel } from "./components/AgendaPanel";
+import { CheckinPanel } from "./components/CheckinPanel";
 import { CreateConferenceModal } from "./components/CreateConferenceModal";
+import { MaterialsPanel } from "./components/MaterialsPanel";
+import { ModalFrame } from "./components/ModalFrame";
+import { OverviewBoard, type PopupBoardKey } from "./components/OverviewBoard";
+import { RegistrationsPanel } from "./components/RegistrationsPanel";
 import { SpringNavBar, type NavTabCounts } from "./components/SpringNavBar";
 import { EmptyState, ErrorRetryState, LoadingSkeleton } from "./components/StatePanels";
 import { ToastStack, useToasts } from "./components/ToastStack";
 import { TopBar } from "./components/TopBar";
 import { UnlockModal } from "./components/UnlockModal";
-import { THEMES, applyTheme, isDarkTheme, loadSavedTheme, type ThemeId } from "./theme";
+import { THEMES, applyTheme, loadSavedTheme, type ThemeId } from "./theme";
 import type {
   ConferenceCreate,
   ConferenceOverview,
@@ -38,6 +40,30 @@ import type {
 } from "./types";
 
 const ACTIVE_CONF_STORAGE_KEY = "confmind_active_conf_v1";
+
+interface BoardMeta {
+  title: string;
+  subtitle: string;
+}
+
+const BOARD_META: Record<PopupBoardKey, BoardMeta> = {
+  agenda: {
+    title: "议程排期管理",
+    subtitle: "维护大会议程场次、报告人、分会场与时间排期",
+  },
+  registrations: {
+    title: "参会报名审核",
+    subtitle: "检索参会名单、新增报名、切换状态与导出 CSV 名录",
+  },
+  checkin: {
+    title: "现场核销签到台",
+    subtitle: "输入签到码或扫码核销参会资格，实时同步签到率",
+  },
+  materials: {
+    title: "资料与公告中心",
+    subtitle: "管理会议手册、汇报幻灯片、下载计数与会务公告",
+  },
+};
 
 function loadSavedActiveCode(): string {
   if (typeof window === "undefined") {
@@ -75,6 +101,9 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 export default function App() {
   const [theme, setTheme] = useState<ThemeId>(loadSavedTheme);
   const [activeTab, setActiveTab] = useState<NavTabId>("overview");
+  const [popupBoard, setPopupBoard] = useState<PopupBoardKey | null>(null);
+  const [checkinPresetCode, setCheckinPresetCode] = useState<string>("");
+
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
   const [activeCode, setActiveCode] = useState<string>(loadSavedActiveCode);
   const [overview, setOverview] = useState<ConferenceOverview | null>(null);
@@ -180,6 +209,8 @@ export default function App() {
 
   const handleSelectConference = useCallback(
     async (code: string) => {
+      setPopupBoard(null);
+      setCheckinPresetCode("");
       setActiveCode(code);
       saveActiveCode(code);
       setRefreshing(true);
@@ -225,6 +256,15 @@ export default function App() {
     setPendingAction(null);
   }, []);
 
+  const handleRequestUnlock = useCallback((afterUnlock?: () => void) => {
+    if (afterUnlock) {
+      setPendingAction(() => afterUnlock);
+    } else {
+      setPendingAction(null);
+    }
+    setUnlockOpen(true);
+  }, []);
+
   const handleVerifyToken = useCallback(
     async (token: string) => {
       await verifyOrganizerToken(token);
@@ -261,6 +301,8 @@ export default function App() {
     async (payload: ConferenceCreate): Promise<ConferenceSummary> => {
       const created = await createConference(payload);
       const list = await listConferences();
+      setPopupBoard(null);
+      setCheckinPresetCode("");
       setConferences(list);
       setActiveCode(created.code);
       saveActiveCode(created.code);
@@ -303,6 +345,66 @@ export default function App() {
     }
   }, [activeCode, pushToast]);
 
+  const handleBoardChanged = useCallback(async () => {
+    try {
+      const [list, data] = await Promise.all([
+        listConferences(),
+        getConferenceOverview(activeCode),
+      ]);
+      setConferences(list);
+      setOverview(data);
+      setError(null);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "后台同步会议统计失败");
+      pushToast({
+        tone: "warn",
+        title: "统计同步提醒",
+        detail: msg,
+      });
+    }
+  }, [activeCode, pushToast]);
+
+  const handleQuickCheckin = useCallback(
+    (code: string) => {
+      setCheckinPresetCode(code);
+      if (popupBoard === "registrations") {
+        setPopupBoard("checkin");
+        return;
+      }
+      setPopupBoard(null);
+      setActiveTab("checkin");
+    },
+    [popupBoard]
+  );
+
+  const handleQuickCopyCode = useCallback(
+    (code: string) => {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        void navigator.clipboard
+          .writeText(code)
+          .then(() => {
+            pushToast({
+              tone: "ok",
+              title: `已复制会议码 ${code}`,
+            });
+          })
+          .catch(() => {
+            pushToast({
+              tone: "info",
+              title: `会议码：${code}`,
+              detail: "当前浏览器环境不支持自动写入剪贴板，请手动复制。",
+            });
+          });
+        return;
+      }
+      pushToast({
+        tone: "info",
+        title: `会议码：${code}`,
+      });
+    },
+    [pushToast]
+  );
+
   const stats = overview?.conference.stats;
   const navCounts: NavTabCounts = {
     overview: stats?.announcement_count ?? 0,
@@ -312,449 +414,135 @@ export default function App() {
     materials: stats?.material_count ?? 0,
   };
 
-  const darkMode = isDarkTheme(theme);
-  const bannerSrc = darkMode
-    ? "/campus/zixiao-library-night.jpg"
-    : "/campus/zixiao-library-banner.jpg";
+  const renderBoardPanel = (board: PopupBoardKey) => {
+    if (!overview) return null;
+    const { conference, sessions, registrations, materials, announcements } = overview;
+
+    switch (board) {
+      case "agenda":
+        return (
+          <AgendaPanel
+            conferenceCode={conference.code}
+            sessions={sessions}
+            isOrganizerUnlocked={organizerUnlocked}
+            onRequestUnlock={handleRequestUnlock}
+            onChanged={handleBoardChanged}
+            onToast={pushToast}
+          />
+        );
+      case "registrations":
+        return (
+          <RegistrationsPanel
+            conferenceCode={conference.code}
+            overviewCount={conference.stats.registration_count}
+            checkedInCount={conference.stats.checked_in_count}
+            isOrganizerUnlocked={organizerUnlocked}
+            onRequestUnlock={handleRequestUnlock}
+            onChanged={handleBoardChanged}
+            onToast={pushToast}
+            onQuickCheckin={handleQuickCheckin}
+          />
+        );
+      case "checkin":
+        return (
+          <CheckinPanel
+            conferenceCode={conference.code}
+            sampleRegistrations={registrations}
+            initialCode={checkinPresetCode}
+            onChanged={handleBoardChanged}
+            onToast={pushToast}
+          />
+        );
+      case "materials":
+        return (
+          <MaterialsPanel
+            conferenceCode={conference.code}
+            materials={materials}
+            announcements={announcements}
+            sessions={sessions}
+            isOrganizerUnlocked={organizerUnlocked}
+            onRequestUnlock={handleRequestUnlock}
+            onChanged={handleBoardChanged}
+            onToast={pushToast}
+          />
+        );
+    }
+  };
+
+  const renderStandaloneHeader = (board: PopupBoardKey) => {
+    const meta = BOARD_META[board];
+    const icon =
+      board === "agenda" ? (
+        <CalendarClock size={18} aria-hidden="true" />
+      ) : board === "registrations" ? (
+        <Users size={18} aria-hidden="true" />
+      ) : board === "checkin" ? (
+        <QrCode size={18} aria-hidden="true" />
+      ) : (
+        <FileText size={18} aria-hidden="true" />
+      );
+
+    return (
+      <div className="cm-card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            {icon}
+            <h2 className="text-base font-bold theme-ink-primary">{meta.title}</h2>
+            <span className="cm-badge cm-badge-accent">{overview?.conference.code}</span>
+          </div>
+          <p className="mt-1 text-xs theme-ink-secondary">{meta.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="cm-btn cm-btn-sm"
+          onClick={() => setActiveTab("overview")}
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>返回总览</span>
+        </button>
+      </div>
+    );
+  };
 
   const renderTabContent = () => {
     if (!overview) return null;
-    const { conference, sessions, registrations, materials, announcements } = overview;
 
     if (activeTab === "overview") {
       return (
         <>
-          <div className="cm-card p-0 overflow-hidden">
-            <div className="relative h-52 w-full overflow-hidden sm:h-60">
-              <img
-                src={bannerSrc}
-                alt="PTU 紫霄学术报告厅视觉图"
-                className="h-full w-full object-cover object-center"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background: darkMode
-                    ? "linear-gradient(180deg, rgba(16,16,18,0.22) 0%, rgba(16,16,18,0.88) 100%)"
-                    : "linear-gradient(180deg, rgba(247,244,237,0.14) 0%, rgba(24,20,16,0.78) 100%)",
-                }}
-              />
-              <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="cm-badge cm-badge-accent bg-white/90 text-slate-900">
-                    {conference.code}
-                  </span>
-                  {conference.is_demo ? (
-                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium backdrop-blur-sm">
-                      模拟演示会议数据
-                    </span>
-                  ) : null}
-                  <span className="rounded-full bg-black/30 px-2.5 py-0.5 text-xs backdrop-blur-sm">
-                    {conference.organizer}
-                  </span>
-                </div>
-                <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
-                  {conference.title}
-                </h1>
-                {conference.subtitle ? (
-                  <p className="mt-1 text-xs text-white/85 sm:text-sm">{conference.subtitle}</p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-white/90 sm:text-sm">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin size={14} aria-hidden="true" />
-                    <span>{conference.venue}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 tabular">
-                    <CalendarClock size={14} aria-hidden="true" />
-                    <span>
-                      {conference.start_date} 至 {conference.end_date}
-                    </span>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <button
-              type="button"
-              className="cm-card cm-card-interactive text-left"
-              onClick={() => setActiveTab("registrations")}
-            >
-              <div className="flex items-center justify-between text-xs theme-ink-muted">
-                <span>报名人数</span>
-                <Users size={15} aria-hidden="true" />
-              </div>
-              <div className="mt-2 text-2xl font-bold tabular theme-ink-primary">
-                {conference.stats.registration_count}
-              </div>
-              <div className="mt-1 text-xs theme-ink-secondary">点击前往报名审核</div>
-            </button>
-
-            <button
-              type="button"
-              className="cm-card cm-card-interactive text-left"
-              onClick={() => setActiveTab("checkin")}
-            >
-              <div className="flex items-center justify-between text-xs theme-ink-muted">
-                <span>已核销人数</span>
-                <CheckCircle2 size={15} aria-hidden="true" />
-              </div>
-              <div className="mt-2 text-2xl font-bold tabular theme-ink-primary">
-                {conference.stats.checked_in_count}
-                <span className="ml-1.5 text-xs font-medium theme-ink-muted">
-                  ({conference.stats.checkin_rate}%)
-                </span>
-              </div>
-              <div className="mt-1 text-xs theme-ink-secondary">点击前往现场核销</div>
-            </button>
-
-            <button
-              type="button"
-              className="cm-card cm-card-interactive text-left"
-              onClick={() => setActiveTab("agenda")}
-            >
-              <div className="flex items-center justify-between text-xs theme-ink-muted">
-                <span>大会议程</span>
-                <CalendarClock size={15} aria-hidden="true" />
-              </div>
-              <div className="mt-2 text-2xl font-bold tabular theme-ink-primary">
-                {conference.stats.session_count}
-              </div>
-              <div className="mt-1 text-xs theme-ink-secondary">点击查看议程排期</div>
-            </button>
-
-            <button
-              type="button"
-              className="cm-card cm-card-interactive text-left"
-              onClick={() => setActiveTab("materials")}
-            >
-              <div className="flex items-center justify-between text-xs theme-ink-muted">
-                <span>会议资料</span>
-                <FileText size={15} aria-hidden="true" />
-              </div>
-              <div className="mt-2 text-2xl font-bold tabular theme-ink-primary">
-                {conference.stats.material_count}
-              </div>
-              <div className="mt-1 text-xs theme-ink-secondary">点击查看资料与公告</div>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="cm-card space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-semibold theme-ink-primary">
-                  <CalendarClock size={16} aria-hidden="true" />
-                  <span>实时议程概览</span>
-                </div>
-                <span className="cm-badge tabular">{sessions.length} 场议程</span>
-              </div>
-              {sessions.length > 0 ? (
-                <div className="space-y-2">
-                  {sessions.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl p-3 theme-subtile flex flex-col gap-1"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="cm-badge cm-badge-accent">{item.track}</span>
-                        <span className="tabular theme-ink-muted">
-                          {item.start_time.slice(11, 16)} – {item.end_time.slice(11, 16)} ·{" "}
-                          {item.room}
-                        </span>
-                      </div>
-                      <div className="text-sm font-semibold theme-ink-primary">{item.title}</div>
-                      <div className="text-xs theme-ink-secondary">
-                        {item.speaker} · {item.affiliation}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs theme-ink-muted">当前会议暂未配置议程。</p>
-              )}
-            </div>
-
-            <div className="cm-card space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-semibold theme-ink-primary">
-                  <Megaphone size={16} aria-hidden="true" />
-                  <span>最新会务公告</span>
-                </div>
-                <span className="cm-badge tabular">{announcements.length} 条公告</span>
-              </div>
-              {announcements.length > 0 ? (
-                <div className="space-y-2">
-                  {announcements.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl p-3 theme-subtile flex flex-col gap-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold theme-ink-primary">
-                          {item.title}
-                        </span>
-                        <span
-                          className={
-                            item.level === "important"
-                              ? "cm-badge cm-badge-warn"
-                              : "cm-badge"
-                          }
-                        >
-                          {item.level === "important" ? "重要" : "通知"}
-                        </span>
-                      </div>
-                      <p className="text-xs theme-ink-secondary line-clamp-2">{item.body}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs theme-ink-muted">当前会议暂无已发布公告。</p>
-              )}
-            </div>
-          </div>
+          <OverviewBoard
+            overview={overview}
+            theme={theme}
+            onOpenBoard={setPopupBoard}
+            onNavigateTab={setActiveTab}
+            onQuickCopyCode={handleQuickCopyCode}
+            isOrganizerUnlocked={organizerUnlocked}
+          />
 
           <div className="cm-card flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs theme-ink-secondary">
               <Sparkles size={16} aria-hidden="true" />
               <span>
-                Phase 2.1 工作台外壳已就绪：完整居中弹窗业务面板将于{" "}
-                <strong className="theme-ink-primary">Phase 2.2</strong> 接入，Muse AI 助手侧边栏与{" "}
-                <strong className="theme-ink-primary">Ctrl+K</strong> 快捷指令胶囊将于{" "}
-                <strong className="theme-ink-primary">Phase 2.3</strong> 上线。
+                Phase 2.2 四大核心会务面板已全部接入：Muse AI 侧栏与底部{" "}
+                <strong className="theme-ink-primary">Ctrl+K</strong> 快捷胶囊将在{" "}
+                <strong className="theme-ink-primary">Phase 2.3</strong> 接入。
               </span>
             </div>
-            <span className="cm-badge cm-badge-ok">Phase 2.1 实时联调中</span>
+            <span className="cm-badge cm-badge-ok">PTU 会务工作台 · Phase 2.2</span>
           </div>
         </>
       );
     }
 
-    if (activeTab === "agenda") {
-      return (
-        <div className="cm-card space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <CalendarClock size={18} aria-hidden="true" />
-                <h2 className="text-base font-bold theme-ink-primary">议程管理</h2>
-                <span className="cm-badge cm-badge-accent">Phase 2.2 完整交互弹窗</span>
-              </div>
-              <p className="mt-1 text-xs theme-ink-secondary">
-                当前会议共有 <span className="tabular font-semibold">{sessions.length}</span>{" "}
-                场议程，完整议程增删改弹窗与赛道筛选将于 Phase 2.2 接入。
-              </p>
-            </div>
-            <button
-              type="button"
-              className="cm-btn cm-btn-sm"
-              onClick={() => setActiveTab("overview")}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>返回总览</span>
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {sessions.slice(0, 5).map((item) => (
-              <div key={item.id} className="rounded-xl p-3.5 theme-subtile space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="cm-badge cm-badge-accent">{item.track}</span>
-                  <span className="tabular theme-ink-muted">
-                    {item.start_time.slice(11, 16)} – {item.end_time.slice(11, 16)} · {item.room}
-                  </span>
-                </div>
-                <div className="text-sm font-semibold theme-ink-primary">{item.title}</div>
-                <div className="text-xs theme-ink-secondary">
-                  {item.speaker} · {item.affiliation}
-                </div>
-              </div>
-            ))}
-            {sessions.length === 0 ? (
-              <p className="text-xs theme-ink-muted">暂无议程数据。</p>
-            ) : null}
-          </div>
-        </div>
-      );
-    }
-
-    if (activeTab === "registrations") {
-      return (
-        <div className="cm-card space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <Users size={18} aria-hidden="true" />
-                <h2 className="text-base font-bold theme-ink-primary">报名审核</h2>
-                <span className="cm-badge cm-badge-accent">Phase 2.2 完整交互弹窗</span>
-              </div>
-              <p className="mt-1 text-xs theme-ink-secondary">
-                当前共有{" "}
-                <span className="tabular font-semibold">
-                  {conference.stats.registration_count}
-                </span>{" "}
-                条报名记录，完整报名审核、新增参会者与 CSV 导出将于 Phase 2.2 接入。
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {!organizerUnlocked ? (
-                <button
-                  type="button"
-                  className="cm-btn cm-btn-sm cm-btn-primary"
-                  onClick={() => setUnlockOpen(true)}
-                >
-                  <Lock size={14} aria-hidden="true" />
-                  <span>解锁主办方口令以管理报名与导出 CSV</span>
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="cm-btn cm-btn-sm"
-                onClick={() => setActiveTab("overview")}
-              >
-                <ArrowLeft size={14} aria-hidden="true" />
-                <span>返回总览</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {registrations.slice(0, 5).map((reg) => (
-              <div
-                key={reg.id}
-                className="rounded-xl p-3 theme-subtile flex flex-wrap items-center justify-between gap-2 text-xs"
-              >
-                <div>
-                  <span className="font-semibold theme-ink-primary">{reg.name}</span>
-                  <span className="ml-2 theme-ink-secondary">{reg.organization}</span>
-                  <span className="ml-2 tabular theme-ink-muted">{reg.checkin_code}</span>
-                </div>
-                <span
-                  className={
-                    reg.status === "checked_in"
-                      ? "cm-badge cm-badge-ok"
-                      : reg.status === "cancelled"
-                        ? "cm-badge cm-badge-bad"
-                        : "cm-badge"
-                  }
-                >
-                  {reg.status === "checked_in"
-                    ? "已核销"
-                    : reg.status === "cancelled"
-                      ? "已取消"
-                      : "待签到"}
-                </span>
-              </div>
-            ))}
-            {registrations.length === 0 ? (
-              <p className="text-xs theme-ink-muted">暂无报名记录。</p>
-            ) : null}
-          </div>
-        </div>
-      );
-    }
-
-    if (activeTab === "checkin") {
-      return (
-        <div className="cm-card space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <QrCode size={18} aria-hidden="true" />
-                <h2 className="text-base font-bold theme-ink-primary">现场核销</h2>
-                <span className="cm-badge cm-badge-accent">Phase 2.2 完整交互弹窗</span>
-              </div>
-              <p className="mt-1 text-xs theme-ink-secondary">
-                已核销{" "}
-                <span className="tabular font-semibold">
-                  {conference.stats.checked_in_count}
-                </span>{" "}
-                /{" "}
-                <span className="tabular font-semibold">
-                  {conference.stats.registration_count}
-                </span>{" "}
-                人（签到率{" "}
-                <span className="tabular font-semibold">{conference.stats.checkin_rate}%</span>
-                ），完整扫码枪/签到码核销与朱砂印章动效台将于 Phase 2.2 接入。
-              </p>
-            </div>
-            <button
-              type="button"
-              className="cm-btn cm-btn-sm"
-              onClick={() => setActiveTab("overview")}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>返回总览</span>
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {registrations.slice(0, 5).map((reg) => (
-              <div
-                key={reg.id}
-                className="rounded-xl p-3 theme-subtile flex flex-wrap items-center justify-between gap-2 text-xs"
-              >
-                <div>
-                  <span className="font-semibold theme-ink-primary">{reg.name}</span>
-                  <span className="ml-2 tabular theme-ink-muted">{reg.checkin_code}</span>
-                </div>
-                <span
-                  className={
-                    reg.status === "checked_in" ? "cm-badge cm-badge-ok" : "cm-badge"
-                  }
-                >
-                  {reg.status === "checked_in" ? "已核销" : "待核销"}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
     return (
-      <div className="cm-card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <FileText size={18} aria-hidden="true" />
-              <h2 className="text-base font-bold theme-ink-primary">资料与公告</h2>
-              <span className="cm-badge cm-badge-accent">Phase 2.2 完整交互弹窗</span>
-            </div>
-            <p className="mt-1 text-xs theme-ink-secondary">
-              当前已收录{" "}
-              <span className="tabular font-semibold">{materials.length}</span> 份会议资料与{" "}
-              <span className="tabular font-semibold">{announcements.length}</span>{" "}
-              条公告，完整资料发布、下载计数与公告推送面板将于 Phase 2.2 接入。
-            </p>
-          </div>
-          <button
-            type="button"
-            className="cm-btn cm-btn-sm"
-            onClick={() => setActiveTab("overview")}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>返回总览</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {materials.slice(0, 6).map((mat) => (
-            <div key={mat.id} className="rounded-xl p-3.5 theme-subtile space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="cm-badge cm-badge-accent uppercase">{mat.category}</span>
-                <span className="tabular theme-ink-muted">
-                  {mat.file_size} · {mat.download_count} 次查阅
-                </span>
-              </div>
-              <div className="text-sm font-semibold theme-ink-primary">{mat.title}</div>
-              <p className="text-xs theme-ink-secondary">{mat.summary}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <>
+        {renderStandaloneHeader(activeTab)}
+        {renderBoardPanel(activeTab)}
+      </>
     );
   };
+
+  const activeBoardMeta = popupBoard ? BOARD_META[popupBoard] : null;
 
   return (
     <div className="cm-app">
@@ -826,6 +614,33 @@ export default function App() {
           </section>
         )}
       </main>
+
+      <ModalFrame
+        open={popupBoard !== null && overview !== null}
+        width="lg"
+        title={activeBoardMeta?.title ?? ""}
+        subtitle={
+          overview && activeBoardMeta
+            ? `${overview.conference.code} · ${activeBoardMeta.subtitle}`
+            : undefined
+        }
+        onClose={() => setPopupBoard(null)}
+        headerExtra={
+          <button
+            type="button"
+            className="cm-btn cm-btn-sm"
+            onClick={() => {
+              if (!popupBoard) return;
+              setActiveTab(popupBoard);
+              setPopupBoard(null);
+            }}
+          >
+            展开为独立分栏
+          </button>
+        }
+      >
+        {popupBoard ? renderBoardPanel(popupBoard) : null}
+      </ModalFrame>
 
       <ToastStack
         toasts={toasts}
