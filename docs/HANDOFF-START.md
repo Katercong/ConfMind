@@ -4,7 +4,7 @@
 
 原项目 `CampusMind 校园智答`（`D:\Univeristy`）按原方案“可自主细化”做成了通用校园生活管家。2026-12-26 正式群通知收紧口径：**必须严格从 4 个限定选题中选择一个**。团队拍板选择 **选题 3「学术会议会务服务系统」**，并新建独立本地目录 `D:\ConfMind` 与公开 GitHub 仓库 `https://github.com/Katercong/ConfMind` 开展干净重构，**不保留任何原校园管家业务代码**。
 
-## 2. 当前已就绪内容（截至 `1ee7db9`）
+## 2. 当前已就绪内容（截至 Phase 3 完成）
 
 ### 2.1 Phase 1 后端完整闭环（已完成，提交 `d554c55`）
 
@@ -52,32 +52,43 @@
   - `MuseSidebar.tsx`：24px 圆角带呼吸边距右侧悬浮抽屉、星辉头像与脉动在线点、`文档`无气泡精读模式、`468px ↔ 620px` 宽窄切换、当前视图上下文挂载栏与 4 个可开关检索范围胶囊、欢迎态实时会务态势卡（含进度条与冲突巡检）+ 2×2 Spaces、真实调用 `POST .../ai/ask`（展示检索轨迹、`mode`、`fallback_reason`、内嵌进度条、冲突提醒与最多 4 张可跳转看板的来源卡片）。
   - **Human-in-the-Loop 公告草稿人工审批卡片**：支持内联编辑标题、重要程度与正文，经主办方口令校验后直连 `POST .../announcements` 正式发布并即时刷新总览。
   - `CommandPill.tsx`：独立 `memo` 底部毛玻璃 `Ctrl+K` 快捷命令胶囊（聚焦 `392px → 500px`，支持 `↑`/`↓`/`Enter`/`Esc`，仅展示脱敏信息并内置唤起 Muse 按钮）；纯逻辑模块 `frontend/src/utils/muse.ts`；同步更新 [README.md](../README.md)。
-- **最新验证基线**：`uv run pytest -q`（**32 passed**）、`uv run ruff check confmind tests`（All checks passed）、`npm --prefix frontend run test:logic`（**25 passed**，覆盖主题/API 鉴权隔离/格式化/Muse 隐私防泄露/零 `transition: all`/零 `stopPropagation()`/`frontend/` 与 `README.md` 校名合规）、`npm --prefix frontend run build` 通过、`miniprogram` `test:logic`（3 passed）+ `build:h5` + `build:mp-weixin` 全部通过。
-- **当前未验证提醒**：Web 端与 FastAPI 后端尚未在同一环境实启动并用真实浏览器完成肉眼交互与端到端联调验收（实时二维码 PNG 加载、CSV 浏览器下载、Muse 审批发公告、4 套皮肤视觉巡检），可在进入 Phase 3 前优先做一次快速浏览器实测。
+- **Phase 2 真实浏览器 E2E 验收与视觉精修（已完成，提交 `3980600`）**：
+  - 使用独立临时 SQLite 数据库启动前后端服务，在真实浏览器中全量通过 6 大功能链路（初始加载与 `PTU` 合规、4 套皮肤与日夜插画切换、总览缩放弹出层与展开独立分栏、口令解锁 + 议程 CRUD + 报名防 `409` + 真实二维码 PNG + 审计状态变更 + CSV 导出 + 核销幂等与朱砂落印 + 资料下载计次、智会 Muse 问答与人工审批发公告、底部 `Ctrl+K` 胶囊脱敏搜索）。
+  - 发现并修复 6 项视觉/布局瑕疵：`SpringSegment` 选中态 `aria-checked`/`data-active` 文字对比度、`ModalFrame` 通过 `createPortal(..., document.body)` 脱离祖先层叠上下文并提升遮罩层级、`AgendaPanel` 弹窗表格列宽收敛消除横向裁切、`.cm-hero` 改为单栏 `display: block` 释放主标题宽度、`CommandPill` 占位符与宽度适配、顶栏主题切换过渡缩短至 `120ms`；补充 2 项回归单测并完成浏览器复测全绿。
 
-### 2.4 通用资产与构建脚手架
+### 2.4 Phase 3 微信小程序参会端（已完成，H5 实测通过）
+
+- **核心模块（`miniprogram/src/`）**：
+  - 新增 `types.ts`、`services/api.ts`（统一封装 `uni.request` 与错误码提取）、`composables/useTheme.ts`（宣纸/夜灯双主题持久化与底栏/导航栏同步，H5 端通过 `#ifdef H5` 修正 `/static/tabbar/` 绝对路径）、`composables/useConferenceStore.ts`（跨 4 页共享状态、脱敏名录、收藏持久化与核销状态变更落印触发）及 `utils/logic.d.ts`。
+  - 扩充 `utils/logic.js` 纯函数：二维码载荷解析与构造、议程多维筛选与收藏时间重叠冲突检测、资料分类与安全 URL 校验、报名表单校验、`sanitizePublicAttendee` 彻底剥离 `contact` PII。
+- **4 个完整标签页**：
+  - `pages/home/index.vue`：会议主视觉与紫霄吉祥物、切换会议、实时统计与公告、在线报名防连点及 `409` 重复拦截，成功后一键跳转电子参会证。
+  - `pages/agenda/index.vue`：全部/收藏分段切换、关键词搜索、专题筛选、摘要展开、收藏持久化及时间重叠冲突醒目提示。
+  - `pages/checkin/index.vue`：打孔电子参会证、纯 JS `QRCode.create` + `uni.createCanvasContext` 绘制真可扫二维码（深浅双主题均保持白底静区）、朱砂「已核销」落印动画、脱敏参会人切换与快捷核销（兼容 `CF-XXXXXX` 与 `CONFMIND:` 载荷，已修正重复句号标点）。
+  - `pages/materials/index.vue`：快捷提问芯片、离线有据/云端增强 AI 会务问答与 `source_cards[]` 依据卡、资料分类筛选及原子下载计次与安全链接复制。
+- **最新验证基线**：`uv run pytest -q`（**32 passed**）、`uv run ruff check confmind tests`（All checks passed）、`npm --prefix frontend run test:logic`（**27 passed**）、`npm --prefix frontend run build` 通过、`npm --prefix miniprogram run test:logic`（**12 passed**，含零 `transition: all`、`prefers-reduced-motion`、H5 底栏路径修复及 `PTU` 合规扫描）+ `build:h5` + `build:mp-weixin` 全部通过。
+- **实测与未验证项**：H5 端（`127.0.0.1:5174`）已完成真实浏览器 4 页联调与底栏图标/主题秒切复测全绿；受限于当前演示库默认 4 场议程时间互不重叠，「时间冲突提醒」已通过单测覆盖，现场演示前可在 Web 端新增一场重叠议程验证。微信开发者工具原生模拟器与真机扫码预览尚未手动导入实测。
+
+### 2.5 通用资产与构建脚手架
 
 - **视觉资产**：Web 紫霄建筑插画与吉祥物（`frontend/public/campus/`，日/夜双图）、小程序底栏双主题图标与吉祥物（`miniprogram/src/static/`）。
 - **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，已含 `frontend/tests/logic.test.mjs` 25 项逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`）当前均可正常通过构建与单测；`README.md` 已同步至 Phase 2.3。
 - **规范与契约**：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[competition-requirements.md](competition-requirements.md)、[spec-v1.md](spec-v1.md)
 
-## 3. 分阶段开发路线图（新对话从 Phase 2 浏览器实测验收 / Phase 3 开始）
+## 3. 分阶段开发路线图（新对话从 Phase 4 竞赛交付打包开始）
 
 ### Phase 1 · 后端完整闭环与并发加固（已完成）
 - 详见第 2.1 节；已提交并推送 `d554c55`。
 
-### Phase 2 · Web 主办方工作台（已完成，提交 `c57ecb8` / `ecd9794` / `1ee7db9`）
-- **Phase 2.1（已完成）**：壳层、4 套皮肤、TopBar、居中横向 FLIP 弹簧导航、API 客户端与主办方口令解锁、会议切换与新建弹窗、4 种界面态、堆叠弹簧 Toast 与 `frontend/tests/logic.test.mjs`。
-- **Phase 2.2（已完成）**：总览看板（日/夜插画、演示二维码、4 KPI、SVG 签到率环形图、身份分布条）与 4 大居中放大悬浮交互看板（议程编排、报名审核与 CSV 导出与真实二维码电子票据、现场核销签到台含朱砂落印与 Web Audio 提示音、资料与公告中心）。
-- **Phase 2.3（已完成）**：「智会 Muse」AI 侧栏（含公告草稿人工审批直发）、底部毛玻璃 `Ctrl+K` 快捷命令胶囊、`utils/muse.ts` 与 [README.md](../README.md) 同步。
-- **可选收尾项**：进入 Phase 3 前可启动前后端服务，用真实浏览器做一次端到端实测验收（核对 4 套皮肤视觉、实时二维码加载、CSV 实际下载与 Muse 审批发布）。
+### Phase 2 · Web 主办方工作台（已完成并浏览器验收，提交 `c57ecb8` / `ecd9794` / `1ee7db9` / `3980600`）
+- **Phase 2.1–2.3（已完成）**：4 套皮肤、TopBar、居中横向 FLIP 弹簧导航、API 客户端与口令体系、总览看板与 4 大居中放大悬浮交互看板、智会 Muse AI 侧栏（含公告草稿人工审批直发）及 `Ctrl+K` 快捷命令胶囊。
+- **浏览器 E2E 验收与视觉精修（已完成，提交 `3980600`）**：6 大功能链路实测全通，修复 6 项视觉/层叠瑕疵并完成复测。
 
-### Phase 3 · 微信小程序参会端（当前下一步 · 随身补充端）
-1. 先基于原型中的小程序视图确认是否有需要微调的细节；确认后再落 `miniprogram/src/` Uni-app 生产代码。
-2. 4 个标签页：会议首页（大会主视觉、公告、在线报名防连点校验）、大会议程（专题筛选、收藏「我的议程」与时间冲突提醒）、参会签到（本人电子参会证与 `canvas` 真可扫二维码、朱砂落印同步）、资料与问答（下载计数与 AI 会务问答）。
-3. 补齐宣纸 / 夜灯双主题切换与 `test:logic` 全覆盖测试，并在微信开发者工具实测。
+### Phase 3 · 微信小程序参会端（已完成，H5 实测通过）
+- 已完成 4 个完整标签页、宣纸/夜灯双主题（含底栏图标联动）、纯 JS `canvas` 真可扫电子参会证、朱砂落印同步、议程收藏与重叠冲突提醒、在线报名防重、资料下载计次与 AI 有据问答；`test:logic` 12 项 + 双端构建 + H5 浏览器实测通过。
+- **待手动收尾项**：导入 `miniprogram/dist/build/mp-weixin` 到微信开发者工具完成模拟器与真机扫码预览。
 
-### Phase 4 · 竞赛交付打包
+### Phase 4 · 竞赛交付打包（当前下一步）
 1. 参考 `D:\Univeristy\scripts\` 下的成熟自动化思路，按新项目重新编写演示视频分镜录制脚本（≤5 分钟、全程 `PTU`）与参数化 DOCX/PDF 作品说明文档生成脚本（严禁拷贝旧业务文案）。
 2. 配置 Cloudflare Tunnel HTTPS 启动脚本供答辩现场评委访问 Web 端，准备微信小程序体验版二维码。
 3. 审计干净源码压缩包（剔除 `data/`、`.env`、`node_modules/`、`.venv/`）与离线填写《参赛报名表》。

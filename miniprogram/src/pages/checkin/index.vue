@@ -1,73 +1,321 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { DEFAULT_CONFERENCE_CODE, getApiBaseUrl } from '../../config/env'
-import { formatAttendeeStatus, normalizeCheckinCode } from '../../utils/logic'
+import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
+import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
+import QRCode from 'qrcode'
+import { useConferenceStore } from '../../composables/useConferenceStore'
+import { useTheme } from '../../composables/useTheme'
+import type { ApiErrorInfo } from '../../services/api'
+import {
+  buildQrPayload,
+  formatAttendeeStatus,
+  getAttendeeStatusMeta,
+  normalizeCheckinCode,
+} from '../../utils/logic'
 
-const codeInput = ref('CF-100002')
+const QR_SIZE = 180
+const instance = getCurrentInstance()
+
+const { themeClass, toggleLabel, toggleTheme, initTheme } = useTheme()
+const {
+  activeConferenceCode,
+  publicAttendees,
+  activeCheckinCode,
+  activeAttendee,
+  stampBurstCode,
+  errorMsg,
+  lastSyncedAt,
+  loadOverview,
+  setActiveCheckinCode,
+  checkinAttendeeCode,
+} = useConferenceStore()
+
+const codeInput = ref('')
 const busy = ref(false)
-const resultText = ref('')
-const resultStatus = ref('')
+const qrError = ref('')
+const resultFeedback = ref<{ ok: boolean; msg: string; status?: string } | null>(null)
 
-function submitCheckin() {
-  const normalized = normalizeCheckinCode(codeInput.value)
-  if (!normalized || busy.value) return
-  busy.value = true
-  resultText.value = ''
-  resultStatus.value = ''
+const qrPayload = computed(() =>
+  activeAttendee.value
+    ? buildQrPayload(activeConferenceCode.value, activeAttendee.value.checkin_code)
+    : ''
+)
 
-  uni.request({
-    url: `${getApiBaseUrl()}/api/v1/conferences/${DEFAULT_CONFERENCE_CODE}/checkins`,
-    method: 'POST',
-    header: { 'Content-Type': 'application/json' },
-    data: {
-      checkin_code: normalized,
-      method: 'code',
-      operator: '小程序随身签到端',
-    },
-    success: (res) => {
-      if (res.statusCode === 200) {
-        const data = res.data as {
-          message: string
-          registration: { status: string }
+const statusMeta = computed(() =>
+  activeAttendee.value
+    ? getAttendeeStatusMeta(activeAttendee.value.status)
+    : getAttendeeStatusMeta('')
+)
+
+const statusPillClass = computed(() => {
+  if (statusMeta.value.tone === 'celadon') return 'cm-pill-celadon'
+  if (statusMeta.value.tone === 'accent') return 'cm-pill-accent'
+  return 'cm-pill-muted'
+})
+
+const isStamped = computed(() => activeAttendee.value?.status === 'checked_in')
+const isStampAnimating = computed(
+  () => Boolean(activeAttendee.value && stampBurstCode.value === activeAttendee.value.checkin_code)
+)
+
+const pickerLabels = computed(() =>
+  publicAttendees.value.map(
+    (item) => `${item.name}（${item.checkin_code} · ${formatAttendeeStatus(item.status)}）`
+  )
+)
+
+const activePickerIndex = computed(() => {
+  const idx = publicAttendees.value.findIndex(
+    (item) => item.checkin_code === activeCheckinCode.value
+  )
+  return idx >= 0 ? idx : 0
+})
+
+function drawPassQr() {
+  const payload = qrPayload.value
+  qrError.value = ''
+  if (!payload) return
+
+  try {
+    const qr = QRCode.create(payload, { errorCorrectionLevel: 'M' })
+    const moduleCount = qr.modules.size
+    const quietZone = 2
+    const total = moduleCount + quietZone * 2
+    const cell = QR_SIZE / total
+
+    const ctx = uni.createCanvasContext('passQrCanvas', instance?.proxy)
+    ctx.setFillStyle('#ffffff')
+    ctx.fillRect(0, 0, QR_SIZE, QR_SIZE)
+
+    ctx.setFillStyle('#1d2024')
+    for (let row = 0; row < moduleCount; row += 1) {
+      for (let col = 0; col < moduleCount; col += 1) {
+        if (qr.modules.get(row, col)) {
+          const x = Math.floor((col + quietZone) * cell)
+          const y = Math.floor((row + quietZone) * cell)
+          const w = Math.ceil(cell)
+          ctx.fillRect(x, y, w, w)
         }
-        resultText.value = data.message
-        resultStatus.value = formatAttendeeStatus(data.registration.status)
-      } else {
-        const data = res.data as { detail?: string }
-        resultText.value = data.detail || `签到失败（${res.statusCode}）`
       }
-    },
-    fail: () => {
-      resultText.value = '网络异常，请确认本地后端服务已启动。'
-    },
-    complete: () => {
-      busy.value = false
+    }
+    ctx.draw()
+  } catch {
+    qrError.value = '二维码绘制失败，请使用下方签到码核销'
+  }
+}
+
+watch(
+  [qrPayload, themeClass],
+  () => {
+    void nextTick(() => {
+      setTimeout(drawPassQr, 40)
+    })
+  },
+  { immediate: true }
+)
+
+function handlePickerChange(e: { detail?: { value?: string | number } }) {
+  const idx = Number(e.detail?.value ?? 0)
+  const target = publicAttendees.value[idx]
+  if (target) {
+    setActiveCheckinCode(target.checkin_code)
+    codeInput.value = target.checkin_code
+  }
+}
+
+function selectAttendee(code: string) {
+  setActiveCheckinCode(code)
+  codeInput.value = code
+}
+
+function copyCheckinCode() {
+  const code = activeAttendee.value?.checkin_code
+  if (!code) return
+  uni.setClipboardData({
+    data: code,
+    success: () => {
+      uni.showToast({ title: '已复制签到码', icon: 'success' })
     },
   })
 }
+
+async function syncStatus() {
+  await loadOverview()
+  void nextTick(() => {
+    setTimeout(drawPassQr, 40)
+  })
+}
+
+async function submitCheckin(explicitCode?: string) {
+  const raw = explicitCode ?? (codeInput.value || activeAttendee.value?.checkin_code || '')
+  const normalized = normalizeCheckinCode(raw)
+  if (!normalized || busy.value) return
+  busy.value = true
+  resultFeedback.value = null
+
+  try {
+    const res = await checkinAttendeeCode(
+      String(raw).trim(),
+      String(raw).toUpperCase().startsWith('CONFMIND:') ? 'qr' : 'code'
+    )
+    resultFeedback.value = {
+      ok: true,
+      msg: res.already_checked_in
+        ? `${res.message}（防重复计数生效）`
+        : res.message.endsWith('。')
+          ? `${res.message}电子证已落印核销。`
+          : `${res.message}，电子证已落印核销`,
+      status: formatAttendeeStatus(res.registration.status),
+    }
+    codeInput.value = res.registration.checkin_code
+    void nextTick(() => {
+      setTimeout(drawPassQr, 40)
+    })
+  } catch (err) {
+    const info = err as ApiErrorInfo
+    resultFeedback.value = {
+      ok: false,
+      msg: info?.message || '核销失败，请确认签到码正确且后端已启动',
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+onShow(() => {
+  initTheme()
+  void syncStatus().then(() => {
+    if (!codeInput.value && activeAttendee.value) {
+      codeInput.value = activeAttendee.value.checkin_code
+    }
+  })
+})
+
+onPullDownRefresh(async () => {
+  await syncStatus()
+  uni.stopPullDownRefresh()
+})
 </script>
 
 <template>
-  <view class="cm-page">
-    <view class="cm-card">
-      <view class="text-base font-bold">电子签到与核销</view>
+  <view class="cm-page" :class="themeClass">
+    <view class="cm-topbar">
+      <view class="cm-topbar-left">
+        <text class="cm-pill-accent">电子参会证 · {{ activeConferenceCode }}</text>
+        <text v-if="lastSyncedAt" class="cm-num cm-pill-muted">{{ lastSyncedAt }}</text>
+      </view>
+      <view class="flex items-center gap-2">
+        <view class="cm-btn-ghost" @click="syncStatus">同步</view>
+        <view class="cm-btn-ghost" @click="toggleTheme">{{ toggleLabel }}</view>
+      </view>
+    </view>
+
+    <view v-if="errorMsg" class="cm-banner-warn mb-3">
+      {{ errorMsg }}
+    </view>
+
+    <view v-if="activeAttendee" class="cm-ticket">
+      <view class="cm-ticket-top">
+        <view class="flex items-center justify-between gap-2">
+          <text class="text-xs font-semibold" style="color: var(--cm-muted)">
+            电子参会证 · 虚构模拟数据
+          </text>
+          <text :class="statusPillClass">{{ statusMeta.label }}</text>
+        </view>
+        <view class="mt-2 text-lg font-bold">{{ activeAttendee.name }}</view>
+        <view class="mt-0.5 text-xs" style="color: var(--cm-ink-2)">
+          {{ activeAttendee.organization }} · {{ activeAttendee.role }}
+        </view>
+      </view>
+
+      <view class="cm-ticket-cut" />
+
+      <view class="cm-ticket-body">
+        <view class="cm-qr-frame">
+          <canvas
+            canvas-id="passQrCanvas"
+            id="passQrCanvas"
+            :style="{ width: QR_SIZE + 'px', height: QR_SIZE + 'px' }"
+          />
+        </view>
+        <view v-if="qrError" class="text-xs" style="color: var(--cm-warn)">
+          {{ qrError }}
+        </view>
+        <view class="cm-num mt-1 text-lg font-bold tracking-wider">
+          {{ activeAttendee.checkin_code }}
+        </view>
+        <view class="mt-1 text-xs" style="color: var(--cm-muted)">
+          {{ activeAttendee.checked_in_at ? `签到时间：${activeAttendee.checked_in_at}` : '凭此二维码或签到码到会务台核销' }}
+        </view>
+        <view class="mt-3 flex items-center justify-center gap-2">
+          <text class="cm-btn-ghost cm-btn-sm" @click="copyCheckinCode">复制签到码</text>
+          <text
+            v-if="activeAttendee.status === 'registered'"
+            class="cm-pill-accent"
+            @click="submitCheckin(activeAttendee.checkin_code)"
+          >
+            本机演示核销
+          </text>
+        </view>
+      </view>
+
+      <view v-if="isStamped" class="cm-stamp" :class="isStampAnimating ? 'cm-stamp-slam' : ''">
+        已核销
+      </view>
+    </view>
+
+    <view v-else class="cm-card text-center text-xs" style="color: var(--cm-muted)">
+      暂无参会证记录，请先在「首页」完成演示报名或下拉同步。
+    </view>
+
+    <view v-if="publicAttendees.length" class="cm-card mt-3">
+      <view class="flex items-center justify-between">
+        <text class="text-xs font-bold">切换查看演示参会人（已脱敏，不含联系方式）</text>
+        <picker
+          mode="selector"
+          :range="pickerLabels"
+          :value="activePickerIndex"
+          @change="handlePickerChange"
+        >
+          <text class="cm-pill-accent">列表选择 ▾</text>
+        </picker>
+      </view>
+      <view class="mt-2 flex flex-wrap gap-2">
+        <text
+          v-for="item in publicAttendees.slice(0, 6)"
+          :key="item.id"
+          class="cm-chip cm-num"
+          :class="item.checkin_code === activeCheckinCode ? 'cm-chip-active' : ''"
+          @click="selectAttendee(item.checkin_code)"
+        >
+          {{ item.name }} · {{ item.checkin_code }}
+        </text>
+      </view>
+    </view>
+
+    <view class="cm-card mt-3">
+      <view class="text-sm font-bold">快捷签到码核销</view>
       <view class="mt-1 text-xs" style="color: var(--cm-muted)">
-        演示待签码：CF-100002 / CF-100003（支持重复核销防误计数）
+        支持输入 CF-XXXXXX 或 CONFMIND: 扫码载荷；重复提交保持严格幂等。
       </view>
       <input
         v-model="codeInput"
-        class="cm-input mt-3"
-        placeholder="请输入签到码（如 CF-100002）"
+        class="cm-input cm-num mt-3"
+        placeholder="输入签到码或二维码载荷"
+        :disabled="busy"
       />
-      <button class="cm-btn-primary mt-3 w-full" :disabled="busy" @click="submitCheckin">
+      <button class="cm-btn-primary mt-3 w-full" :disabled="busy" @click="submitCheckin()">
         {{ busy ? '核销中…' : '立即签到核销' }}
       </button>
 
-      <view v-if="resultText" class="cm-card-soft mt-3">
-        <view v-if="resultStatus" class="cm-pill-celadon inline-block">
-          当前状态：{{ resultStatus }}
+      <view
+        v-if="resultFeedback"
+        class="mt-3"
+        :class="resultFeedback.ok ? 'cm-banner-ok' : 'cm-banner-warn'"
+      >
+        <view v-if="resultFeedback.status" class="font-semibold">
+          当前状态：{{ resultFeedback.status }}
         </view>
-        <view class="mt-2 text-xs">{{ resultText }}</view>
+        <view class="mt-0.5">{{ resultFeedback.msg }}</view>
       </view>
     </view>
   </view>

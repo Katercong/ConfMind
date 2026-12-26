@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { onLaunch } from '@dcloudio/uni-app'
+import { onLaunch, onShow } from '@dcloudio/uni-app'
+import { initTheme } from './composables/useTheme'
 
 onLaunch(() => {
-  // v0.1 脚手架启动入口，后续可在此接入主题同步与全局会议状态缓存。
+  initTheme()
+})
+
+onShow(() => {
+  initTheme()
 })
 </script>
 

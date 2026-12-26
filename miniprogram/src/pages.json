@@ -3,25 +3,29 @@
     {
       "path": "pages/home/index",
       "style": {
-        "navigationBarTitleText": "会议首页"
+        "navigationBarTitleText": "会议首页",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/agenda/index",
       "style": {
-        "navigationBarTitleText": "大会议程"
+        "navigationBarTitleText": "大会议程",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/checkin/index",
       "style": {
-        "navigationBarTitleText": "参会签到"
+        "navigationBarTitleText": "参会签到",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/materials/index",
       "style": {
-        "navigationBarTitleText": "资料与问答"
+        "navigationBarTitleText": "资料与问答",
+        "enablePullDownRefresh": true
       }
     }
   ],
