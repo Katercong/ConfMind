@@ -692,7 +692,7 @@
       gap: 14px;
     }
 
-    /* Drawer & Modal */
+    /* Drawer & Modal (Muse-inspired floating AI sidebar) */
     .cm-drawer-backdrop, .cm-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -701,15 +701,354 @@
       display: flex;
       justify-content: flex-end;
     }
+    @media (min-width: 640px) {
+      .cm-drawer-backdrop { padding: 12px; }
+    }
     .cm-modal-backdrop { justify-content: center; align-items: center; padding: 16px; z-index: 70; }
     .cm-drawer {
-      width: min(440px, 100%);
+      width: min(468px, 100%);
       height: 100%;
       background: var(--cm-panel);
-      border-left: 1px solid var(--cm-border);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 0;
       display: flex;
       flex-direction: column;
-      box-shadow: -16px 0 48px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      box-shadow: -20px 12px 60px -16px rgba(0, 0, 0, 0.42);
+      transition: width 300ms var(--ease-spring), border-radius 220ms var(--ease-out);
+    }
+    @media (min-width: 640px) {
+      .cm-drawer { border-radius: 24px; }
+    }
+    .cm-drawer.wide { width: min(620px, 100%); }
+
+    @keyframes cm-pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    @keyframes cm-thinking-bar {
+      0% { transform: translateX(-60%); }
+      100% { transform: translateX(140%); }
+    }
+
+    .cm-muse-head {
+      position: relative;
+      padding: 14px 16px 12px;
+      background: var(--cm-card);
+      border-bottom: 1px solid var(--cm-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .cm-muse-glow {
+      position: absolute;
+      top: -42px; left: -32px;
+      width: 220px; height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--cm-glow) 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .cm-muse-id {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .cm-muse-avatar {
+      position: relative;
+      width: 40px; height: 40px;
+      border-radius: 14px;
+      background: var(--cm-accent);
+      color: var(--cm-accent-fg);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.4);
+      transition: transform 220ms var(--ease-spring);
+    }
+    .cm-muse-avatar:hover { transform: scale(1.06) rotate(-4deg); }
+    .cm-muse-dot {
+      position: absolute;
+      right: -2px; bottom: -2px;
+      width: 11px; height: 11px;
+      border-radius: 999px;
+      background: var(--cm-ok);
+      border: 2px solid var(--cm-card);
+      animation: cm-pulse-dot 2.4s ease-in-out infinite;
+    }
+    .cm-muse-head-acts {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .cm-muse-chip-btn {
+      border: 1px solid var(--cm-border);
+      background: var(--cm-subtle);
+      color: var(--cm-ink2);
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-spring);
+    }
+    .cm-muse-chip-btn:hover { color: var(--cm-ink); border-color: var(--cm-border-strong); transform: scale(1.03); }
+    .cm-muse-chip-btn:active { transform: scale(0.95); }
+    .cm-muse-chip-btn.active {
+      background: var(--cm-accent-soft);
+      border-color: var(--cm-accent);
+      color: var(--cm-accent);
+      font-weight: 600;
+    }
+
+    .cm-muse-ctx {
+      padding: 9px 16px;
+      background: var(--cm-panel);
+      border-bottom: 1px solid var(--cm-border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .cm-muse-ctx-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cm-muse-ctx-row::-webkit-scrollbar { display: none; }
+    .cm-ctx-pill {
+      border: 1px solid var(--cm-border);
+      background: var(--cm-card);
+      color: var(--cm-muted);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 160ms var(--ease-spring);
+    }
+    .cm-ctx-pill:hover { transform: scale(1.04); border-color: var(--cm-border-strong); }
+    .cm-ctx-pill.active {
+      background: var(--cm-accent-soft);
+      border-color: var(--cm-border-strong);
+      color: var(--cm-ink);
+      font-weight: 600;
+    }
+    .cm-ctx-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--cm-border-strong);
+    }
+    .cm-ctx-pill.active .cm-ctx-dot { background: var(--cm-ok); }
+
+    .cm-muse-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cm-muse-pulse {
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--cm-shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cm-space-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cm-space-tile {
+      border: 1px solid var(--cm-border);
+      background: var(--cm-card);
+      color: var(--cm-ink);
+      border-radius: 16px;
+      padding: 12px 13px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: var(--cm-shadow-card);
+      transition: transform 200ms var(--ease-spring), border-color 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
+    }
+    .cm-space-tile:hover {
+      transform: translateY(-2px) scale(1.02);
+      border-color: var(--cm-border-strong);
+      box-shadow: var(--cm-shadow-hover);
+    }
+    .cm-space-tile:active { transform: scale(0.97); }
+    .cm-space-icon {
+      width: 28px; height: 28px;
+      border-radius: 9px;
+      background: var(--cm-accent-soft);
+      color: var(--cm-accent);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cm-muse-turn {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: cm-card-stagger 260ms var(--ease-out) both;
+    }
+    .cm-muse-user-q {
+      align-self: flex-end;
+      max-width: 88%;
+      padding: 9px 13px;
+      border-radius: 16px 16px 4px 16px;
+      background: var(--cm-accent);
+      color: var(--cm-accent-fg);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .cm-muse-reply {
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border);
+      border-radius: 4px 18px 18px 18px;
+      padding: 13px 14px;
+      box-shadow: var(--cm-shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cm-muse-trace {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--cm-muted);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--cm-border);
+    }
+    .cm-thinking-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--cm-subtle);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .cm-thinking-bar {
+      height: 100%;
+      width: 48%;
+      border-radius: 999px;
+      background: var(--cm-accent);
+      animation: cm-thinking-bar 900ms var(--ease-out) infinite;
+    }
+
+    .cm-gen-block {
+      background: var(--cm-subtle);
+      border: 1px solid var(--cm-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .cm-approval-card {
+      background: var(--cm-panel);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cm-src-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cm-muse-composer-wrap {
+      padding: 10px 14px 14px;
+      background: var(--cm-panel);
+      border-top: 1px solid var(--cm-border);
+    }
+    .cm-muse-composer {
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 18px;
+      padding: 10px 12px 9px;
+      box-shadow: var(--cm-shadow-card);
+      transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    }
+    .cm-muse-composer:focus-within {
+      border-color: var(--cm-accent);
+      box-shadow: 0 0 0 3px var(--cm-accent-soft);
+    }
+    .cm-muse-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--cm-ink);
+      font-size: 13.5px;
+      font-family: inherit;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      max-height: 108px;
+    }
+    .cm-muse-textarea::placeholder { color: var(--cm-muted); }
+    .cm-muse-composer-foot {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cm-muse-send {
+      width: 32px; height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: var(--cm-accent);
+      color: var(--cm-accent-fg);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 180ms var(--ease-spring), background-color 150ms var(--ease-out);
+    }
+    .cm-muse-send:hover { background: var(--cm-accent-hover); transform: scale(1.08); }
+    .cm-muse-send:active { transform: scale(0.92); }
+
+    /* Muse Work Mode (distraction-free clean document flow) */
+    .cm-drawer.work-mode .cm-muse-avatar,
+    .cm-drawer.work-mode .cm-muse-glow { display: none; }
+    .cm-drawer.work-mode .cm-muse-user-q {
+      align-self: stretch;
+      max-width: 100%;
+      background: transparent;
+      color: var(--cm-ink);
+      font-weight: 700;
+      padding: 6px 0 2px;
+      border-radius: 0;
+    }
+    .cm-drawer.work-mode .cm-muse-reply {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--cm-border);
+      border-radius: 0;
+      box-shadow: none;
+      padding: 2px 0 14px;
     }
     .cm-modal {
       width: min(490px, 100%);
@@ -1040,6 +1379,7 @@
       const sliderMemory = new Map();
       let lastViewKey = "";
       let lastBoardKey = "";
+      let lastAiOpen = false;
 
       const state = {
         skin: "scholar",
@@ -1053,8 +1393,14 @@
         soundEnabled: true,
         board: null,
         aiOpen: false,
+        aiWide: false,
+        aiWorkMode: false,
+        aiStyle: "concise",
+        aiContext: { sessions: true, stats: true, materials: true, announcements: true },
+        aiThinking: false,
+        aiDraftCounter: 0,
         aiSimulateFallback: false,
-        aiQuestion: "有哪些议程和资料？在哪里签到？",
+        aiQuestion: "",
         aiHistory: [],
         modal: null,
         toasts: [],
@@ -1422,34 +1768,76 @@
         pushToast({ title: "CSV 花名册已导出", detail: "UTF-8 BOM + 防公式注入，共 " + filtered.length + " 条记录" });
       }
 
-      function buildAiAnswer(question) {
+      function findScheduleConflicts(sessions) {
+        const list = [];
+        for (let i = 0; i < sessions.length; i++) {
+          for (let j = i + 1; j < sessions.length; j++) {
+            const a = sessions[i], b = sessions[j];
+            if (a.start_time < b.end_time && b.start_time < a.end_time) {
+              list.push(a.title.slice(0, 12) + "… 与 " + b.title.slice(0, 12) + "… 时间重叠");
+            }
+          }
+        }
+        return list;
+      }
+
+      function buildAiAnswer(question, spaceType) {
         const conf = getConf();
         const d = getConfData();
-        const q = question.toLowerCase();
+        const ctx = state.aiContext;
+        const q = String(question || "").toLowerCase();
         const cards = [];
-        if (/签到|核销|报名|码|二维码/.test(q)) {
+        const mounted = [];
+        if (ctx.stats) mounted.push("签到统计");
+        if (ctx.sessions) mounted.push("议程 " + d.sessions.length + " 场");
+        if (ctx.materials) mounted.push("资料 " + d.mats.length + " 份");
+        if (ctx.announcements) mounted.push("公告 " + d.anns.length + " 条");
+
+        let includeStatsBlock = false;
+        let conflictList = [];
+        let draft = null;
+
+        if ((spaceType === "stats" || /签到|核销|报名|码|二维码|态势|进度/.test(q)) && ctx.stats) {
+          includeStatsBlock = true;
           cards.push({
             kind: "registration_stats", board: "checkin", title: "报名与签到实时统计",
-            detail: "有效报名 " + d.stats.registration_count + " 人，已签到 " + d.stats.checked_in_count + " 人（签到率 " + d.stats.checkin_rate + "%）。支持二维码载荷与手输码幂等核销。"
+            detail: "有效报名 " + d.stats.registration_count + " 人，已签到 " + d.stats.checked_in_count + " 人（签到率 " + d.stats.checkin_rate + "%）。待签 " + Math.max(0, d.stats.registration_count - d.stats.checked_in_count) + " 人。"
           });
         }
-        if (/议程|日程|安排|报告|分论坛|主旨|讲者|海报/.test(q)) {
+        if ((spaceType === "agenda" || /议程|日程|安排|报告|分论坛|主旨|讲者|海报|冲突/.test(q)) && ctx.sessions) {
+          conflictList = findScheduleConflicts(d.sessions);
           d.sessions.slice(0, 3).forEach(function (s) {
             cards.push({
               kind: "session", board: "sessions", title: s.title,
-              detail: s.start_time.slice(11) + " 至 " + s.end_time.slice(11) + "，讲者 " + s.speaker + "，地点 " + s.room + "。"
+              detail: s.start_time.slice(11) + " 至 " + s.end_time.slice(11) + " · " + s.speaker + " · " + s.room
             });
           });
         }
-        if (/资料|讲义|手册|下载|白皮书|论文|pdf|ppt/.test(q)) {
+        if ((spaceType === "materials" || /资料|讲义|手册|下载|白皮书|论文|pdf|ppt|指引/.test(q)) && ctx.materials) {
           d.mats.forEach(function (m) {
             cards.push({
               kind: "material", board: "resources", title: m.title,
-              detail: m.file_size + "，已查阅 " + m.download_count + " 次。" + m.summary
+              detail: m.file_size + " · 已查阅 " + m.download_count + " 次。" + m.summary
             });
           });
         }
-        if (/公告|通知|提醒|指引/.test(q) || /签到/.test(q)) {
+        if (spaceType === "draft_ann" || /草拟|起草|发公告|发布公告|写通知|茶歇|延迟/.test(q)) {
+          const isTea = /茶歇/.test(q);
+          draft = {
+            id: ++state.aiDraftCounter,
+            title: isTea ? "茶歇与交流地点提醒" : "现场签到与分论坛衔接提示",
+            level: "important",
+            body: isTea
+              ? "请参会代表于报告结束后移步紫霄学术报告厅中庭享用茶歇，14:00 分论坛 A 准时在信息楼 B204 开启。"
+              : "目前已有 " + d.stats.checked_in_count + " 人完成核销，尚未签到的 " + Math.max(0, d.stats.registration_count - d.stats.checked_in_count) + " 位代表请于前厅出示电子签到码，支持重复扫码防误计。",
+            status: "pending"
+          };
+          cards.push({
+            kind: "announcement", board: "resources", title: "会务公告草稿（待人工批准）",
+            detail: "已结合实时签到进度生成公告草稿，须主办方口令批准后才会正式发布。"
+          });
+        }
+        if ((/公告|通知|提醒|指引/.test(q) || /签到/.test(q)) && ctx.announcements && !draft) {
           d.anns.slice(0, 2).forEach(function (a) {
             cards.push({
               kind: "announcement", board: "resources", title: a.title, detail: a.body
@@ -1462,12 +1850,39 @@
             detail: conf.start_date + " 至 " + conf.end_date + " 于 " + conf.venue + " 举办，主办方为 " + conf.organizer + "。"
           });
         }
+
+        const baseAnswer = cards.map(function (c) { return "【" + c.title + "】" + c.detail; }).join("\n");
+        const defenseNote = state.aiStyle === "defense"
+          ? "\n\n【答辩说明】本次回答仅检索已勾选的脱敏会议数据，已自动过滤全部参会者联系方式；云端模型不可用时无缝回退离线有据模式。"
+          : "";
         return {
           mode: "offline_grounded",
           fallback_reason: state.aiSimulateFallback ? "llm_timeout（演示回退离线有据答案）" : null,
-          answer: cards.map(function (c) { return "【" + c.title + "】" + c.detail; }).join("\n"),
-          source_cards: cards
+          answer: baseAnswer + defenseNote,
+          source_cards: cards,
+          statsBlock: includeStatsBlock ? { checked: d.stats.checked_in_count, total: d.stats.registration_count, rate: d.stats.checkin_rate } : null,
+          conflicts: conflictList,
+          draft: draft,
+          trace: "已检索 " + (mounted.length ? mounted.join(" / ") : "基础会议信息") + " · 已过滤隐私字段"
         };
+      }
+
+      function submitAiQuestion(rawQ, spaceType) {
+        const q = String(rawQ || "").trim();
+        if (!q || state.aiThinking) return;
+        state.aiQuestion = "";
+        state.aiThinking = true;
+        renderOverlays();
+        const bodyEl = document.getElementById("muse-body");
+        if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
+        setTimeout(function () {
+          const res = buildAiAnswer(q, spaceType);
+          state.aiHistory.push({ q: q, res: res, time: nowTime() });
+          state.aiThinking = false;
+          renderOverlays();
+          const el = document.getElementById("muse-body");
+          if (el) el.scrollTop = el.scrollHeight;
+        }, 280);
       }
 
       function executeCheckin(raw, method, operator) {
@@ -2161,47 +2576,141 @@
           lastBoardKey = "";
         }
 
-        // 2. AI Slide-over Drawer
+        // 2. Muse-Style Floating AI Assistant Sidebar
         if (state.aiOpen) {
-          const historyHtml = state.aiHistory.length
-            ? state.aiHistory.map(function (entry) {
-                return '<div style="margin-bottom:14px;">' +
-                  '<div style="font-size:13px;font-weight:600;padding:8px 11px;background:var(--cm-accent-soft);color:var(--cm-accent);border-radius:11px;">' + esc(entry.q) + '</div>' +
-                  (entry.res.fallback_reason ? '<div class="cm-banner-msg cm-banner-warn" style="font-size:12px;">已触发安全回退：' + esc(entry.res.fallback_reason) + '</div>' : '') +
-                  '<div style="font-size:13px;margin-top:8px;white-space:pre-line;line-height:1.55;">' + esc(entry.res.answer) + '</div>' +
-                  entry.res.source_cards.map(function (c) {
-                    return '<div class="cm-source-card" data-jump-board="' + esc(c.board || "") + '">' +
-                      '<div style="display:flex;justify-content:space-between;font-size:12px;"><strong>' + esc(ROLE_LABELS[c.kind] || c.kind) + '</strong><span style="color:var(--cm-accent);">' + (c.board ? '弹出看板 →' : '查看总览') + '</span></div>' +
-                      '<div class="cm-muted" style="margin-top:2px;">' + esc(c.title) + '</div>' +
-                    '</div>';
-                  }).join("") +
-                '</div>';
-              }).join("")
-            : '<p class="cm-muted" style="text-align:center;padding:30px 10px;">基于当前会议实时数据生成有据回答，点击来源卡片直接弹出对应交互看板。</p>';
+          const animAi = !lastAiOpen;
+          lastAiOpen = true;
+          const tabNames = { overview: "总览看板", sessions: "议程编排", registrations: "报名名单", checkin: "核销签到台", resources: "资料与公告" };
+          const pendingCnt = Math.max(0, d.stats.registration_count - d.stats.checked_in_count);
+          const liveConflicts = findScheduleConflicts(d.sessions);
+          const museAvatarSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+            '<path d="M12 3l1.9 5.3L19.2 10l-5.3 1.9L12 17.2l-1.9-5.3L4.8 10l5.3-1.7L12 3z" fill="currentColor"/>' +
+            '<circle cx="18.5" cy="18.5" r="2.2" fill="currentColor" opacity="0.8"/>' +
+          '</svg>';
 
-          html += '<div class="cm-drawer-backdrop cm-animate-backdrop" data-close-drawer="1">' +
-            '<aside class="cm-drawer cm-animate-drawer" onclick="event.stopPropagation()">' +
-              '<div style="padding:14px 18px;border-bottom:1px solid var(--cm-border);display:flex;align-items:center;justify-content:space-between;">' +
-                '<div><h3 class="cm-h3">AI 会务助手</h3><div class="cm-muted">离线有据模式（offline_grounded）</div></div>' +
-                '<button class="cm-close-btn" data-action="close-ai" aria-label="关闭助手">×</button>' +
-              '</div>' +
-              '<div style="padding:10px 18px;border-bottom:1px solid var(--cm-border);font-size:12px;">' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--cm-ink2);"><input type="checkbox" data-bind="ai-fallback-toggle"' + (state.aiSimulateFallback ? " checked" : "") + ' /> 模拟云端模型超时自动回退</label>' +
-              '</div>' +
-              '<div style="flex:1;overflow-y:auto;padding:16px 18px;">' + historyHtml + '</div>' +
-              '<div style="padding:12px 18px;border-top:1px solid var(--cm-border);display:flex;flex-direction:column;gap:8px;">' +
-                '<div class="cm-toolbar">' +
-                  ["有哪些议程安排？", "在哪里签到核销？", "有哪些资料可下载？", "最新公告是什么？"].map(function (q) {
-                    return '<button class="cm-btn cm-btn-sm" data-ai-preset="' + esc(q) + '">' + esc(q) + '</button>';
+          const ctxItems = [
+            ["stats", "签到统计"],
+            ["sessions", "议程 " + d.sessions.length],
+            ["materials", "资料 " + d.mats.length],
+            ["announcements", "公告 " + d.anns.length]
+          ];
+
+          const welcomeHtml =
+            '<div class="cm-muse-pulse cm-stagger" style="--i:0;">' +
+              '<div class="cm-row-between"><strong style="font-size:14px;">你好，我是智会 Muse</strong><span class="cm-num cm-muted">' + esc(state.activeConfCode) + '</span></div>' +
+              '<p class="cm-ink2" style="margin:0;font-size:13px;">当前有效报名 <strong class="cm-num">' + d.stats.registration_count + '</strong> 人，已签到 <strong class="cm-num">' + d.stats.checked_in_count + '</strong> 人（<strong class="cm-num">' + d.stats.checkin_rate + '%</strong>），尚有 <strong class="cm-num">' + pendingCnt + '</strong> 人待核销。</p>' +
+              '<div class="cm-bar-track" style="margin-top:0;"><div class="cm-bar-fill" style="width:' + d.stats.checkin_rate + '%;"></div></div>' +
+              (liveConflicts.length
+                ? '<div class="cm-banner-msg cm-banner-warn" style="margin-top:0;font-size:12px;">巡检发现时间重叠：' + esc(liveConflicts[0]) + '</div>'
+                : '') +
+            '</div>' +
+            '<div class="cm-space-grid cm-stagger" style="--i:1;">' +
+              '<button class="cm-space-tile" data-ai-space="stats"><span class="cm-space-icon">◎</span><strong style="font-size:13px;">签到态势速报</strong><span class="cm-muted">生成进度条与待签统计</span></button>' +
+              '<button class="cm-space-tile" data-ai-space="agenda"><span class="cm-space-icon">▤</span><strong style="font-size:13px;">议程与冲突巡检</strong><span class="cm-muted">扫描重叠并列时间线</span></button>' +
+              '<button class="cm-space-tile" data-ai-space="draft_ann"><span class="cm-space-icon">✎</span><strong style="font-size:13px;">草拟会务公告</strong><span class="cm-muted">生成待审批公告草稿</span></button>' +
+              '<button class="cm-space-tile" data-ai-space="materials"><span class="cm-space-icon">◈</span><strong style="font-size:13px;">资料与会场指引</strong><span class="cm-muted">汇总讲义与查阅热度</span></button>' +
+            '</div>';
+
+          const turnsHtml = state.aiHistory.map(function (entry) {
+            const res = entry.res;
+            const statsCard = res.statsBlock
+              ? '<div class="cm-gen-block">' +
+                  '<div class="cm-row-between" style="font-size:12px;"><strong>实时签到进度</strong><span class="cm-num">' + res.statsBlock.checked + ' / ' + res.statsBlock.total + '（' + res.statsBlock.rate + '%）</span></div>' +
+                  '<div class="cm-bar-track"><div class="cm-bar-fill" style="width:' + res.statsBlock.rate + '%;"></div></div>' +
+                  '<div style="margin-top:8px;"><button class="cm-btn cm-btn-sm" data-jump-board="checkin">弹出核销看板 ↗</button></div>' +
+                '</div>'
+              : "";
+            const conflictCard = (res.conflicts && res.conflicts.length)
+              ? '<div class="cm-banner-msg cm-banner-warn" style="margin-top:0;font-size:12px;"><strong>时间冲突巡检：</strong>' + esc(res.conflicts[0]) + '</div>'
+              : "";
+            const approvalCard = res.draft
+              ? '<div class="cm-approval-card">' +
+                  '<div class="cm-row-between"><strong style="font-size:13px;">待人工批准：发布公告草稿</strong><span class="cm-status ' + (res.draft.status === "approved" ? "cm-status-ok" : res.draft.status === "dismissed" ? "cm-status-bad" : "cm-status-warn") + '">' + (res.draft.status === "approved" ? "已发布" : res.draft.status === "dismissed" ? "已放弃" : "待确认") + '</span></div>' +
+                  '<div style="font-size:13px;font-weight:600;">' + esc(res.draft.title) + '</div>' +
+                  '<div class="cm-muted" style="line-height:1.5;">' + esc(res.draft.body) + '</div>' +
+                  (res.draft.status === "pending"
+                    ? '<div class="cm-toolbar"><button class="cm-btn cm-btn-primary cm-btn-sm" data-approve-draft="' + res.draft.id + '">批准并发布</button><button class="cm-btn cm-btn-sm" data-dismiss-draft="' + res.draft.id + '">放弃草稿</button></div>'
+                    : '') +
+                '</div>'
+              : "";
+
+            return '<div class="cm-muse-turn">' +
+              '<div class="cm-muse-user-q">' + esc(entry.q) + '</div>' +
+              '<div class="cm-muse-reply">' +
+                '<div class="cm-muse-trace"><span>✦</span><span>' + esc(res.trace) + '</span></div>' +
+                (res.fallback_reason ? '<div class="cm-banner-msg cm-banner-warn" style="margin-top:0;font-size:12px;">已触发安全回退：' + esc(res.fallback_reason) + '</div>' : '') +
+                statsCard +
+                conflictCard +
+                '<div style="font-size:13px;white-space:pre-line;line-height:1.6;">' + esc(res.answer) + '</div>' +
+                approvalCard +
+                '<div class="cm-src-row">' +
+                  res.source_cards.slice(0, 4).map(function (c) {
+                    return '<button class="cm-muse-chip-btn" data-jump-board="' + esc(c.board || "") + '">' + esc(ROLE_LABELS[c.kind] || c.kind) + ' · ' + esc(c.title.slice(0, 10)) + (c.board ? ' ↗' : '') + '</button>';
                   }).join("") +
                 '</div>' +
-                '<div style="display:flex;gap:8px;">' +
-                  '<input class="cm-input" data-bind="ai-input" style="flex:1;" value="' + esc(state.aiQuestion) + '" placeholder="问议程、签到或资料…" />' +
-                  '<button class="cm-btn cm-btn-primary" data-action="ask-ai">发送</button>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+
+          const thinkingHtml = state.aiThinking
+            ? '<div class="cm-muse-turn"><div class="cm-muse-reply">' +
+                '<div style="font-size:12.5px;color:var(--cm-muted);">正在检索已挂载的会议数据并过滤隐私字段…</div>' +
+                '<div class="cm-thinking-track"><div class="cm-thinking-bar"></div></div>' +
+              '</div></div>'
+            : "";
+
+          const drawerClasses = "cm-drawer" + (animAi ? " cm-animate-drawer" : "") + (state.aiWide ? " wide" : "") + (state.aiWorkMode ? " work-mode" : "");
+
+          html += '<div class="cm-drawer-backdrop' + (animAi ? ' cm-animate-backdrop' : '') + '" data-close-drawer="1">' +
+            '<aside class="' + drawerClasses + '" onclick="event.stopPropagation()" aria-label="智会 Muse AI 助手">' +
+              '<header class="cm-muse-head">' +
+                '<div class="cm-muse-glow"></div>' +
+                '<div class="cm-muse-id">' +
+                  '<div class="cm-muse-avatar">' + museAvatarSvg + '<span class="cm-muse-dot"></span></div>' +
+                  '<div style="min-width:0;">' +
+                    '<h3 class="cm-h3" style="font-size:15.5px;">智会 Muse</h3>' +
+                    '<div class="cm-muted">' + esc(state.activeConfCode) + ' · ' + (state.aiSimulateFallback ? '模拟回退已开启' : '离线有据已就绪') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="cm-muse-head-acts">' +
+                  '<button class="cm-muse-chip-btn' + (state.aiWorkMode ? ' active' : '') + '" data-action="toggle-ai-work" title="切换无气泡文档精读模式">文档</button>' +
+                  '<button class="cm-muse-chip-btn' + (state.aiWide ? ' active' : '') + '" data-action="toggle-ai-wide" title="加宽或收窄侧栏">' + (state.aiWide ? '收窄' : '加宽') + '</button>' +
+                  (state.aiHistory.length ? '<button class="cm-muse-chip-btn" data-action="clear-ai" title="清空当前对话">清空</button>' : '') +
+                  '<button class="cm-close-btn" data-action="close-ai" aria-label="关闭助手">×</button>' +
+                '</div>' +
+              '</header>' +
+
+              '<div class="cm-muse-ctx">' +
+                '<div class="cm-muted">已挂载当前视图「' + esc(tabNames[state.webTab] || "会议工作台") + '」，点击可开关检索范围：</div>' +
+                '<div class="cm-muse-ctx-row">' +
+                  ctxItems.map(function (it) {
+                    const on = state.aiContext[it[0]];
+                    return '<button class="cm-ctx-pill' + (on ? ' active' : '') + '" data-ai-ctx="' + it[0] + '"><span class="cm-ctx-dot"></span><span>' + esc(it[1]) + '</span></button>';
+                  }).join("") +
                 '</div>' +
               '</div>' +
+
+              '<div class="cm-muse-body" id="muse-body">' +
+                (state.aiHistory.length || state.aiThinking ? turnsHtml + thinkingHtml : welcomeHtml) +
+              '</div>' +
+
+              '<footer class="cm-muse-composer-wrap">' +
+                '<div class="cm-muse-composer">' +
+                  '<textarea class="cm-muse-textarea" data-bind="ai-input" rows="2" placeholder="问议程、签到进度，或让我草拟会务公告（Enter 发送）">' + esc(state.aiQuestion) + '</textarea>' +
+                  '<div class="cm-muse-composer-foot">' +
+                    '<div class="cm-toolbar" style="gap:6px;">' +
+                      '<button class="cm-muse-chip-btn' + (state.aiStyle === "concise" ? ' active' : '') + '" data-ai-style="concise">精简</button>' +
+                      '<button class="cm-muse-chip-btn' + (state.aiStyle === "defense" ? ' active' : '') + '" data-ai-style="defense">答辩详述</button>' +
+                      '<button class="cm-muse-chip-btn' + (state.aiSimulateFallback ? ' active' : '') + '" data-action="toggle-ai-fallback">模拟回退</button>' +
+                    '</div>' +
+                    '<button class="cm-muse-send" data-action="ask-ai" aria-label="发送消息">↑</button>' +
+                  '</div>' +
+                '</div>' +
+              '</footer>' +
             '</aside>' +
           '</div>';
+        } else {
+          lastAiOpen = false;
         }
 
         // 3. Action Modals
@@ -2326,12 +2835,15 @@
         renderToasts();
       }
 
-      // Keyboard shortcuts: Ctrl/Cmd+K or / focuses command pill, Escape closes top overlay
+      // Keyboard shortcuts: Ctrl/Cmd+K focuses command pill, Enter sends AI message, Escape closes top overlay
       document.addEventListener("keydown", function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
           e.preventDefault();
           const el = document.getElementById("cmd-input");
           if (el) { el.focus(); state.cmdFocused = true; renderCmdPopover(); }
+        } else if (e.key === "Enter" && !e.shiftKey && e.target && e.target.dataset && e.target.dataset.bind === "ai-input") {
+          e.preventDefault();
+          submitAiQuestion(state.aiQuestion);
         } else if (e.key === "Escape") {
           if (state.modal) { state.modal = null; renderOverlays(); }
           else if (state.aiOpen) { state.aiOpen = false; renderOverlays(); }
@@ -2451,7 +2963,7 @@
           return;
         }
 
-        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-jump-board],[data-mp-tab],[data-mp-bookmark],[data-close-board],[data-close-drawer],[data-close-modal]");
+        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-ai-space],[data-ai-ctx],[data-ai-style],[data-approve-draft],[data-dismiss-draft],[data-jump-board],[data-mp-tab],[data-mp-bookmark],[data-close-board],[data-close-drawer],[data-close-modal]");
         if (!t) return;
 
         if (t.dataset.closeBoard) { state.board = null; renderOverlays(); return; }
@@ -2547,10 +3059,60 @@
           if (reg) requireOrganizer(function () { state.modal = { type: "status", reg: reg, targetStatus: target }; renderOverlays(); });
           return;
         }
-        if (t.dataset.aiPreset) {
-          state.aiQuestion = t.dataset.aiPreset;
-          state.aiHistory.unshift({ q: state.aiQuestion, res: buildAiAnswer(state.aiQuestion) });
+        if (t.dataset.aiSpace) {
+          const spaceLabels = {
+            stats: "生成当前会议签到态势速报",
+            agenda: "巡检议程安排与时间冲突",
+            draft_ann: "帮我草拟一条现场签到与分论坛衔接公告",
+            materials: "汇总当前会议资料与会场指引"
+          };
+          submitAiQuestion(spaceLabels[t.dataset.aiSpace] || "会议概况", t.dataset.aiSpace);
+          return;
+        }
+        if (t.dataset.aiCtx) {
+          const k = t.dataset.aiCtx;
+          state.aiContext[k] = !state.aiContext[k];
           renderOverlays();
+          return;
+        }
+        if (t.dataset.aiStyle) {
+          state.aiStyle = t.dataset.aiStyle;
+          renderOverlays();
+          return;
+        }
+        if (t.dataset.approveDraft) {
+          const did = Number(t.dataset.approveDraft);
+          const hit = state.aiHistory.find(function (h) { return h.res.draft && h.res.draft.id === did; });
+          if (hit && hit.res.draft.status === "pending") {
+            requireOrganizer(function () {
+              state.announcements.unshift({
+                id: ++state.seqId,
+                conference_code: state.activeConfCode,
+                title: hit.res.draft.title,
+                body: hit.res.draft.body,
+                level: hit.res.draft.level,
+                published_at: nowStamp()
+              });
+              hit.res.draft.status = "approved";
+              renderMain();
+              renderOverlays();
+              pushToast({ title: "公告草稿已批准发布", detail: "已同步至总览看板与小程序首页" });
+            });
+          }
+          return;
+        }
+        if (t.dataset.dismissDraft) {
+          const did = Number(t.dataset.dismissDraft);
+          const hit = state.aiHistory.find(function (h) { return h.res.draft && h.res.draft.id === did; });
+          if (hit && hit.res.draft.status === "pending") {
+            hit.res.draft.status = "dismissed";
+            renderOverlays();
+            pushToast({ title: "已放弃公告草稿", detail: "未修改会议公告", kind: "warn" });
+          }
+          return;
+        }
+        if (t.dataset.aiPreset) {
+          submitAiQuestion(t.dataset.aiPreset);
           return;
         }
 
@@ -2561,6 +3123,10 @@
         else if (act === "toggle-mp-theme") { state.mpTheme = state.mpTheme === "light" ? "dark" : "light"; renderMain(); }
         else if (act === "open-ai") { state.aiOpen = true; renderOverlays(); }
         else if (act === "close-ai") { state.aiOpen = false; renderOverlays(); }
+        else if (act === "toggle-ai-wide") { state.aiWide = !state.aiWide; renderOverlays(); }
+        else if (act === "toggle-ai-work") { state.aiWorkMode = !state.aiWorkMode; renderOverlays(); }
+        else if (act === "toggle-ai-fallback") { state.aiSimulateFallback = !state.aiSimulateFallback; renderOverlays(); }
+        else if (act === "clear-ai") { state.aiHistory = []; state.aiThinking = false; renderOverlays(); }
         else if (act === "close-board") { state.board = null; renderOverlays(); }
         else if (act === "close-modal") { state.modal = null; renderOverlays(); }
         else if (act === "toggle-auth") {
@@ -2702,9 +3268,7 @@
           renderOverlays();
           pushToast({ title: "公告已发布", detail: "已同步至总览与小程序端" });
         } else if (act === "ask-ai") {
-          if (!state.aiQuestion.trim()) return;
-          state.aiHistory.unshift({ q: state.aiQuestion.trim(), res: buildAiAnswer(state.aiQuestion.trim()) });
-          renderOverlays();
+          submitAiQuestion(state.aiQuestion);
         } else if (act === "mp-register") {
           const { name, org, contact } = state.mpRegForm;
           if (!name.trim() || contact.trim().length < 3) {
