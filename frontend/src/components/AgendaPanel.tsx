@@ -467,13 +467,13 @@ export function AgendaPanel({
           <table className="cm-table">
             <thead>
               <tr>
-                <th style={{ width: "62px" }}>排序</th>
-                <th style={{ minWidth: "160px" }}>时间</th>
-                <th style={{ minWidth: "100px" }}>专题</th>
-                <th style={{ minWidth: "240px" }}>题目与摘要</th>
-                <th style={{ minWidth: "160px" }}>主讲人与单位</th>
-                <th style={{ minWidth: "130px" }}>会场</th>
-                <th style={{ width: "148px" }}>操作</th>
+                <th style={{ width: "52px" }}>排序</th>
+                <th style={{ minWidth: "132px" }}>时间</th>
+                <th style={{ minWidth: "84px" }}>专题</th>
+                <th style={{ minWidth: "196px" }}>题目与摘要</th>
+                <th style={{ minWidth: "132px" }}>主讲人与单位</th>
+                <th style={{ minWidth: "100px" }}>会场</th>
+                <th style={{ width: "128px" }}>操作</th>
               </tr>
             </thead>
             <tbody>

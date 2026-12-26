@@ -219,7 +219,7 @@ export const CommandPill = memo(function CommandPill({
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeyDown={handleInputKeyDown}
-          placeholder="快速搜索参会人、议程、资料或执行操作…"
+          placeholder="搜参会人、议程、资料或指令…"
           aria-label="快捷命令搜索"
           autoComplete="off"
         />

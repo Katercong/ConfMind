@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 let openModalCount = 0;
@@ -71,7 +72,7 @@ export function ModalFrame({
   const widthClass =
     width === "sm" ? "cm-modal-sm" : width === "lg" ? "cm-modal-lg" : "cm-modal-md";
 
-  return (
+  const modalContent = (
     <div
       className="cm-modal-backdrop"
       onMouseDown={handleBackdropMouseDown}
@@ -134,4 +135,8 @@ export function ModalFrame({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }

@@ -786,3 +786,21 @@ describe("utils/muse.ts", () => {
     }
   });
 });
+
+describe("Phase 2 E2E visual regression guards", () => {
+  it("styles aria-checked / data-active segmented pills with accent foreground", () => {
+    const css = fs.readFileSync(path.join(FRONTEND_DIR, "src", "index.css"), "utf8");
+    assert.match(css, /\.cm-seg-btn\[aria-checked="true"\]/);
+    assert.match(css, /\.cm-seg-btn\[data-active="true"\]/);
+    assert.match(css, /\.cm-modal-backdrop\s*\{[^}]*z-index:\s*90;/);
+    assert.match(css, /\.cm-hero\s*\{[^}]*display:\s*block;/);
+  });
+
+  it("renders ModalFrame via document.body portal to escape stacking contexts", () => {
+    const modalSource = fs.readFileSync(
+      path.join(FRONTEND_DIR, "src", "components", "ModalFrame.tsx"),
+      "utf8"
+    );
+    assert.match(modalSource, /createPortal\(modalContent,\s*document\.body\)/);
+  });
+});
