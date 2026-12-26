@@ -526,9 +526,9 @@ def _architecture_html() -> str:
     </div>
   </div>
   <div class="bottom">
-    <span>后端测试：<strong>pytest 32 通过 / ruff 零报错</strong></span>
-    <span>Web 工作台：<strong>27 项单测 + 浏览器 E2E</strong></span>
-    <span>小程序端：<strong>12 项单测 + H5/wx 双目标构建</strong></span>
+    <span>后端测试：<strong>pytest 72 通过 / ruff 零报错</strong></span>
+    <span>Web 工作台：<strong>74 项单测 + 浏览器 E2E</strong></span>
+    <span>小程序端：<strong>29 项单测 + H5/wx 双目标构建</strong></span>
     <span>合规：<strong>PTU 统一校名 · 虚构模拟数据</strong></span>
   </div>
 </body>
@@ -690,9 +690,9 @@ def build_submission_docx(
         ["端侧", "模块 / 页面", "核心能力"],
         [
             ["Web 主办方工作台", "64px 单行顶栏 & 2×2 主题调色盘", "紫霄日/夜建筑插画、演示二维码、4 项 KPI、SVG 签到率环、身份分布条；通过 2×2 视觉主题调色盘弹出面板切换闽派书院/晴空玻璃/暖阳手账/书院夜灯"],
-            ["Web 主办方工作台", "Bento 实时预览卡 & 业务分栏", "议程 CRUD、报名审核与防公式注入 CSV 导出及真实 PNG 电子票据、核销签到台（朱砂落印 + Web Audio 提示音）、资料发布与公告管理"],
+            ["Web 主办方工作台", "Bento 实时预览卡 & 业务分栏", "议程 CRUD、报名审核与防公式注入 CSV 导出及真实 PNG 电子票据、核销签到台（摄像头扫码 BarcodeDetector/jsQR、识图解码、扫码枪连扫、朱砂落印与 Web Audio 提示音）、资料发布与公告管理"],
             ["Web 主办方工作台", "智会 Muse & Ctrl+K", "24px 圆角悬浮侧栏、精读/加宽模式、4 类检索范围开关、冲突巡检、Human-in-the-Loop 公告草稿人工批准发布；底部毛玻璃快捷命令胶囊"],
-            ["微信小程序参会端", "首页 / 议程 / 签到 / 资料", "在线报名防重、议程收藏与重叠冲突提醒、纯 JS `canvas` 二维码电子参会证与朱砂落印同步、AI 依据卡问答与资料查阅计次、宣纸/夜灯双主题"],
+            ["微信小程序参会端", "首页 / 议程 / 签到 / 资料", "在线报名防重、议程收藏与重叠冲突提醒、纯 JS `canvas` 二维码电子参会证与朱砂落印同步、工作人员原生 `uni.scanCode` 扫一扫核销（支持连续扫码与 H5 提示兜底）、AI 依据卡问答与资料查阅计次、宣纸/夜灯双主题"],
         ],
         col_ratios=[0.22, 0.28, 0.50],
         font_size=16,
@@ -710,7 +710,7 @@ def build_submission_docx(
         [
             ["后端服务", "Python >= 3.11 / FastAPI >= 0.115 / Uvicorn / Pydantic v2 / qrcode >= 7", "21 个 REST 接口、纯 Python PNG 二维码生成（无 Pillow/PyPNG 依赖）"],
             ["数据持久层", "SQLite 3（WAL 模式 + 外键约束）", "8 张核心表：`conferences`、`sessions`、`registrations`、`checkins`、`materials`、`announcements`、`ai_messages`、`registration_audits`"],
-            ["Web 工作台", "React 19 / Vite 6 / Tailwind CSS v4 / TypeScript 5.8 / lucide-react / qrcode", "零 `transition: all`，完整支持 `prefers-reduced-motion` 与 Portal 弹窗"],
+            ["Web 工作台", "React 19 / Vite 6 / Tailwind CSS v4 / TypeScript 5.8 / lucide-react / qrcode / jsqr ^1.4.0", "零 `transition: all`，支持 `prefers-reduced-motion`、Portal 弹窗与摄像头/图片扫码解码"],
             ["微信小程序端", "Uni-app Vue 3 / wot-design-uni 1.14 / Tailwind CSS 3 / weapp-tailwindcss 3.7", "同时输出 `build:h5` 与 `build:mp-weixin`，`#ifdef H5` 兼容底栏图标路径"],
             ["质量与交付", "pytest / ruff / Node test runner / FFmpeg / LibreOffice / Chrome CDP", "自动化测试全绿 + 一键生成源码审计包、说明文档与 1080p 演示视频"],
         ],
@@ -722,8 +722,8 @@ def build_submission_docx(
     doc.add_bullet("**并发安全与严格幂等**：`write_transaction` 统一采用 `BEGIN IMMEDIATE` + 有限重试并在 `finally` 释放连接；核销接口在 16 线程并发下严格只计 1 次，重复核销返回 `already_checked_in: true`。")
     doc.add_bullet("**轻量口令与字节级常量比较**：主办方管理接口校验 `X-Organizer-Token` 或 `Authorization: Bearer`，直接解析 `request.headers.raw` 兼容中文/非 ASCII 口令，并用 `secrets.compare_digest` 防止时序侧信道。")
     doc.add_bullet("**防公式注入 CSV 导出**：导出正文含 UTF-8 BOM，对以 `=`/`+`/`-`/`@`/`\\t`/`\\r` 开头的单元格自动前置单引号 `'`，避免在电子表格软件中触发恶意公式。")
-    doc.add_bullet("**双端隐私隔离与脱敏 AI**：调用可选 OpenAI 兼容接口前执行 NFKC 归一化、零宽字符剥离并移除参会者 `contact` PII；超时或异常时自动回退离线有据模式并记录 `fallback_reason`。")
-    doc.add_bullet("**全端测试基线**：后端 `pytest` **32 项通过** + `ruff` 零报错；Web 端 `test:logic` **27 项通过**；小程序端 `test:logic` **12 项通过**（含校名合规与零 `transition: all` 静态扫描）。")
+    doc.add_bullet("**双端隐私隔离与脱敏 AI**：公开总览与核销接口通过 `PublicRegistrationOut` 彻底剥离 `contact` PII；调用可选 OpenAI 兼容接口前执行 NFKC 归一化、零宽字符剥离并覆盖 prompt、离线/云端回答、来源卡片与问答留痕全链路脱敏；超时或异常时自动回退离线有据模式并记录 `fallback_reason`。")
+    doc.add_bullet("**全端测试基线**：后端 `pytest` **72 项通过** + `ruff` 零报错；Web 端 `test:logic` **74 项通过**（含组件逻辑与扫码单测）；小程序端 `test:logic` **29 项通过**（含 `uni.scanCode`、校名合规与零 `transition: all` 静态扫描），累计 **175 项自动化测试全部通过**。")
 
     # Chapter 4
     doc.add_h1("四、运行、构建与现场部署步骤")
@@ -755,7 +755,8 @@ def build_submission_docx(
             ["FastAPI / Uvicorn / Pydantic", "后端框架", "https://github.com/fastapi/fastapi", "MIT / BSD-3-Clause"],
             ["qrcode (Python)", "纯 Python 二维码", "https://github.com/lincolnloop/python-qrcode", "BSD"],
             ["React 19 / Vite 6 / Tailwind CSS", "Web 前端", "https://github.com/facebook/react", "MIT"],
-            ["lucide-react / qrcode (JS)", "图标与二维码", "https://github.com/lucide-icons/lucide", "ISC / MIT"],
+            ["lucide-react / qrcode (JS)", "图标与二维码生成", "https://github.com/lucide-icons/lucide", "ISC / MIT"],
+            ["jsQR", "纯 JS 二维码解码", "https://github.com/cozmo/jsQR", "Apache-2.0"],
             ["Uni-app / Vue 3 / wot-design-uni", "小程序框架", "https://github.com/dcloudio/uni-app", "Apache-2.0 / MIT"],
             ["weapp-tailwindcss", "样式编译插件", "https://github.com/sonofmagic/weapp-tailwindcss", "MIT"],
             ["紫霄建筑插画与吉祥物 / 底栏图标", "项目静态视觉资产", "仓库 `frontend/public/campus/` 与 `miniprogram/src/static/`", "项目演示专用"],
@@ -771,7 +772,7 @@ def build_submission_docx(
         ["序号", "已知不足 / 当前边界", "说明与影响", "改进方向"],
         [
             ["1", "小程序默认使用 `touristappid` 测试号", "公开仓库不包含正式 AppID 与商户资质，真机体验版二维码需队长导入微信开发者工具上传", "上线前通过 `VITE_WECHAT_APPID` 注入正式 AppID 并配置 HTTPS 域名白名单"],
-            ["2", "公共 `/overview` 接口仍返回脱敏前报名对象", "当前由前端与小程序强制剥离 `contact` 隐私字段，未在 UI 与缓存中展示", "面向公网多租户部署时，将 `contact` 字段彻底移出公共接口响应"],
+            ["2", "非演示会议未启用独立用户登录体系", "当前演示会议 PTU-2026 允许免口令扫码演示；公开接口已剥离 contact PII", "面向正式多租户会议可进一步收口非演示会议的匿名查询与核销权限"],
             ["3", "默认预置议程时间互不重叠", "时间重叠冲突提醒已通过单测与演示脚本注入重叠议程验证，但默认种子数据需手动新增一场才触发", "可在 Web 端一键新增重叠分论坛做现场交互演示"],
             ["4", "单机 SQLite 存储面向中小规模会务", "当前部署极简且并发事务可靠，但不适合跨校大型万级并发大会", "后续推广时可平滑迁移至 PostgreSQL 集群与正式账号/SSO 体系"],
         ],
