@@ -226,7 +226,7 @@
       padding: 10px 14px 0;
     }
     .cm-topbar-inner {
-      max-width: 1400px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 8px 14px;
       background: var(--cm-header);
@@ -353,118 +353,95 @@
     .cm-close-btn:hover { transform: rotate(90deg) scale(1.08); border-color: var(--cm-border-strong); }
     .cm-close-btn:active { transform: rotate(90deg) scale(0.92); }
 
-    /* Shell with Vertically Centered Floating Left Nav Card */
+    /* Shell with Centered Top Horizontal Spring-Sliding Navigation Bar */
     .cm-shell {
-      max-width: 1400px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 14px 14px 0;
-      display: grid;
-      grid-template-columns: 1fr;
+      display: flex;
+      flex-direction: column;
       gap: 14px;
     }
-    @media (min-width: 960px) {
-      .cm-shell {
-        grid-template-columns: 222px minmax(0, 1fr);
-        align-items: start;
-      }
-    }
 
-    .cm-nav-rail {
-      min-width: 0;
-    }
-    @media (min-width: 960px) {
-      .cm-nav-rail {
-        position: sticky;
-        top: 66px;
-        height: calc(100vh - 88px);
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: stretch;
-        overflow-y: auto;
-        padding: 12px 0;
-      }
-    }
-
-    .cm-nav-card {
-      position: relative;
+    .cm-topnav-bar {
       background: var(--cm-panel);
       border: 1px solid var(--cm-border);
-      border-radius: 22px;
-      box-shadow: var(--cm-shadow-panel);
-      padding: 10px;
+      border-radius: 18px;
+      box-shadow: var(--cm-shadow-card);
+      padding: 8px 12px;
       display: flex;
-      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cm-topnav-scroll {
       overflow-x: auto;
-      transition: transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-out);
+      max-width: 100%;
+      scrollbar-width: none;
     }
-    @media (min-width: 960px) {
-      .cm-nav-card {
-        flex-direction: column;
-        padding: 14px 12px;
-        overflow-x: visible;
-      }
-      .cm-nav-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--cm-shadow-hover);
-      }
-    }
-    .cm-nav-list {
+    .cm-topnav-scroll::-webkit-scrollbar { display: none; }
+    .cm-topnav-list {
       position: relative;
-      display: flex;
+      display: inline-flex;
+      align-items: center;
       gap: 4px;
     }
-    @media (min-width: 960px) {
-      .cm-nav-list {
-        flex-direction: column;
-        gap: 3px;
-      }
-    }
-    .cm-nav-pill {
+    .cm-topnav-pill {
       position: absolute;
       top: 0; left: 0;
-      background: var(--cm-accent-soft);
-      border: 1px solid var(--cm-border-strong);
-      border-radius: 12px;
+      background: var(--cm-accent);
+      border-radius: 11px;
       pointer-events: none;
       z-index: 0;
+      box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
       transition: transform 340ms var(--ease-spring), width 340ms var(--ease-spring), height 340ms var(--ease-spring);
     }
-    .cm-nav-btn {
+    .cm-topnav-btn {
       position: relative;
       z-index: 1;
       border: none;
       background: transparent;
       color: var(--cm-ink2);
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      font-size: 13.5px;
       font-weight: 500;
-      text-align: left;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 7px;
       white-space: nowrap;
       transition: color 180ms var(--ease-out), transform 180ms var(--ease-spring);
     }
-    .cm-nav-btn:hover { color: var(--cm-ink); transform: translateX(3px) scale(1.015); }
-    .cm-nav-btn:active { transform: scale(0.96); }
-    .cm-nav-btn.active { color: var(--cm-accent); font-weight: 700; }
-    .cm-nav-count { font-size: 12px; color: var(--cm-muted); font-variant-numeric: tabular-nums; }
-    .cm-nav-btn.active .cm-nav-count { color: var(--cm-accent); }
+    .cm-topnav-btn:hover { color: var(--cm-ink); transform: translateY(-1px) scale(1.02); }
+    .cm-topnav-btn:active { transform: scale(0.96); }
+    .cm-topnav-btn.active,
+    .cm-topnav-btn.active:hover { color: var(--cm-accent-fg); font-weight: 600; }
+    .cm-topnav-count {
+      font-size: 11.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--cm-subtle);
+      color: var(--cm-muted);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    .cm-topnav-btn.active .cm-topnav-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--cm-accent-fg);
+    }
+    #cm-app[data-skin="midnight"] .cm-topnav-btn.active .cm-topnav-count {
+      background: rgba(23, 18, 12, 0.18);
+    }
 
-    .cm-nav-foot {
+    .cm-sim-inline {
       display: none;
-      margin-top: 12px;
-      padding: 10px 10px 2px;
-      border-top: 1px solid var(--cm-border);
       font-size: 12px;
       color: var(--cm-muted);
-      line-height: 1.5;
+      white-space: nowrap;
     }
-    @media (min-width: 960px) { .cm-nav-foot { display: block; } }
+    @media (min-width: 900px) { .cm-sim-inline { display: block; } }
 
     /* Main Workspace Panel (Lucian 20px outer panel) */
     .cm-panel {
@@ -1895,7 +1872,7 @@
           '<header class="cm-topbar"><div class="cm-topbar-inner">' +
             '<div class="cm-brand">' +
               '<div class="cm-logo">CM</div>' +
-              '<div><h1 class="cm-brand-title">智会通 ConfMind 原型 v2</h1><p class="cm-brand-sub">PTU 学术会议 · 触感壳层与动效评审稿</p></div>' +
+              '<div><h1 class="cm-brand-title">智会通 ConfMind 原型 v2</h1><p class="cm-brand-sub">PTU 学术会议 · 顶部导航与触感动效评审稿</p></div>' +
             '</div>' +
             '<div class="cm-controls">' +
               '<div class="cm-seg" data-slider-key="client">' +
@@ -2087,17 +2064,17 @@
 
         slotMain.innerHTML =
           '<div class="cm-shell">' +
-            '<aside class="cm-nav-rail">' +
-              '<nav class="cm-nav-card" aria-label="主办方功能导航">' +
-                '<div class="cm-nav-list" data-slider-key="nav">' +
-                  '<div class="cm-nav-pill" data-slider-pill></div>' +
+            '<nav class="cm-topnav-bar" aria-label="主办方功能导航">' +
+              '<div class="cm-topnav-scroll">' +
+                '<div class="cm-topnav-list" data-slider-key="nav">' +
+                  '<div class="cm-topnav-pill" data-slider-pill></div>' +
                   navItems.map(function (n) {
-                    return '<button class="cm-nav-btn' + (state.webTab === n[0] ? " active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-nav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
+                    return '<button class="cm-topnav-btn' + (state.webTab === n[0] ? " active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-topnav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
                   }).join("") +
                 '</div>' +
-                '<div class="cm-nav-foot">' + esc(state.activeConfCode) + ' 为虚构模拟数据，左侧导航始终在视口中部悬浮停靠。</div>' +
-              '</nav>' +
-            '</aside>' +
+              '</div>' +
+              '<div class="cm-sim-inline">当前 ' + esc(state.activeConfCode) + ' 及名单均为虚构模拟数据</div>' +
+            '</nav>' +
             '<main class="cm-panel' + (animateView ? ' cm-animate-view' : '') + '">' + inner + '</main>' +
           '</div>';
         syncSliders(slotMain);
