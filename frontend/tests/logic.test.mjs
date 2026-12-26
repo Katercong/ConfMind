@@ -1,0 +1,346 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  ApiError,
+  buildQrCodeUrl,
+  clearOrganizerToken,
+  createConference,
+  exportRegistrationsCsv,
+  extractApiDetail,
+  getConferenceOverview,
+  listConferences,
+  listRegistrations,
+  loadOrganizerToken,
+  ORGANIZER_TOKEN_STORAGE_KEY,
+  parseContentDispositionFilename,
+  saveOrganizerToken,
+  submitCheckin,
+  verifyOrganizerToken,
+} from "../src/api/client.ts";
+import {
+  applyTheme,
+  DEFAULT_THEME,
+  isDarkTheme,
+  isValidTheme,
+  loadSavedTheme,
+  THEME_STORAGE_KEY,
+  THEMES,
+} from "../src/theme.ts";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_DIR = path.resolve(__dirname, "..");
+
+function createMemoryStorage() {
+  const store = new Map();
+  return {
+    getItem(key) {
+      return store.has(key) ? store.get(key) : null;
+    },
+    setItem(key, value) {
+      store.set(key, String(value));
+    },
+    removeItem(key) {
+      store.delete(key);
+    },
+    clear() {
+      store.clear();
+    },
+  };
+}
+
+function collectFiles(dirPath) {
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectFiles(fullPath));
+    } else if (entry.isFile()) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+describe("theme.ts", () => {
+  let originalWindow;
+  let originalLocalStorage;
+  let originalDocument;
+
+  beforeEach(() => {
+    originalWindow = globalThis.window;
+    originalLocalStorage = globalThis.localStorage;
+    originalDocument = globalThis.document;
+
+    const localStorageMock = createMemoryStorage();
+    globalThis.localStorage = localStorageMock;
+    globalThis.window = { localStorage: localStorageMock };
+    globalThis.document = {
+      documentElement: {
+        dataset: {},
+      },
+    };
+  });
+
+  afterEach(() => {
+    globalThis.window = originalWindow;
+    globalThis.localStorage = originalLocalStorage;
+    globalThis.document = originalDocument;
+  });
+
+  it("defines scholar as default and lists 4 themes in exact order", () => {
+    assert.equal(DEFAULT_THEME, "scholar");
+    assert.deepEqual(
+      THEMES.map((item) => item.id),
+      ["scholar", "sky", "cream", "midnight"]
+    );
+  });
+
+  it("validates theme ids and identifies dark themes accurately", () => {
+    assert.equal(isValidTheme("scholar"), true);
+    assert.equal(isValidTheme("sky"), true);
+    assert.equal(isValidTheme("cream"), true);
+    assert.equal(isValidTheme("midnight"), true);
+    assert.equal(isValidTheme("invalid"), false);
+    assert.equal(isValidTheme(null), false);
+
+    assert.equal(isDarkTheme("scholar"), false);
+    assert.equal(isDarkTheme("sky"), false);
+    assert.equal(isDarkTheme("cream"), false);
+    assert.equal(isDarkTheme("midnight"), true);
+  });
+
+  it("persists theme and sets both data-theme and data-skin on documentElement", () => {
+    assert.equal(loadSavedTheme(), DEFAULT_THEME);
+
+    applyTheme("midnight");
+    assert.equal(globalThis.document.documentElement.dataset.theme, "midnight");
+    assert.equal(globalThis.document.documentElement.dataset.skin, "midnight");
+    assert.equal(globalThis.localStorage.getItem(THEME_STORAGE_KEY), "midnight");
+    assert.equal(loadSavedTheme(), "midnight");
+
+    globalThis.localStorage.setItem(THEME_STORAGE_KEY, "unknown-theme");
+    assert.equal(loadSavedTheme(), DEFAULT_THEME);
+  });
+});
+
+describe("api/client.ts utilities and token storage", () => {
+  let originalWindow;
+  let originalSessionStorage;
+
+  beforeEach(() => {
+    originalWindow = globalThis.window;
+    originalSessionStorage = globalThis.sessionStorage;
+
+    const sessionStorageMock = createMemoryStorage();
+    globalThis.sessionStorage = sessionStorageMock;
+    globalThis.window = { sessionStorage: sessionStorageMock };
+  });
+
+  afterEach(() => {
+    globalThis.window = originalWindow;
+    globalThis.sessionStorage = originalSessionStorage;
+  });
+
+  it("extracts API detail from string, FastAPI 422 array, or falls back", () => {
+    assert.equal(extractApiDetail("  权限不足  ", "fallback"), "权限不足");
+    assert.equal(extractApiDetail({ detail: "未找到会议" }, "fallback"), "未找到会议");
+    assert.equal(
+      extractApiDetail(
+        {
+          detail: [
+            { loc: ["body", "email"], msg: "邮箱格式不正确" },
+            { loc: ["body", "name"], msg: "不能为空" },
+          ],
+        },
+        "fallback"
+      ),
+      "email: 邮箱格式不正确；name: 不能为空"
+    );
+    assert.equal(extractApiDetail({}, "默认错误"), "默认错误");
+    assert.equal(extractApiDetail("", "默认错误"), "默认错误");
+  });
+
+  it("parses Content-Disposition filenames and blocks path traversal", () => {
+    assert.equal(
+      parseContentDispositionFilename('attachment; filename="ptu-2026-list.csv"', "fallback.csv"),
+      "ptu-2026-list.csv"
+    );
+    assert.equal(
+      parseContentDispositionFilename(
+        "attachment; filename*=UTF-8''%E5%8F%82%E4%BC%9A%E5%90%8D%E5%8D%95.csv",
+        "fallback.csv"
+      ),
+      "参会名单.csv"
+    );
+    assert.equal(
+      parseContentDispositionFilename('attachment; filename="../secret.csv"', "fallback.csv"),
+      "fallback.csv"
+    );
+    assert.equal(
+      parseContentDispositionFilename('attachment; filename="dir/file.csv"', "fallback.csv"),
+      "fallback.csv"
+    );
+    assert.equal(
+      parseContentDispositionFilename('attachment; filename="dir\\file.csv"', "fallback.csv"),
+      "fallback.csv"
+    );
+    assert.equal(parseContentDispositionFilename(null, "fallback.csv"), "fallback.csv");
+  });
+
+  it("encodes params in buildQrCodeUrl", () => {
+    assert.equal(
+      buildQrCodeUrl("PTU 2026", "CK/001?a=1"),
+      "/api/v1/conferences/PTU%202026/registrations/CK%2F001%3Fa%3D1/qrcode"
+    );
+  });
+
+  it("loads, saves, and clears organizer token via sessionStorage", () => {
+    assert.equal(loadOrganizerToken(), "");
+
+    saveOrganizerToken("ptu-demo-2026");
+    assert.equal(globalThis.sessionStorage.getItem(ORGANIZER_TOKEN_STORAGE_KEY), "ptu-demo-2026");
+    assert.equal(loadOrganizerToken(), "ptu-demo-2026");
+
+    clearOrganizerToken();
+    assert.equal(loadOrganizerToken(), "");
+  });
+
+  it("sets ApiError status flags for 401, 404, 409, and network errors", () => {
+    const err401 = new ApiError(401, "未授权");
+    assert.equal(err401.isUnauthorized, true);
+    assert.equal(err401.isNotFound, false);
+    assert.equal(err401.isConflict, false);
+    assert.equal(err401.isNetworkError, false);
+
+    const err404 = new ApiError(404, "不存在");
+    assert.equal(err404.isNotFound, true);
+    assert.equal(err404.isUnauthorized, false);
+
+    const err409 = new ApiError(409, "冲突");
+    assert.equal(err409.isConflict, true);
+
+    const errNet = new ApiError(0, "网络异常", { isNetworkError: true });
+    assert.equal(errNet.isNetworkError, true);
+    assert.equal(errNet.status, 0);
+  });
+});
+
+describe("api/client.ts header isolation", () => {
+  let originalWindow;
+  let originalSessionStorage;
+  let originalFetch;
+  let calls;
+
+  beforeEach(() => {
+    originalWindow = globalThis.window;
+    originalSessionStorage = globalThis.sessionStorage;
+    originalFetch = globalThis.fetch;
+
+    const sessionStorageMock = createMemoryStorage();
+    globalThis.sessionStorage = sessionStorageMock;
+    globalThis.window = { sessionStorage: sessionStorageMock };
+    saveOrganizerToken("ptu-secret-token");
+
+    calls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      calls.push({ url, init, headers: new Headers(init.headers) });
+      if (String(url).includes("/export.csv")) {
+        return new Response("name,email\nAlice,a@example.com\n", {
+          status: 200,
+          headers: {
+            "Content-Disposition": 'attachment; filename="ptu-2026-registrations.csv"',
+          },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+  });
+
+  afterEach(() => {
+    globalThis.window = originalWindow;
+    globalThis.sessionStorage = originalSessionStorage;
+    globalThis.fetch = originalFetch;
+  });
+
+  it("sends X-Organizer-Token on protected organizer endpoints", async () => {
+    await verifyOrganizerToken("explicit-token");
+    await createConference({
+      code: "PTU-2027",
+      title: "Demo Conf",
+      theme: "AI",
+      dates_text: "2027-05-01",
+      venue: "PTU",
+      organizer: "PTU",
+    });
+    await listRegistrations("PTU-2026");
+    await exportRegistrationsCsv("PTU-2026");
+
+    assert.equal(calls.length, 4);
+    assert.equal(calls[0].headers.get("X-Organizer-Token"), "explicit-token");
+    assert.equal(calls[1].headers.get("X-Organizer-Token"), "ptu-secret-token");
+    assert.equal(calls[2].headers.get("X-Organizer-Token"), "ptu-secret-token");
+    assert.equal(calls[3].headers.get("X-Organizer-Token"), "ptu-secret-token");
+  });
+
+  it("does NOT send X-Organizer-Token on public endpoints", async () => {
+    await getConferenceOverview("PTU-2026");
+    await submitCheckin("PTU-2026", { checkin_code: "CK001" });
+    await listConferences();
+
+    assert.equal(calls.length, 3);
+    for (const call of calls) {
+      assert.equal(call.headers.has("X-Organizer-Token"), false);
+    }
+  });
+});
+
+describe("static compliance checks", () => {
+  it("index.css has zero 'transition: all', supports reduced-motion, and defines all 4 skin selectors", () => {
+    const cssPath = path.join(FRONTEND_DIR, "src", "index.css");
+    const css = fs.readFileSync(cssPath, "utf8");
+
+    assert.equal(
+      /transition\s*:\s*all\b/i.test(css),
+      false,
+      "frontend/src/index.css must not use 'transition: all'"
+    );
+    assert.equal(
+      /prefers-reduced-motion\s*:\s*reduce/i.test(css),
+      true,
+      "frontend/src/index.css must include prefers-reduced-motion: reduce"
+    );
+
+    for (const skin of ["scholar", "sky", "cream", "midnight"]) {
+      assert.equal(
+        css.includes(`[data-skin="${skin}"]`) && css.includes(`[data-theme="${skin}"]`),
+        true,
+        `frontend/src/index.css must define selectors for ${skin}`
+      );
+    }
+  });
+
+  it("frontend/index.html and frontend/src/ contain zero occurrences of forbidden university name", () => {
+    const forbidden = "\u8386\u7530";
+    const filesToCheck = [
+      path.join(FRONTEND_DIR, "index.html"),
+      ...collectFiles(path.join(FRONTEND_DIR, "src")),
+    ];
+
+    for (const filePath of filesToCheck) {
+      const content = fs.readFileSync(filePath, "utf8");
+      assert.equal(
+        content.includes(forbidden),
+        false,
+        `Forbidden university name found in ${path.relative(FRONTEND_DIR, filePath)}`
+      );
+    }
+  });
+});

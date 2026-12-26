@@ -1,4 +1,4 @@
-export type ThemeId = "sky" | "scholar" | "cream" | "midnight";
+export type ThemeId = "scholar" | "sky" | "cream" | "midnight";
 
 export interface ThemeOption {
   id: ThemeId;
@@ -9,60 +9,77 @@ export interface ThemeOption {
   isDark: boolean;
 }
 
+export const DEFAULT_THEME: ThemeId = "scholar";
+export const THEME_STORAGE_KEY = "confmind_theme_v1";
+
 export const THEMES: ThemeOption[] = [
   {
     id: "scholar",
     name: "闽派书院新中式",
     shortName: "闽派书院",
-    desc: "宣纸雅韵配朱砂印章与青瓷墨色（默认）",
-    swatches: ["#F5F0E6", "#B63A2B", "#2B6B5E"],
+    desc: "宣纸素底配朱砂印红与竹青点缀，沉稳典雅",
+    swatches: ["#F7F4ED", "#A93226", "#26695C"],
     isDark: false,
   },
   {
     id: "sky",
-    name: "晴空玻璃拟态",
+    name: "晴空玻璃",
     shortName: "晴空玻璃",
-    desc: "通透蓝白毛玻璃与学术明快质感",
-    swatches: ["#EAF4FF", "#1D6FE2", "#10B981"],
+    desc: "通透晴蓝与清润翠绿，适合日常会务高对比度浏览",
+    swatches: ["#F4F8FF", "#1D6FE2", "#0E7A57"],
     isDark: false,
   },
   {
     id: "cream",
-    name: "暖阳奶油手账",
+    name: "暖阳手账",
     shortName: "暖阳手账",
-    desc: "柔和奶油纸感与舒适会务卡片",
-    swatches: ["#FBF6EC", "#E07A38", "#2E8B67"],
+    desc: "柔和米白纸感搭配暖橙与林绿，温和护眼",
+    swatches: ["#FCF7EE", "#C9621F", "#257354"],
     isDark: false,
   },
   {
     id: "midnight",
-    name: "书院夜灯墨韵",
+    name: "书院夜灯",
     shortName: "书院夜灯",
-    desc: "深墨夜色配温润暖金与紫霄夜景灯火",
-    swatches: ["#121110", "#DCA35E", "#C95D4B"],
+    desc: "深墨夜色配琥珀金与松石青，适合夜间值守",
+    swatches: ["#101012", "#DCA35E", "#6CC5AE"],
     isDark: true,
   },
 ];
 
-const THEME_KEY = "confmind_theme_v1";
+export function isValidTheme(v: unknown): v is ThemeId {
+  return v === "scholar" || v === "sky" || v === "cream" || v === "midnight";
+}
+
+export function isDarkTheme(id: ThemeId): boolean {
+  return THEMES.find((theme) => theme.id === id)?.isDark ?? false;
+}
 
 export function loadSavedTheme(): ThemeId {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved && THEMES.some((t) => t.id === saved)) {
-      return saved as ThemeId;
-    }
-  } catch {
-    // Ignore storage failures.
+  if (typeof window === "undefined") {
+    return DEFAULT_THEME;
   }
-  return "scholar";
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isValidTheme(saved) ? saved : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
 }
 
 export function applyTheme(id: ThemeId): void {
-  document.documentElement.dataset.theme = id;
-  try {
-    localStorage.setItem(THEME_KEY, id);
-  } catch {
-    // Ignore storage failures.
+  const resolved: ThemeId = isValidTheme(id) ? id : DEFAULT_THEME;
+
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.skin = resolved;
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, resolved);
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
   }
 }
