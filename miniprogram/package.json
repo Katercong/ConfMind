@@ -1,0 +1,35 @@
+{
+  "name": "confmind-miniprogram",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:h5": "uni build",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "build:mp-weixin:env": "uni build -p mp-weixin && node scripts/apply-mp-env.mjs",
+    "test:logic": "node --test tests/logic.test.mjs"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-h5": "3.0.0-5030920261208003",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5030920261208003",
+    "qrcode": "^1.5.4",
+    "vue": "3.4.21",
+    "wot-design-uni": "1.14.0"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/uni-cli-shared": "3.0.0-5030920261208003",
+    "@dcloudio/uni-stacktracey": "3.0.0-5030920261208003",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.49",
+    "sass": "1.83.4",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.5.4",
+    "vite": "5.2.8",
+    "weapp-tailwindcss": "3.7.0"
+  }
+}

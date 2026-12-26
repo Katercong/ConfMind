@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+page,
+.theme-scholar {
+  --cm-canvas: #f5f1e8;
+  --cm-card: #fffdf8;
+  --cm-card-solid: #ffffff;
+  --cm-subtle: #efe9dc;
+  --cm-nav: #ebe4d5;
+  --cm-border: #e5ddd0;
+  --cm-ink: #1d2024;
+  --cm-ink-2: #484b4f;
+  --cm-muted: #68645c;
+  --cm-accent: #a93226;
+  --cm-accent-soft: rgba(169, 50, 38, 0.1);
+  --cm-accent-border: rgba(169, 50, 38, 0.28);
+  --cm-celadon: #245f53;
+  --cm-celadon-soft: rgba(36, 95, 83, 0.1);
+  --cm-warn: #b45309;
+  --cm-warn-soft: rgba(180, 83, 9, 0.12);
+  --cm-shadow: 0 6px 20px -12px rgba(58, 42, 24, 0.22);
+  --wot-color-theme: #a93226;
+  background-color: var(--cm-canvas);
+  color: var(--cm-ink);
+}
+
+.theme-midnight {
+  --cm-canvas: #121110;
+  --cm-card: #1e1b18;
+  --cm-card-solid: #23201c;
+  --cm-subtle: #28241f;
+  --cm-nav: #171513;
+  --cm-border: rgba(232, 214, 188, 0.16);
+  --cm-ink: #f3ede3;
+  --cm-ink-2: #d4c9b8;
+  --cm-muted: #9b8f7e;
+  --cm-accent: #dca35e;
+  --cm-accent-soft: rgba(220, 163, 94, 0.16);
+  --cm-accent-border: rgba(220, 163, 94, 0.36);
+  --cm-celadon: #63c2aa;
+  --cm-celadon-soft: rgba(99, 194, 170, 0.14);
+  --cm-warn: #f3be6f;
+  --cm-warn-soft: rgba(243, 190, 111, 0.16);
+  --cm-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.68);
+  --wot-color-theme: #dca35e;
+  background-color: var(--cm-canvas);
+  color: var(--cm-ink);
+}
+
+.cm-page {
+  min-height: 100vh;
+  background-color: var(--cm-canvas);
+  color: var(--cm-ink);
+  box-sizing: border-box;
+  padding: 12px 14px 36px;
+}
+
+.cm-card {
+  background-color: var(--cm-card);
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--cm-shadow);
+}
+
+.cm-card-soft {
+  background-color: var(--cm-subtle);
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.cm-pill-accent {
+  background-color: var(--cm-accent-soft);
+  color: var(--cm-accent);
+  border: 1px solid var(--cm-accent-border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cm-pill-celadon {
+  background-color: var(--cm-celadon-soft);
+  color: var(--cm-celadon);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cm-btn-primary {
+  background-color: var(--cm-accent);
+  color: #ffffff;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 14px;
+  text-align: center;
+  line-height: 1.3;
+  border: none;
+}
+
+.cm-input {
+  background-color: var(--cm-subtle);
+  color: var(--cm-ink);
+  border: 1px solid var(--cm-border);
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 40px;
+  min-height: 40px;
+  line-height: 40px;
+  font-size: 14px;
+  box-sizing: border-box;
+  width: 100%;
+}

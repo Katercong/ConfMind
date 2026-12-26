@@ -1,0 +1,34 @@
+{
+  "name": "智会通",
+  "appid": "__UNI__CONFMIND",
+  "description": "PTU 学术会议随身参会助手（报名、议程、签到、资料）",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "uniStatistics": {
+    "enable": false
+  },
+  "mp-weixin": {
+    "appid": "touristappid",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true,
+      "postcss": true
+    },
+    "usingComponents": true,
+    "optimization": {
+      "subPackages": true
+    }
+  },
+  "h5": {
+    "title": "智会通 · ConfMind",
+    "uniStatistics": {
+      "enable": false
+    },
+    "router": {
+      "mode": "hash"
+    }
+  }
+}

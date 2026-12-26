@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.log
+/data/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+/frontend/node_modules/
+/frontend/dist/
+/miniprogram/node_modules/
+/miniprogram/dist/
+/outputs/submission/
+*.tsbuildinfo

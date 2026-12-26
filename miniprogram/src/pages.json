@@ -1,0 +1,66 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "会议首页"
+      }
+    },
+    {
+      "path": "pages/agenda/index",
+      "style": {
+        "navigationBarTitleText": "大会议程"
+      }
+    },
+    {
+      "path": "pages/checkin/index",
+      "style": {
+        "navigationBarTitleText": "参会签到"
+      }
+    },
+    {
+      "path": "pages/materials/index",
+      "style": {
+        "navigationBarTitleText": "资料与问答"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "智会通",
+    "navigationBarBackgroundColor": "#f5f1e8",
+    "backgroundColor": "#f5f1e8"
+  },
+  "tabBar": {
+    "color": "#68645c",
+    "selectedColor": "#a93226",
+    "backgroundColor": "#fffdf8",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/today.png",
+        "selectedIconPath": "static/tabbar/today-active.png"
+      },
+      {
+        "pagePath": "pages/agenda/index",
+        "text": "议程",
+        "iconPath": "static/tabbar/schedule.png",
+        "selectedIconPath": "static/tabbar/schedule-active.png"
+      },
+      {
+        "pagePath": "pages/checkin/index",
+        "text": "签到",
+        "iconPath": "static/tabbar/todo.png",
+        "selectedIconPath": "static/tabbar/todo-active.png"
+      },
+      {
+        "pagePath": "pages/materials/index",
+        "text": "资料",
+        "iconPath": "static/tabbar/services.png",
+        "selectedIconPath": "static/tabbar/services-active.png"
+      }
+    ]
+  }
+}
