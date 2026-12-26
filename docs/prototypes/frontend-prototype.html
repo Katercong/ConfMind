@@ -3,77 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ConfMind 智会通 · 前端交互产品原型</title>
+  <title>ConfMind 智会通 · 前端交互产品原型 v2</title>
   <style>
     * { box-sizing: border-box; }
 
+    #cm-app {
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+      --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+      min-height: 100vh;
+      background: var(--cm-outer);
+      color: var(--cm-ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: 108px;
+      transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out);
+    }
+
     #cm-app[data-skin="scholar"] {
-      --cm-bg: #f5f1e8;
-      --cm-bg-grad: radial-gradient(56% 42% at 88% 4%, rgba(169, 50, 38, 0.065) 0%, rgba(245, 241, 232, 0) 68%), radial-gradient(50% 44% at 10% 96%, rgba(43, 107, 94, 0.07) 0%, rgba(245, 241, 232, 0) 70%), linear-gradient(180deg, #f7f3eb 0%, #f0eadd 100%);
-      --cm-header: rgba(250, 247, 240, 0.94);
-      --cm-sidebar: #faf7f0;
+      --cm-outer: #e9e4d8;
+      --cm-panel: #f7f4ed;
       --cm-card: #fffdf8;
-      --cm-subtle: #efe9dc;
-      --cm-border: #e4dbcc;
-      --cm-ink: #1d2024;
-      --cm-ink2: #484b4f;
-      --cm-muted: #68645c;
+      --cm-subtle: #eee8da;
+      --cm-header: rgba(247, 244, 237, 0.86);
+      --cm-glass: rgba(255, 253, 248, 0.82);
+      --cm-border: rgba(29, 32, 36, 0.085);
+      --cm-border-strong: rgba(29, 32, 36, 0.14);
+      --cm-ink: #1b1d21;
+      --cm-ink2: #484b50;
+      --cm-muted: #6c675f;
       --cm-accent: #a93226;
-      --cm-accent-hover: #8d261c;
-      --cm-accent-soft: rgba(169, 50, 38, 0.09);
+      --cm-accent-hover: #8e261b;
+      --cm-accent-soft: rgba(169, 50, 38, 0.095);
       --cm-accent-fg: #ffffff;
-      --cm-ok: #2b6b5e;
-      --cm-ok-soft: rgba(43, 107, 94, 0.12);
-      --cm-warn: #9a6016;
-      --cm-warn-soft: rgba(183, 121, 31, 0.13);
+      --cm-ok: #26695c;
+      --cm-ok-soft: rgba(38, 105, 92, 0.12);
+      --cm-warn: #9b5d12;
+      --cm-warn-soft: rgba(186, 118, 28, 0.14);
       --cm-bad: #a93226;
       --cm-bad-soft: rgba(169, 50, 38, 0.11);
-      --cm-radius: 14px;
-      --cm-shadow: 0 8px 24px -18px rgba(58, 42, 24, 0.22), 0 1px 2px rgba(58, 42, 24, 0.06);
-      --cm-banner-sky: #ebe3d3;
-      --cm-banner-hill: #d8cdb9;
-      --cm-banner-ink: #2c2520;
+      --cm-shadow-panel: 0 18px 44px -28px rgba(42, 32, 20, 0.24), 0 1px 0 rgba(255, 255, 255, 0.65) inset;
+      --cm-shadow-card: 0 10px 26px -18px rgba(42, 32, 20, 0.22), 0 1px 2px rgba(42, 32, 20, 0.05);
+      --cm-shadow-hover: 0 22px 42px -20px rgba(42, 32, 20, 0.28), 0 2px 8px rgba(42, 32, 20, 0.08);
+      --cm-backdrop: rgba(22, 19, 15, 0.42);
+      --cm-banner-sky: #ece4d4;
+      --cm-banner-hill: #d9cdb7;
+      --cm-banner-ink: #241f1a;
+      --cm-glow: rgba(169, 50, 38, 0.11);
+      --cm-stamp: #b43125;
+      --cm-cmd-line: rgba(29, 32, 36, 0.13);
     }
 
     #cm-app[data-skin="sky"] {
-      --cm-bg: #eef5ff;
-      --cm-bg-grad: radial-gradient(62% 48% at 10% 0%, rgba(125, 193, 255, 0.34) 0%, rgba(238, 245, 255, 0) 70%), radial-gradient(50% 42% at 92% 6%, rgba(147, 197, 253, 0.28) 0%, rgba(238, 245, 255, 0) 68%), linear-gradient(180deg, #ebf4ff 0%, #f5f9ff 100%);
-      --cm-header: rgba(255, 255, 255, 0.88);
-      --cm-sidebar: rgba(255, 255, 255, 0.78);
-      --cm-card: rgba(255, 255, 255, 0.92);
-      --cm-subtle: #eaf2fd;
-      --cm-border: #c9dcf3;
-      --cm-ink: #142238;
-      --cm-ink2: #435772;
-      --cm-muted: #5c7390;
+      --cm-outer: #dfecfc;
+      --cm-panel: #f4f8ff;
+      --cm-card: rgba(255, 255, 255, 0.94);
+      --cm-subtle: #e7f0fc;
+      --cm-header: rgba(244, 248, 255, 0.86);
+      --cm-glass: rgba(255, 255, 255, 0.82);
+      --cm-border: rgba(20, 34, 56, 0.085);
+      --cm-border-strong: rgba(29, 111, 226, 0.22);
+      --cm-ink: #132136;
+      --cm-ink2: #415570;
+      --cm-muted: #5b7290;
       --cm-accent: #1d6fe2;
-      --cm-accent-hover: #1558bc;
-      --cm-accent-soft: rgba(29, 111, 226, 0.1);
+      --cm-accent-hover: #1458ba;
+      --cm-accent-soft: rgba(29, 111, 226, 0.11);
       --cm-accent-fg: #ffffff;
-      --cm-ok: #0e7c58;
-      --cm-ok-soft: rgba(16, 185, 129, 0.13);
-      --cm-warn: #9b5a0a;
-      --cm-warn-soft: rgba(245, 158, 11, 0.14);
+      --cm-ok: #0e7a57;
+      --cm-ok-soft: rgba(16, 185, 129, 0.14);
+      --cm-warn: #9b5908;
+      --cm-warn-soft: rgba(245, 158, 11, 0.15);
       --cm-bad: #be2b3c;
-      --cm-bad-soft: rgba(225, 29, 72, 0.1);
-      --cm-radius: 18px;
-      --cm-shadow: 0 10px 28px -16px rgba(29, 111, 226, 0.2), 0 1px 2px rgba(20, 34, 56, 0.05);
-      --cm-banner-sky: #dcebff;
-      --cm-banner-hill: #bed8fa;
-      --cm-banner-ink: #142238;
+      --cm-bad-soft: rgba(225, 29, 72, 0.11);
+      --cm-shadow-panel: 0 20px 46px -28px rgba(29, 111, 226, 0.28), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+      --cm-shadow-card: 0 10px 26px -18px rgba(29, 111, 226, 0.22), 0 1px 2px rgba(20, 34, 56, 0.05);
+      --cm-shadow-hover: 0 22px 44px -20px rgba(29, 111, 226, 0.3), 0 3px 10px rgba(20, 34, 56, 0.08);
+      --cm-backdrop: rgba(14, 24, 42, 0.42);
+      --cm-banner-sky: #ddebfa;
+      --cm-banner-hill: #bed7f7;
+      --cm-banner-ink: #132136;
+      --cm-glow: rgba(29, 111, 226, 0.12);
+      --cm-stamp: #1762cc;
+      --cm-cmd-line: rgba(20, 34, 56, 0.13);
     }
 
     #cm-app[data-skin="cream"] {
-      --cm-bg: #fbf6ec;
-      --cm-bg-grad: radial-gradient(58% 44% at 8% 4%, rgba(253, 212, 158, 0.32) 0%, rgba(251, 246, 236, 0) 68%), radial-gradient(52% 45% at 92% 90%, rgba(167, 243, 208, 0.24) 0%, rgba(251, 246, 236, 0) 70%), linear-gradient(180deg, #fcf8f0 0%, #f9f2e5 100%);
-      --cm-header: rgba(255, 252, 246, 0.92);
-      --cm-sidebar: #fdf9f1;
+      --cm-outer: #efe6d6;
+      --cm-panel: #fcf7ee;
       --cm-card: #ffffff;
-      --cm-subtle: #f5ecdc;
-      --cm-border: #e9dac2;
+      --cm-subtle: #f4ebda;
+      --cm-header: rgba(252, 247, 238, 0.88);
+      --cm-glass: rgba(255, 252, 246, 0.84);
+      --cm-border: rgba(43, 35, 29, 0.085);
+      --cm-border-strong: rgba(201, 98, 31, 0.24);
       --cm-ink: #2b231d;
-      --cm-ink2: #5c4e43;
-      --cm-muted: #7b6a5d;
+      --cm-ink2: #5b4d42;
+      --cm-muted: #7a695c;
       --cm-accent: #c9621f;
       --cm-accent-hover: #a84e15;
       --cm-accent-soft: rgba(217, 115, 46, 0.12);
@@ -84,185 +111,333 @@
       --cm-warn-soft: rgba(217, 119, 6, 0.14);
       --cm-bad: #b4332a;
       --cm-bad-soft: rgba(180, 51, 42, 0.11);
-      --cm-radius: 20px;
-      --cm-shadow: 0 10px 26px -16px rgba(154, 103, 52, 0.18), 0 1px 2px rgba(100, 68, 36, 0.05);
-      --cm-banner-sky: #f5e6ce;
-      --cm-banner-hill: #e8cfa9;
+      --cm-shadow-panel: 0 18px 44px -28px rgba(130, 82, 36, 0.26), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+      --cm-shadow-card: 0 10px 26px -18px rgba(130, 82, 36, 0.2), 0 1px 2px rgba(100, 68, 36, 0.05);
+      --cm-shadow-hover: 0 22px 44px -20px rgba(130, 82, 36, 0.28), 0 3px 10px rgba(100, 68, 36, 0.08);
+      --cm-backdrop: rgba(34, 24, 16, 0.4);
+      --cm-banner-sky: #f5e5cb;
+      --cm-banner-hill: #e7cda4;
       --cm-banner-ink: #2b231d;
+      --cm-glow: rgba(217, 115, 46, 0.13);
+      --cm-stamp: #c0521b;
+      --cm-cmd-line: rgba(43, 35, 29, 0.14);
     }
 
     #cm-app[data-skin="midnight"] {
-      --cm-bg: #121110;
-      --cm-bg-grad: radial-gradient(56% 42% at 88% 8%, rgba(220, 163, 94, 0.1) 0%, rgba(18, 17, 16, 0) 68%), radial-gradient(48% 44% at 10% 94%, rgba(95, 179, 158, 0.07) 0%, rgba(18, 17, 16, 0) 70%), linear-gradient(180deg, #121110 0%, #161412 100%);
-      --cm-header: rgba(22, 20, 18, 0.92);
-      --cm-sidebar: #181614;
-      --cm-card: #1e1b18;
-      --cm-subtle: #282420;
-      --cm-border: rgba(232, 214, 188, 0.15);
-      --cm-ink: #f3ede3;
-      --cm-ink2: #d4c9b8;
-      --cm-muted: #a89b89;
+      --cm-outer: #050506;
+      --cm-panel: #101012;
+      --cm-card: #18171a;
+      --cm-subtle: #232126;
+      --cm-header: rgba(16, 16, 18, 0.86);
+      --cm-glass: rgba(24, 23, 26, 0.78);
+      --cm-border: rgba(244, 240, 232, 0.08);
+      --cm-border-strong: rgba(220, 163, 94, 0.34);
+      --cm-ink: #f4f0e8;
+      --cm-ink2: #cec5b8;
+      --cm-muted: #9a9185;
       --cm-accent: #dca35e;
-      --cm-accent-hover: #e7b677;
+      --cm-accent-hover: #ebb878;
       --cm-accent-soft: rgba(220, 163, 94, 0.16);
-      --cm-accent-fg: #1a140d;
+      --cm-accent-fg: #17120c;
       --cm-ok: #6cc5ae;
-      --cm-ok-soft: rgba(95, 179, 158, 0.16);
-      --cm-warn: #e9b86c;
-      --cm-warn-soft: rgba(233, 184, 108, 0.16);
-      --cm-bad: #ee8272;
-      --cm-bad-soft: rgba(201, 93, 75, 0.18);
-      --cm-radius: 16px;
-      --cm-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.62);
-      --cm-banner-sky: #1a1612;
-      --cm-banner-hill: #2c241b;
-      --cm-banner-ink: #f3ede3;
-    }
-
-    #cm-app {
-      min-height: 100vh;
-      background: var(--cm-bg-grad);
-      color: var(--cm-ink);
-      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      --cm-ok-soft: rgba(95, 179, 158, 0.17);
+      --cm-warn: #f0bc6f;
+      --cm-warn-soft: rgba(233, 184, 108, 0.17);
+      --cm-bad: #f08272;
+      --cm-bad-soft: rgba(201, 93, 75, 0.19);
+      --cm-shadow-panel: 0 24px 60px -28px rgba(0, 0, 0, 0.82), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+      --cm-shadow-card: 0 12px 30px -18px rgba(0, 0, 0, 0.74), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      --cm-shadow-hover: 0 24px 48px -18px rgba(0, 0, 0, 0.84), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+      --cm-backdrop: rgba(0, 0, 0, 0.74);
+      --cm-banner-sky: #171412;
+      --cm-banner-hill: #29221a;
+      --cm-banner-ink: #f4f0e8;
+      --cm-glow: rgba(220, 163, 94, 0.13);
+      --cm-stamp: #ea7862;
+      --cm-cmd-line: rgba(244, 240, 232, 0.14);
     }
 
     .cm-num { font-variant-numeric: tabular-nums; }
 
+    /* Keyframes */
+    @keyframes cm-view-in {
+      from { opacity: 0; transform: translateY(14px) scale(0.988); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cm-card-stagger {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cm-backdrop-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes cm-board-in {
+      from { opacity: 0; transform: translateY(22px) scale(0.93); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cm-drawer-in {
+      from { opacity: 0.4; transform: translateX(48px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes cm-popover-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cm-stamp-slam {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(2.15) rotate(-20deg); }
+      58% { opacity: 1; transform: translate(-50%, -50%) scale(0.94) rotate(-9deg); }
+      100% { opacity: 0.94; transform: translate(-50%, -50%) scale(1) rotate(-11deg); }
+    }
+    @keyframes cm-toast-in {
+      from { opacity: 0; transform: translateY(22px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cm-draw-check {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes cm-toast-bar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    @keyframes cm-pulse-warn {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes cm-drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-18px, 12px) scale(1.06); }
+    }
+
+    .cm-animate-view { animation: cm-view-in 320ms var(--ease-out) both; }
+    .cm-stagger { animation: cm-card-stagger 380ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 48ms); }
+    .cm-animate-backdrop { animation: cm-backdrop-in 200ms var(--ease-out) both; }
+    .cm-animate-board { animation: cm-board-in 340ms var(--ease-spring) both; }
+    .cm-animate-drawer { animation: cm-drawer-in 300ms var(--ease-out) both; }
+    .cm-animate-warn { animation: cm-pulse-warn 340ms var(--ease-spring); }
+
+    /* Top Bar */
     .cm-topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: var(--cm-header);
-      border-bottom: 1px solid var(--cm-border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      padding: 10px 14px 0;
     }
-
     .cm-topbar-inner {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 10px 16px;
+      padding: 8px 14px;
+      background: var(--cm-header);
+      border: 1px solid var(--cm-border);
+      border-radius: 16px;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      box-shadow: var(--cm-shadow-card);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-
     .cm-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .cm-logo {
-      width: 34px; height: 34px; border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 11px;
       background: var(--cm-accent); color: var(--cm-accent-fg);
       display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 14px; flex-shrink: 0;
+      font-weight: 800; font-size: 13px; letter-spacing: -0.02em; flex-shrink: 0;
+      transition: transform 200ms var(--ease-spring);
     }
-    .cm-brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+    .cm-logo:hover { transform: scale(1.08) rotate(-3deg); }
+    .cm-brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
     .cm-brand-sub { font-size: 12px; color: var(--cm-muted); margin: 0; white-space: nowrap; }
 
-    .cm-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .cm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 
+    /* Spring Sliding Segmented Control */
     .cm-seg {
+      position: relative;
       display: inline-flex;
       align-items: center;
       background: var(--cm-subtle);
       border: 1px solid var(--cm-border);
-      border-radius: 10px;
-      padding: 2px;
+      border-radius: 11px;
+      padding: 3px;
       gap: 2px;
     }
+    .cm-seg-pill {
+      position: absolute;
+      top: 0; left: 0;
+      background: var(--cm-accent);
+      border-radius: 8px;
+      pointer-events: none;
+      z-index: 0;
+      box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.25);
+      transition: transform 320ms var(--ease-spring), width 320ms var(--ease-spring), height 320ms var(--ease-spring);
+    }
     .cm-seg button {
-      border: none; background: transparent; color: var(--cm-ink2);
-      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;
-      cursor: pointer; white-space: nowrap;
-      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--cm-ink2);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 180ms var(--ease-out), transform 140ms var(--ease-press);
     }
-    .cm-seg button.active {
-      background: var(--cm-accent); color: var(--cm-accent-fg); font-weight: 600;
-    }
+    .cm-seg button:active { transform: scale(0.95); }
+    .cm-seg button.active { color: var(--cm-accent-fg); font-weight: 600; }
 
+    /* Inputs & Buttons */
     .cm-select, .cm-input, .cm-textarea {
       background: var(--cm-card);
       color: var(--cm-ink);
       border: 1px solid var(--cm-border);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 6px 10px;
       font-size: 13px;
       outline: none;
-      transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
     }
-    .cm-select:focus, .cm-input:focus, .cm-textarea:focus { border-color: var(--cm-accent); }
+    .cm-select:focus, .cm-input:focus, .cm-textarea:focus {
+      border-color: var(--cm-accent);
+      box-shadow: 0 0 0 3px var(--cm-accent-soft);
+    }
     .cm-textarea { resize: vertical; min-height: 76px; font-family: inherit; }
 
     .cm-btn {
       border: 1px solid var(--cm-border);
       background: var(--cm-card);
       color: var(--cm-ink);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 6px 12px;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
       white-space: nowrap;
-      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 180ms var(--ease-spring), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 180ms var(--ease-out), opacity 150ms var(--ease-out);
     }
-    .cm-btn:hover:not(:disabled) { border-color: var(--cm-accent); }
-    .cm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cm-btn:hover:not(:disabled) {
+      border-color: var(--cm-border-strong);
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: var(--cm-shadow-card);
+    }
+    .cm-btn:active:not(:disabled) { transform: scale(0.95); }
+    .cm-btn:disabled { opacity: 0.44; cursor: not-allowed; }
     .cm-btn-primary {
       background: var(--cm-accent); color: var(--cm-accent-fg);
       border-color: var(--cm-accent); font-weight: 600;
     }
-    .cm-btn-primary:hover:not(:disabled) { background: var(--cm-accent-hover); border-color: var(--cm-accent-hover); }
-    .cm-btn-danger { color: var(--cm-bad); border-color: var(--cm-bad-soft); background: var(--cm-bad-soft); }
-    .cm-btn-ok { color: var(--cm-ok); border-color: var(--cm-ok-soft); background: var(--cm-ok-soft); }
-    .cm-btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+    .cm-btn-primary:hover:not(:disabled) {
+      background: var(--cm-accent-hover);
+      border-color: var(--cm-accent-hover);
+    }
+    .cm-btn-danger { color: var(--cm-bad); border-color: transparent; background: var(--cm-bad-soft); }
+    .cm-btn-ok { color: var(--cm-ok); border-color: transparent; background: var(--cm-ok-soft); }
+    .cm-btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
 
+    .cm-close-btn {
+      width: 32px; height: 32px; border-radius: 999px;
+      border: 1px solid var(--cm-border);
+      background: var(--cm-subtle); color: var(--cm-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 17px; line-height: 1; cursor: pointer;
+      transition: transform 240ms var(--ease-spring), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+    .cm-close-btn:hover { transform: rotate(90deg) scale(1.08); border-color: var(--cm-border-strong); }
+    .cm-close-btn:active { transform: rotate(90deg) scale(0.92); }
+
+    /* Shell with Vertically Centered Floating Left Nav Card */
     .cm-shell {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px 14px 0;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
+      gap: 14px;
     }
     @media (min-width: 960px) {
       .cm-shell {
-        grid-template-columns: 210px minmax(0, 1fr);
+        grid-template-columns: 222px minmax(0, 1fr);
         align-items: start;
       }
     }
 
-    .cm-nav {
-      background: var(--cm-sidebar);
+    .cm-nav-rail {
+      min-width: 0;
+    }
+    @media (min-width: 960px) {
+      .cm-nav-rail {
+        position: sticky;
+        top: 66px;
+        height: calc(100vh - 88px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: stretch;
+        overflow-y: auto;
+        padding: 12px 0;
+      }
+    }
+
+    .cm-nav-card {
+      position: relative;
+      background: var(--cm-panel);
       border: 1px solid var(--cm-border);
-      border-radius: var(--cm-radius);
-      padding: 8px;
+      border-radius: 22px;
+      box-shadow: var(--cm-shadow-panel);
+      padding: 10px;
       display: flex;
       gap: 4px;
       overflow-x: auto;
+      transition: transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-out);
     }
     @media (min-width: 960px) {
-      .cm-nav {
+      .cm-nav-card {
         flex-direction: column;
-        position: sticky;
-        top: 72px;
-        padding: 10px;
+        padding: 14px 12px;
+        overflow-x: visible;
+      }
+      .cm-nav-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--cm-shadow-hover);
       }
     }
-    .cm-nav button {
+    .cm-nav-list {
+      position: relative;
+      display: flex;
+      gap: 4px;
+    }
+    @media (min-width: 960px) {
+      .cm-nav-list {
+        flex-direction: column;
+        gap: 3px;
+      }
+    }
+    .cm-nav-pill {
+      position: absolute;
+      top: 0; left: 0;
+      background: var(--cm-accent-soft);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 12px;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 340ms var(--ease-spring), width 340ms var(--ease-spring), height 340ms var(--ease-spring);
+    }
+    .cm-nav-btn {
+      position: relative;
+      z-index: 1;
       border: none;
       background: transparent;
       color: var(--cm-ink2);
-      padding: 9px 12px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
       font-size: 14px;
       font-weight: 500;
       text-align: left;
@@ -272,73 +447,97 @@
       justify-content: space-between;
       gap: 8px;
       white-space: nowrap;
-      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: color 180ms var(--ease-out), transform 180ms var(--ease-spring);
     }
-    .cm-nav button:hover { background: var(--cm-subtle); color: var(--cm-ink); }
-    .cm-nav button.active { background: var(--cm-accent-soft); color: var(--cm-accent); font-weight: 600; }
+    .cm-nav-btn:hover { color: var(--cm-ink); transform: translateX(3px) scale(1.015); }
+    .cm-nav-btn:active { transform: scale(0.96); }
+    .cm-nav-btn.active { color: var(--cm-accent); font-weight: 700; }
     .cm-nav-count { font-size: 12px; color: var(--cm-muted); font-variant-numeric: tabular-nums; }
-    .cm-nav button.active .cm-nav-count { color: var(--cm-accent); }
+    .cm-nav-btn.active .cm-nav-count { color: var(--cm-accent); }
 
-    .cm-sim-note {
-      margin-top: 8px;
-      padding: 8px 10px;
+    .cm-nav-foot {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 10px 2px;
       border-top: 1px solid var(--cm-border);
       font-size: 12px;
       color: var(--cm-muted);
-      line-height: 1.45;
-      display: none;
+      line-height: 1.5;
     }
-    @media (min-width: 960px) { .cm-sim-note { display: block; } }
+    @media (min-width: 960px) { .cm-nav-foot { display: block; } }
 
-    .cm-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    /* Main Workspace Panel (Lucian 20px outer panel) */
+    .cm-panel {
+      background: var(--cm-panel);
+      border: 1px solid var(--cm-border);
+      border-radius: 22px;
+      box-shadow: var(--cm-shadow-panel);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
 
     .cm-card {
       background: var(--cm-card);
       border: 1px solid var(--cm-border);
-      border-radius: var(--cm-radius);
-      box-shadow: var(--cm-shadow);
+      border-radius: 20px;
+      box-shadow: var(--cm-shadow-card);
       padding: 18px;
       min-width: 0;
+      transition: transform 240ms var(--ease-spring), box-shadow 240ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+    .cm-card-interactive:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: var(--cm-shadow-hover);
+      border-color: var(--cm-border-strong);
     }
 
-    .cm-h2 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .cm-h2 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
     .cm-h3 { font-size: 15px; font-weight: 600; margin: 0; }
     .cm-muted { color: var(--cm-muted); font-size: 12px; }
     .cm-ink2 { color: var(--cm-ink2); }
-
     .cm-row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .cm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
+    /* Banner */
     .cm-conf-banner {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
       overflow: hidden;
       padding: 0;
     }
-    @media (min-width: 760px) {
-      .cm-conf-banner { grid-template-columns: minmax(0, 1fr) 230px; }
+    @media (min-width: 780px) {
+      .cm-conf-banner { grid-template-columns: minmax(0, 1fr) 232px; }
     }
     .cm-banner-art {
       background: var(--cm-banner-sky);
       position: relative;
-      padding: 20px 22px;
+      padding: 22px 24px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      min-height: 148px;
+      min-height: 162px;
       overflow: hidden;
+    }
+    .cm-banner-glow {
+      position: absolute;
+      width: 240px; height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--cm-glow) 0%, transparent 70%);
+      top: -60px; left: -40px;
+      animation: cm-drift 16s ease-in-out infinite alternate;
+      pointer-events: none;
     }
     .cm-banner-svg {
       position: absolute;
-      right: -12px;
-      bottom: 0;
-      width: 340px;
-      height: 148px;
+      right: -12px; bottom: 0;
+      width: 340px; height: 152px;
       pointer-events: none;
       opacity: 0.92;
     }
-    .cm-banner-copy { position: relative; z-index: 1; color: var(--cm-banner-ink); max-width: 560px; }
+    .cm-banner-copy { position: relative; z-index: 1; color: var(--cm-banner-ink); max-width: 580px; }
     .cm-banner-qr {
       padding: 16px;
       border-top: 1px solid var(--cm-border);
@@ -349,149 +548,201 @@
       gap: 6px;
       text-align: center;
     }
-    @media (min-width: 760px) {
+    @media (min-width: 780px) {
       .cm-banner-qr { border-top: none; border-left: 1px solid var(--cm-border); }
     }
 
+    /* KPI Grid */
     .cm-kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
-    @media (min-width: 720px) {
+    @media (min-width: 740px) {
       .cm-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     .cm-kpi {
       background: var(--cm-card);
       border: 1px solid var(--cm-border);
-      border-radius: var(--cm-radius);
-      padding: 14px 16px;
+      border-radius: 20px;
+      padding: 15px 17px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 240ms var(--ease-spring), box-shadow 240ms var(--ease-out), border-color 180ms var(--ease-out);
     }
-    .cm-kpi-label { font-size: 12px; color: var(--cm-muted); }
-    .cm-kpi-val { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .cm-kpi:hover {
+      transform: translateY(-3px) scale(1.022);
+      box-shadow: var(--cm-shadow-hover);
+      border-color: var(--cm-border-strong);
+    }
+    .cm-kpi:active { transform: scale(0.97); }
+    .cm-kpi-label { font-size: 12px; color: var(--cm-muted); display: flex; justify-content: space-between; align-items: center; }
+    .cm-kpi-val { font-size: 27px; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: -0.02em; }
+    .cm-kpi-hint { font-size: 12px; color: var(--cm-accent); margin-top: 4px; opacity: 0.86; }
 
-    .cm-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    @media (min-width: 820px) {
-      .cm-grid-2 { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
-    }
+    .cm-grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) { .cm-grid-2 { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); } }
+    .cm-grid-equal { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) { .cm-grid-equal { grid-template-columns: 1fr 1fr; } }
 
-    .cm-grid-equal {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
+    .cm-list-item {
+      padding: 12px 10px;
+      margin: 0 -10px;
+      border-radius: 12px;
+      border-bottom: 1px solid var(--cm-border);
+      transition: background-color 160ms var(--ease-out), transform 180ms var(--ease-spring);
     }
-    @media (min-width: 820px) {
-      .cm-grid-equal { grid-template-columns: 1fr 1fr; }
-    }
+    .cm-list-item:last-child { border-bottom: none; }
+    .cm-list-click { cursor: pointer; }
+    .cm-list-click:hover { background: var(--cm-subtle); transform: translateX(3px); }
 
+    /* Table */
     .cm-table-wrap { overflow-x: auto; margin-top: 12px; }
     .cm-table { width: 100%; border-collapse: collapse; min-width: 680px; }
     .cm-table th {
-      text-align: left;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--cm-muted);
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--cm-border);
-      white-space: nowrap;
+      text-align: left; font-size: 12px; font-weight: 600;
+      color: var(--cm-muted); padding: 9px 10px;
+      border-bottom: 1px solid var(--cm-border); white-space: nowrap;
     }
     .cm-table td {
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--cm-border);
-      vertical-align: top;
-      font-size: 13px;
+      padding: 11px 10px; border-bottom: 1px solid var(--cm-border);
+      vertical-align: top; font-size: 13px;
     }
+    .cm-table tbody tr { transition: background-color 150ms var(--ease-out); }
+    .cm-table tbody tr:hover { background: var(--cm-subtle); }
     .cm-table tr:last-child td { border-bottom: none; }
 
     .cm-status {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
     }
     .cm-status-ok { background: var(--cm-ok-soft); color: var(--cm-ok); }
     .cm-status-warn { background: var(--cm-warn-soft); color: var(--cm-warn); }
     .cm-status-bad { background: var(--cm-bad-soft); color: var(--cm-bad); }
-    .cm-status-accent { background: var(--cm-accent-soft); color: var(--cm-accent); }
 
-    .cm-list-item {
-      padding: 13px 0;
-      border-bottom: 1px solid var(--cm-border);
-    }
-    .cm-list-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .cm-list-item:first-child { padding-top: 4px; }
+    .cm-bar-track { height: 8px; border-radius: 999px; background: var(--cm-subtle); overflow: hidden; margin-top: 5px; }
+    .cm-bar-fill { height: 100%; border-radius: 999px; background: var(--cm-accent); transition: width 360ms var(--ease-out); }
 
-    .cm-bar-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--cm-subtle);
-      overflow: hidden;
-      margin-top: 5px;
-    }
-    .cm-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--cm-accent);
-      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .cm-banner-msg {
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      margin-top: 10px;
-    }
+    .cm-banner-msg { padding: 10px 14px; border-radius: 12px; font-size: 13px; margin-top: 10px; }
     .cm-banner-ok { background: var(--cm-ok-soft); color: var(--cm-ok); }
     .cm-banner-warn { background: var(--cm-warn-soft); color: var(--cm-warn); }
     .cm-banner-bad { background: var(--cm-bad-soft); color: var(--cm-bad); }
 
-    .cm-skeleton {
-      height: 18px;
-      border-radius: 8px;
-      background: var(--cm-subtle);
-      opacity: 0.85;
+    /* Perforated Ticket Pass + Cinnabar Stamp (Lucian #187 inspired) */
+    .cm-ticket {
+      position: relative;
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      overflow: hidden;
+      transition: transform 240ms var(--ease-spring), box-shadow 220ms var(--ease-out);
+    }
+    .cm-ticket:hover { transform: scale(1.015); box-shadow: var(--cm-shadow-hover); }
+    .cm-ticket-cut {
+      position: relative;
+      margin: 12px -16px;
+      border-top: 1px dashed var(--cm-border-strong);
+    }
+    .cm-ticket-cut::before, .cm-ticket-cut::after {
+      content: "";
+      position: absolute;
+      top: -9px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--cm-panel);
+      border: 1px solid var(--cm-border-strong);
+    }
+    .cm-ticket-cut::before { left: -10px; }
+    .cm-ticket-cut::after { right: -10px; }
+    .cm-stamp {
+      position: absolute;
+      top: 52%; left: 52%;
+      transform: translate(-50%, -50%) rotate(-11deg);
+      border: 3px solid var(--cm-stamp);
+      color: var(--cm-stamp);
+      border-radius: 10px;
+      padding: 5px 14px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.18);
+      opacity: 0.9;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12) inset;
+    }
+    .cm-stamp-slam { animation: cm-stamp-slam 440ms var(--ease-spring) both; }
+
+    /* Centered Zoom-In Floating Interactive Boards */
+    .cm-board-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--cm-backdrop);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .cm-board {
+      width: min(960px, 95vw);
+      max-height: 86vh;
+      background: var(--cm-panel);
+      color: var(--cm-ink);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 26px;
+      box-shadow: 0 42px 96px -28px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cm-board-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--cm-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--cm-card);
+    }
+    .cm-board-body {
+      padding: 18px 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
+    /* Drawer & Modal */
     .cm-drawer-backdrop, .cm-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 14, 12, 0.44);
-      z-index: 60;
+      background: var(--cm-backdrop);
+      z-index: 65;
       display: flex;
       justify-content: flex-end;
     }
-    .cm-modal-backdrop {
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-    }
+    .cm-modal-backdrop { justify-content: center; align-items: center; padding: 16px; z-index: 70; }
     .cm-drawer {
       width: min(440px, 100%);
       height: 100%;
-      background: var(--cm-card);
-      color: var(--cm-ink);
+      background: var(--cm-panel);
       border-left: 1px solid var(--cm-border);
       display: flex;
       flex-direction: column;
-      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.2);
+      box-shadow: -16px 0 48px rgba(0, 0, 0, 0.28);
     }
     .cm-modal {
-      width: min(480px, 100%);
+      width: min(490px, 100%);
       max-height: 90vh;
       overflow-y: auto;
       background: var(--cm-card);
-      color: var(--cm-ink);
-      border: 1px solid var(--cm-border);
-      border-radius: var(--cm-radius);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 24px;
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 32px 72px -24px rgba(0, 0, 0, 0.45);
     }
 
     .cm-field { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; }
@@ -499,18 +750,147 @@
 
     .cm-source-card {
       padding: 10px 12px;
-      background: var(--cm-subtle);
-      border-radius: 10px;
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border);
+      border-radius: 12px;
       margin-top: 8px;
       cursor: pointer;
-      transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 180ms var(--ease-spring), border-color 160ms var(--ease-out);
     }
-    .cm-source-card:hover { opacity: 0.86; }
+    .cm-source-card:hover { transform: translateX(3px) scale(1.01); border-color: var(--cm-border-strong); }
 
+    /* Floating Bottom Frosted Command Pill (Lucian .g-search inspired) */
+    .cm-cmd-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 42;
+      width: min(392px, calc(100vw - 28px));
+      transition: width 280ms var(--ease-spring);
+    }
+    .cm-cmd-wrap.focused { width: min(500px, calc(100vw - 28px)); }
+    .cm-cmd-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px 8px 16px;
+      border-radius: 999px;
+      background: var(--cm-glass);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      box-shadow: inset 0 0 0 1px var(--cm-cmd-line), 0 16px 38px -14px rgba(0, 0, 0, 0.32);
+      transition: box-shadow 200ms var(--ease-out);
+    }
+    .cm-cmd-wrap.focused .cm-cmd-pill {
+      box-shadow: inset 0 0 0 1.5px var(--cm-accent), 0 22px 46px -14px rgba(0, 0, 0, 0.42);
+    }
+    .cm-cmd-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--cm-ink);
+      font-size: 13px;
+      outline: none;
+      min-width: 0;
+    }
+    .cm-cmd-input::placeholder { color: var(--cm-muted); }
+    .cm-kbd {
+      font-size: 12px;
+      color: var(--cm-muted);
+      background: var(--cm-subtle);
+      border: 1px solid var(--cm-border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .cm-cmd-popover {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: calc(100% + 10px);
+      background: var(--cm-card);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.38);
+      max-height: 300px;
+      overflow-y: auto;
+      animation: cm-popover-in 220ms var(--ease-spring) both;
+    }
+    .cm-cmd-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--cm-ink);
+      border-radius: 11px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-spring);
+    }
+    .cm-cmd-item:hover { background: var(--cm-subtle); transform: translateX(2px); }
+
+    /* Stacked Spring Toasts (Lucian #435 inspired) */
+    .cm-toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 76px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 0;
+      width: min(330px, calc(100vw - 36px));
+      pointer-events: none;
+    }
+    .cm-toast-card {
+      position: relative;
+      background: var(--cm-card);
+      color: var(--cm-ink);
+      border: 1px solid var(--cm-border-strong);
+      border-radius: 16px;
+      padding: 12px 14px 14px;
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      overflow: hidden;
+      margin-top: -42px;
+      transform: scale(calc(1 - var(--depth, 0) * 0.04));
+      opacity: calc(1 - var(--depth, 0) * 0.14);
+      transform-origin: bottom center;
+      transition: margin-top 260ms var(--ease-spring), transform 260ms var(--ease-spring), opacity 220ms var(--ease-out);
+      animation: cm-toast-in 320ms var(--ease-spring) both;
+    }
+    .cm-toast-card:first-child { margin-top: 0; }
+    .cm-toast-stack:hover .cm-toast-card {
+      margin-top: 8px;
+      transform: scale(1);
+      opacity: 1;
+    }
+    .cm-toast-stack:hover .cm-toast-card:first-child { margin-top: 0; }
+    .cm-toast-bar {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+      background: var(--cm-accent);
+      transform-origin: left center;
+      animation: cm-toast-bar 3600ms linear forwards;
+    }
+    .cm-toast-stack:hover .cm-toast-bar { animation-play-state: paused; }
+    .cm-check-path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+      animation: cm-draw-check 420ms var(--ease-out) both;
+    }
+
+    /* Miniprogram Preview */
     .cm-phone-wrap {
-      max-width: 1360px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 20px 16px 36px;
+      padding: 18px 14px 0;
       display: grid;
       grid-template-columns: 1fr;
       gap: 20px;
@@ -518,11 +898,7 @@
       align-items: start;
     }
     @media (min-width: 860px) {
-      .cm-phone-wrap {
-        grid-template-columns: 390px minmax(0, 1fr);
-        justify-items: stretch;
-        max-width: 960px;
-      }
+      .cm-phone-wrap { grid-template-columns: 390px minmax(0, 1fr); justify-items: stretch; }
     }
     .cm-phone {
       width: 100%;
@@ -530,12 +906,12 @@
       background: var(--mp-bg);
       color: var(--mp-ink);
       border: 8px solid var(--mp-frame);
-      border-radius: 34px;
+      border-radius: 36px;
       overflow: hidden;
-      box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 26px 56px -22px rgba(0, 0, 0, 0.42);
       display: flex;
       flex-direction: column;
-      min-height: 670px;
+      min-height: 676px;
     }
     .cm-phone[data-mp-theme="light"] {
       --mp-bg: #f5f1e8;
@@ -546,8 +922,8 @@
       --mp-muted: #68645c;
       --mp-accent: #a93226;
       --mp-accent-fg: #ffffff;
-      --mp-ok: #2b6b5e;
-      --mp-ok-soft: rgba(43, 107, 94, 0.13);
+      --mp-ok: #26695c;
+      --mp-ok-soft: rgba(38, 105, 92, 0.14);
       --mp-warn: #9a6016;
       --mp-warn-soft: rgba(183, 121, 31, 0.14);
       --mp-frame: #272420;
@@ -584,61 +960,68 @@
       flex-direction: column;
       gap: 12px;
       overflow-y: auto;
-      max-height: 556px;
+      max-height: 560px;
     }
     .cm-mp-card {
       background: var(--mp-card);
       border: 1px solid var(--mp-border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 13px;
+      transition: transform 200ms var(--ease-spring);
     }
+    .cm-mp-card:hover { transform: scale(1.012); }
     .cm-mp-tabbar {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       background: var(--mp-card);
       border-top: 1px solid var(--mp-border);
-      padding: 8px 4px;
+      padding: 7px 6px;
     }
+    .cm-mp-pill {
+      position: absolute;
+      top: 0; left: 0;
+      background: rgba(169, 50, 38, 0.1);
+      border-radius: 10px;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 320ms var(--ease-spring), width 320ms var(--ease-spring), height 320ms var(--ease-spring);
+    }
+    .cm-phone[data-mp-theme="dark"] .cm-mp-pill { background: rgba(220, 163, 94, 0.16); }
     .cm-mp-tabbar button {
+      position: relative;
+      z-index: 1;
       border: none;
       background: transparent;
       color: var(--mp-muted);
       font-size: 12px;
-      padding: 4px 2px;
+      padding: 6px 2px;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
       font-weight: 500;
+      transition: color 180ms var(--ease-out), transform 140ms var(--ease-press);
     }
+    .cm-mp-tabbar button:active { transform: scale(0.94); }
     .cm-mp-tabbar button.active { color: var(--mp-accent); font-weight: 700; }
 
-    .cm-toast {
-      position: fixed;
-      left: 50%;
-      bottom: 20px;
-      transform: translateX(-50%);
-      background: var(--cm-ink);
-      color: var(--cm-card);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      z-index: 90;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-      max-width: 92vw;
-      text-align: center;
-    }
+    .cm-skeleton { height: 18px; border-radius: 9px; background: var(--cm-subtle); }
 
     @media (prefers-reduced-motion: reduce) {
-      #cm-app, .cm-seg button, .cm-btn, .cm-nav button, .cm-bar-fill, .cm-source-card {
+      #cm-app, #cm-app *, #cm-app *::before, #cm-app *::after {
+        animation: none !important;
         transition: none !important;
       }
     }
   </style>
 </head>
 <body style="margin:0;padding:0;">
-  <div id="cm-app" data-skin="scholar"></div>
+  <div id="cm-app" data-skin="scholar">
+    <div id="slot-topbar"></div>
+    <div id="slot-main"></div>
+    <div id="slot-cmdbar"></div>
+    <div id="slot-overlays"></div>
+    <div id="slot-toasts" class="cm-toast-stack"></div>
+  </div>
+
   <script>
     (function () {
       const SKINS = [
@@ -662,6 +1045,13 @@
         cancelled: { label: "已取消", cls: "cm-status-bad" }
       };
 
+      const BOARD_TITLES = {
+        checkin: "现场核销签到台",
+        sessions: "议程编排管理",
+        registrations: "报名名单与审核",
+        resources: "资料与公告中心"
+      };
+
       const CAT_LABELS = {
         slides: "讲义 Slides",
         handbook: "手册 Handbook",
@@ -670,6 +1060,9 @@
       };
 
       const DEMO_TOKEN = "ptu-demo-2026";
+      const sliderMemory = new Map();
+      let lastViewKey = "";
+      let lastBoardKey = "";
 
       const state = {
         skin: "scholar",
@@ -681,13 +1074,17 @@
         organizerUnlocked: false,
         activeConfCode: "PTU-2026",
         soundEnabled: true,
+        board: null,
         aiOpen: false,
         aiSimulateFallback: false,
         aiQuestion: "有哪些议程和资料？在哪里签到？",
         aiHistory: [],
         modal: null,
-        toast: null,
-        seqId: 50,
+        toasts: [],
+        toastSeq: 0,
+        seqId: 60,
+        cmdQuery: "",
+        cmdFocused: false,
         sessionFilter: { track: "全部", q: "" },
         regFilter: { status: "all", q: "" },
         matCategory: "all",
@@ -695,12 +1092,14 @@
         checkinMethod: "code",
         checkinOperator: "紫霄前厅签到台",
         checkinFeedback: null,
+        lastStampedCode: "CF-100001",
+        lastStampSeq: 0,
         checkinFeed: [
-          { time: "08:32:10", code: "CF-100001", name: "林知远", kind: "first", note: "首次核销成功（扫码）" }
+          { time: "08:32:10", code: "CF-100001", name: "林知远", kind: "ok", note: "首次核销成功（扫码）" }
         ],
         activeAttendeeCode: "CF-100002",
         mpBookmarks: [1],
-        mpRegForm: { name: "", org: "", role: "参会学生", contact: "" },
+        mpRegForm: { name: "", org: "", contact: "" },
         mpRegFeedback: null,
         mpAiQuestion: "哪里签到和领取手册？",
         mpAiAnswer: null,
@@ -708,7 +1107,6 @@
           {
             code: "PTU-2026",
             title: "2026 PTU 人工智能与软件工程学术研讨会",
-            subtitle: "模拟演示会议 · 报名注册、议程发布、电子签到与资料分发全流程样板",
             venue: "PTU 紫霄学术报告厅",
             start_date: "2026-12-28",
             end_date: "2026-12-29",
@@ -748,7 +1146,7 @@
             speaker: "沈清晏（虚构）", affiliation: "会务学术委员会",
             track: "海报交流", room: "紫霄学术报告厅中庭",
             start_time: "2026-12-28 15:00", end_time: "2026-12-28 17:30",
-            abstract: "优秀海报展示、现场问答与优秀报告证书颁发（模拟流程）。与分论坛 A 存在时间重叠，便于预览冲突提示。", sort_order: 4
+            abstract: "优秀海报展示、现场问答与优秀报告证书颁发（与分论坛 A 存在时间重叠）。", sort_order: 4
           }
         ],
         registrations: [
@@ -815,6 +1213,12 @@
       };
 
       const app = document.getElementById("cm-app");
+      const slotTopbar = document.getElementById("slot-topbar");
+      const slotMain = document.getElementById("slot-main");
+      const slotCmdbar = document.getElementById("slot-cmdbar");
+      const slotOverlays = document.getElementById("slot-overlays");
+      const slotToasts = document.getElementById("slot-toasts");
+      const toastActions = new Map();
 
       function esc(value) {
         return String(value ?? "").replace(/[&<>"']/g, function (ch) {
@@ -822,24 +1226,34 @@
         });
       }
 
-      function nowTime() {
-        const d = new Date();
-        return d.toTimeString().slice(0, 8);
+      function nowTime() { return new Date().toTimeString().slice(0, 8); }
+      function nowStamp() { const d = new Date(); return d.toISOString().slice(0, 10) + " " + d.toTimeString().slice(0, 5); }
+
+      function pushToast(opts) {
+        const id = ++state.toastSeq;
+        if (opts.onAction) toastActions.set(id, opts.onAction);
+        state.toasts.unshift({
+          id: id,
+          title: opts.title || "操作已完成",
+          detail: opts.detail || "",
+          kind: opts.kind || "ok",
+          actionLabel: opts.actionLabel || ""
+        });
+        if (state.toasts.length > 3) {
+          const removed = state.toasts.pop();
+          toastActions.delete(removed.id);
+        }
+        renderToasts();
+        setTimeout(function () { dismissToast(id); }, 3600);
       }
 
-      function nowStamp() {
-        const d = new Date();
-        return d.toISOString().slice(0, 10) + " " + d.toTimeString().slice(0, 5);
-      }
-
-      function showToast(msg) {
-        state.toast = msg;
-        render();
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(function () {
-          state.toast = null;
-          render();
-        }, 2600);
+      function dismissToast(id) {
+        const next = state.toasts.filter(function (t) { return t.id !== id; });
+        if (next.length !== state.toasts.length) {
+          state.toasts = next;
+          toastActions.delete(id);
+          renderToasts();
+        }
       }
 
       function playChime(type) {
@@ -866,7 +1280,7 @@
             osc.stop(ctx.currentTime + 0.25);
           }
         } catch (e) {
-          // Ignore audio errors in restricted environments.
+          // Audio blocked or unsupported.
         }
       }
 
@@ -886,10 +1300,7 @@
         const checkedIn = regs.filter(function (r) { return r.status === "checked_in"; });
         const rate = validRegs.length ? Math.round((checkedIn.length / validRegs.length) * 1000) / 10 : 0;
         return {
-          sessions: sessions,
-          regs: regs,
-          mats: mats,
-          anns: anns,
+          sessions: sessions, regs: regs, mats: mats, anns: anns,
           stats: {
             registration_count: validRegs.length,
             checked_in_count: checkedIn.length,
@@ -902,12 +1313,9 @@
       }
 
       function requireOrganizer(afterFn) {
-        if (state.organizerUnlocked) {
-          afterFn();
-          return;
-        }
+        if (state.organizerUnlocked) { afterFn(); return; }
         state.modal = { type: "unlock", pendingHint: "此操作需主办方口令校验（模拟后端 401 鉴权边界）", error: "" };
-        render();
+        renderOverlays();
       }
 
       function makeQrSvg(text, size) {
@@ -927,37 +1335,33 @@
         let rects = "";
         for (let r = 0; r < n; r++) {
           for (let c = 0; c < n; c++) {
-            const f1 = finder(r, c, 0, 0);
-            const f2 = finder(r, c, 0, n - 7);
-            const f3 = finder(r, c, n - 7, 0);
+            const f1 = finder(r, c, 0, 0), f2 = finder(r, c, 0, n - 7), f3 = finder(r, c, n - 7, 0);
             let dark = f1 !== null ? f1 : f2 !== null ? f2 : f3 !== null ? f3 : null;
             if (dark === null) {
               const v = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
               dark = (v & 3) < 2;
             }
-            if (dark) {
-              rects += '<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1" fill="#141312"/>';
-            }
+            if (dark) rects += '<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1" fill="#141312"/>';
           }
         }
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" width="' + size + '" height="' + size + '" style="background:#fff;border-radius:8px;border:1px solid #dfd7c8;" aria-label="' + esc(text) + '">' + rects + "</svg>";
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" width="' + size + '" height="' + size + '" style="background:#fff;border-radius:10px;border:1px solid rgba(0,0,0,0.08);" aria-label="' + esc(text) + '">' + rects + "</svg>";
       }
 
       function makeArchSvg() {
         const isNight = state.skin === "midnight";
-        const roof = isNight ? "#5f4931" : "#8b735d";
-        const wall = isNight ? "#2f261e" : "#c7b8a1";
+        const roof = isNight ? "#6a5036" : "#8b735d";
+        const wall = isNight ? "#30261d" : "#c7b8a1";
         const glow = isNight ? "#f0b968" : "#fffaf0";
-        return '<svg class="cm-banner-svg" viewBox="0 0 340 148" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-          '<circle cx="272" cy="36" r="20" fill="' + (isNight ? "rgba(240,185,104,0.22)" : "rgba(255,255,255,0.45)") + '"/>' +
-          '<path d="M0 120 Q90 88 180 112 T340 96 L340 148 L0 148 Z" fill="var(--cm-banner-hill)" opacity="0.65"/>' +
-          '<path d="M126 70 Q218 46 310 70 L294 78 L142 78 Z" fill="' + roof + '"/>' +
-          '<path d="M150 54 Q218 36 286 54 L274 61 L162 61 Z" fill="' + roof + '"/>' +
-          '<rect x="160" y="78" width="116" height="60" fill="' + wall + '"/>' +
-          '<rect x="176" y="92" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.82"/>' +
-          '<rect x="210" y="92" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.82"/>' +
-          '<rect x="244" y="92" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.82"/>' +
-          '<rect x="148" y="136" width="140" height="12" fill="' + roof + '" opacity="0.55"/>' +
+        return '<svg class="cm-banner-svg" viewBox="0 0 340 152" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="272" cy="36" r="22" fill="' + (isNight ? "rgba(240,185,104,0.25)" : "rgba(255,255,255,0.48)") + '"/>' +
+          '<path d="M0 124 Q90 90 180 116 T340 98 L340 152 L0 152 Z" fill="var(--cm-banner-hill)" opacity="0.65"/>' +
+          '<path d="M126 72 Q218 48 310 72 L294 80 L142 80 Z" fill="' + roof + '"/>' +
+          '<path d="M150 56 Q218 38 286 56 L274 63 L162 63 Z" fill="' + roof + '"/>' +
+          '<rect x="160" y="80" width="116" height="60" fill="' + wall + '"/>' +
+          '<rect x="176" y="94" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.86"/>' +
+          '<rect x="210" y="94" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.86"/>' +
+          '<rect x="244" y="94" width="16" height="22" rx="2" fill="' + glow + '" opacity="0.86"/>' +
+          '<rect x="148" y="138" width="140" height="14" fill="' + roof + '" opacity="0.55"/>' +
           "</svg>";
       }
 
@@ -965,12 +1369,46 @@
         const r = 46;
         const c = 2 * Math.PI * r;
         const dash = (rate / 100) * c;
-        return '<svg width="124" height="124" viewBox="0 0 124 124">' +
-          '<circle cx="62" cy="62" r="' + r + '" fill="none" stroke="var(--cm-subtle)" stroke-width="12"/>' +
-          '<circle cx="62" cy="62" r="' + r + '" fill="none" stroke="var(--cm-accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 62 62)"/>' +
-          '<text x="62" y="59" text-anchor="middle" fill="var(--cm-ink)" font-size="22" font-weight="700">' + rate + '%</text>' +
-          '<text x="62" y="77" text-anchor="middle" fill="var(--cm-muted)" font-size="12">实时签到率</text>' +
+        return '<svg width="126" height="126" viewBox="0 0 126 126">' +
+          '<circle cx="63" cy="63" r="' + r + '" fill="none" stroke="var(--cm-subtle)" stroke-width="12"/>' +
+          '<circle cx="63" cy="63" r="' + r + '" fill="none" stroke="var(--cm-accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 63 63)" style="transition:stroke-dasharray 480ms cubic-bezier(0.22,1,0.36,1);"/>' +
+          '<text x="63" y="60" text-anchor="middle" fill="var(--cm-ink)" font-size="22" font-weight="700">' + rate + '%</text>' +
+          '<text x="63" y="78" text-anchor="middle" fill="var(--cm-muted)" font-size="12">实时签到率</text>' +
           "</svg>";
+      }
+
+      function syncSliders(root) {
+        const scope = root || document;
+        scope.querySelectorAll("[data-slider-key]").forEach(function (container) {
+          const key = container.dataset.sliderKey;
+          const pill = container.querySelector("[data-slider-pill]");
+          const active = container.querySelector("button.active");
+          if (!pill || !active) return;
+          const target = {
+            x: active.offsetLeft,
+            y: active.offsetTop,
+            w: active.offsetWidth,
+            h: active.offsetHeight
+          };
+          const prev = sliderMemory.get(key);
+          if (prev && (prev.x !== target.x || prev.y !== target.y || prev.w !== target.w || prev.h !== target.h)) {
+            pill.style.transition = "none";
+            pill.style.transform = "translate3d(" + prev.x + "px," + prev.y + "px,0)";
+            pill.style.width = prev.w + "px";
+            pill.style.height = prev.h + "px";
+            void pill.offsetWidth;
+            pill.style.transition = "";
+          } else {
+            pill.style.transition = "none";
+          }
+          pill.style.transform = "translate3d(" + target.x + "px," + target.y + "px,0)";
+          pill.style.width = target.w + "px";
+          pill.style.height = target.h + "px";
+          if (!prev) {
+            requestAnimationFrame(function () { pill.style.transition = ""; });
+          }
+          sliderMemory.set(key, target);
+        });
       }
 
       function generateCsv() {
@@ -1002,9 +1440,9 @@
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
         } catch (e) {
-          // Fallback if download is blocked in sandboxed iframe.
+          // Ignore if sandboxed download blocked.
         }
-        showToast("已按 UTF-8 BOM + 防公式注入格式导出 " + filtered.length + " 条报名记录");
+        pushToast({ title: "CSV 花名册已导出", detail: "UTF-8 BOM + 防公式注入，共 " + filtered.length + " 条记录" });
       }
 
       function buildAiAnswer(question) {
@@ -1014,14 +1452,14 @@
         const cards = [];
         if (/签到|核销|报名|码|二维码/.test(q)) {
           cards.push({
-            kind: "registration_stats", tab: "checkin", title: "报名与签到实时统计",
+            kind: "registration_stats", board: "checkin", title: "报名与签到实时统计",
             detail: "有效报名 " + d.stats.registration_count + " 人，已签到 " + d.stats.checked_in_count + " 人（签到率 " + d.stats.checkin_rate + "%）。支持二维码载荷与手输码幂等核销。"
           });
         }
         if (/议程|日程|安排|报告|分论坛|主旨|讲者|海报/.test(q)) {
           d.sessions.slice(0, 3).forEach(function (s) {
             cards.push({
-              kind: "session", tab: "sessions", title: s.title,
+              kind: "session", board: "sessions", title: s.title,
               detail: s.start_time.slice(11) + " 至 " + s.end_time.slice(11) + "，讲者 " + s.speaker + "，地点 " + s.room + "。"
             });
           });
@@ -1029,7 +1467,7 @@
         if (/资料|讲义|手册|下载|白皮书|论文|pdf|ppt/.test(q)) {
           d.mats.forEach(function (m) {
             cards.push({
-              kind: "material", tab: "resources", title: m.title,
+              kind: "material", board: "resources", title: m.title,
               detail: m.file_size + "，已查阅 " + m.download_count + " 次。" + m.summary
             });
           });
@@ -1037,18 +1475,18 @@
         if (/公告|通知|提醒|指引/.test(q) || /签到/.test(q)) {
           d.anns.slice(0, 2).forEach(function (a) {
             cards.push({
-              kind: "announcement", tab: "resources", title: a.title, detail: a.body
+              kind: "announcement", board: "resources", title: a.title, detail: a.body
             });
           });
         }
         if (!cards.length || /地点|在哪|时间|主办/.test(q)) {
           cards.push({
-            kind: "conference", tab: "overview", title: conf.title,
+            kind: "conference", board: null, title: conf.title,
             detail: conf.start_date + " 至 " + conf.end_date + " 于 " + conf.venue + " 举办，主办方为 " + conf.organizer + "。"
           });
         }
         return {
-          mode: state.aiSimulateFallback ? "offline_grounded" : "offline_grounded",
+          mode: "offline_grounded",
           fallback_reason: state.aiSimulateFallback ? "llm_timeout（演示回退离线有据答案）" : null,
           answer: cards.map(function (c) { return "【" + c.title + "】" + c.detail; }).join("\n"),
           source_cards: cards
@@ -1062,10 +1500,10 @@
         if (normalized.startsWith("CONFMIND:")) {
           const parts = input.trim().split(":");
           if (parts.length !== 3 || parts[1].toUpperCase() !== code.toUpperCase() || !parts[2].trim()) {
-            const msg = "二维码格式错误或不属于当前会议 " + code + "（返回 404）";
-            state.checkinFeedback = { kind: "bad", message: msg };
+            state.checkinFeedback = { kind: "bad", message: "二维码格式错误或不属于当前会议 " + code + "（返回 404）" };
             state.checkinFeed.unshift({ time: nowTime(), code: input, name: "未知", kind: "bad", note: "跨会议/非法码拦截" });
             playChime("bad");
+            pushToast({ title: "核销已拦截", detail: "二维码不属于当前会议 " + code, kind: "bad" });
             return;
           }
           normalized = parts[2].trim().toUpperCase().replace(/\s+/g, "");
@@ -1074,60 +1512,73 @@
           return r.conference_code === code && r.checkin_code === normalized;
         });
         if (!reg) {
-          const msg = "未找到签到码 " + normalized + " 对应的报名记录（返回 404）";
-          state.checkinFeedback = { kind: "bad", message: msg };
+          state.checkinFeedback = { kind: "bad", message: "未找到签到码 " + normalized + " 对应的报名记录（返回 404）" };
           state.checkinFeed.unshift({ time: nowTime(), code: normalized, name: "未找到", kind: "bad", note: "无匹配记录" });
           playChime("bad");
+          pushToast({ title: "未找到报名记录", detail: normalized, kind: "bad" });
           return;
         }
         if (reg.status === "cancelled") {
-          const msg = reg.name + " 的报名已取消，无法核销（返回 409）";
-          state.checkinFeedback = { kind: "bad", message: msg };
+          state.checkinFeedback = { kind: "bad", message: reg.name + " 的报名已取消，无法核销（返回 409）" };
           state.checkinFeed.unshift({ time: nowTime(), code: normalized, name: reg.name, kind: "bad", note: "已取消报名拦截" });
           playChime("bad");
+          pushToast({ title: "报名已取消", detail: reg.name + " 无法核销", kind: "bad" });
           return;
         }
         if (reg.status === "checked_in") {
-          const msg = reg.name + " 已于 " + reg.checked_in_at + " 完成签到，本次幂等返回未重复计数";
-          state.checkinFeedback = { kind: "warn", message: msg };
+          state.checkinFeedback = { kind: "warn", message: reg.name + " 已于 " + reg.checked_in_at + " 完成签到，本次幂等返回未重复计数" };
           state.checkinFeed.unshift({ time: nowTime(), code: normalized, name: reg.name, kind: "warn", note: "重复核销（未重复计数）" });
+          state.activeAttendeeCode = normalized;
           playChime("dup");
+          pushToast({ title: "重复核销提醒", detail: reg.name + " 已签到，本次未重复计数", kind: "warn" });
           return;
         }
         reg.status = "checked_in";
         reg.checked_in_at = nowStamp();
         reg.method = method;
         reg.operator = operator || "紫霄前厅签到台";
-        state.checkinFeedback = { kind: "ok", message: reg.name + " 首次核销成功！已同步更新参会端电子证状态。" };
+        state.activeAttendeeCode = normalized;
+        state.lastStampedCode = normalized;
+        state.lastStampSeq += 1;
+        state.checkinFeedback = { kind: "ok", message: reg.name + " 首次核销成功，朱砂印章已落印，小程序电子证同步更新。" };
         state.checkinFeed.unshift({ time: nowTime(), code: normalized, name: reg.name, kind: "ok", note: "首次核销成功（" + method + "）" });
         playChime("first");
+        pushToast({
+          title: reg.name + " 签到成功",
+          detail: normalized + " · 电子证已同步更新",
+          kind: "ok",
+          actionLabel: "看电子证",
+          onAction: function () { state.board = null; state.clientMode = "mp"; state.mpTab = "checkin"; renderAll(); }
+        });
       }
 
-      function renderStateOverlay() {
-        if (state.uiState === "loading") {
-          return '<div class="cm-card" style="display:flex;flex-direction:column;gap:14px;">' +
-            '<div class="cm-skeleton" style="width:42%;height:24px;"></div>' +
-            '<div class="cm-skeleton" style="width:100%;"></div>' +
-            '<div class="cm-skeleton" style="width:88%;"></div>' +
-            '<div class="cm-skeleton" style="width:70%;"></div>' +
-            '<p class="cm-muted" style="margin:6px 0 0;">正在预览「加载态」骨架占位效果，切换顶部「正常态」可恢复实时内容。</p>' +
-            '</div>';
-        }
-        if (state.uiState === "empty") {
-          return '<div class="cm-card" style="text-align:center;padding:42px 20px;">' +
-            '<h3 class="cm-h2">当前筛选条件下暂无数据</h3>' +
-            '<p class="cm-muted" style="margin:8px auto 16px;max-width:420px;">这是「空状态」预览。正式页面中将引导主办方清空筛选词、创建首场议程或发布会议资料。</p>' +
-            '<button class="cm-btn cm-btn-primary" data-action="reset-ui-state">恢复正常态</button>' +
-            '</div>';
-        }
-        if (state.uiState === "error") {
-          return '<div class="cm-card" style="text-align:center;padding:42px 20px;">' +
-            '<h3 class="cm-h2" style="color:var(--cm-bad);">暂无法连接会务服务接口</h3>' +
-            '<p class="cm-muted" style="margin:8px auto 16px;max-width:440px;">这是「异常重试态」预览。请确认后端服务已启动（uv run python -m confmind.cli），随后点击重新加载。</p>' +
-            '<button class="cm-btn cm-btn-primary" data-action="reset-ui-state">重试连接</button>' +
-            '</div>';
-        }
-        return null;
+      function openBoard(type) {
+        state.board = { type: type };
+        renderOverlays();
+      }
+
+      function renderTicket(reg, showSlam) {
+        if (!reg) return "";
+        const payload = "CONFMIND:" + reg.conference_code + ":" + reg.checkin_code;
+        const meta = STATUS_META[reg.status] || STATUS_META.registered;
+        const stamped = reg.status === "checked_in";
+        const slamCls = showSlam && state.lastStampedCode === reg.checkin_code ? " cm-stamp-slam" : "";
+        return '<div class="cm-ticket">' +
+          '<div class="cm-row-between">' +
+            '<div><div style="font-size:15px;font-weight:700;">' + esc(reg.name) + '</div><div class="cm-muted">' + esc(reg.organization || "PTU 模拟院系") + ' · ' + esc(reg.role) + '</div></div>' +
+            '<span class="cm-status ' + meta.cls + '">' + meta.label + '</span>' +
+          '</div>' +
+          '<div class="cm-ticket-cut"></div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<div class="cm-muted">电子签到码</div>' +
+              '<div class="cm-num" style="font-size:18px;font-weight:700;margin-top:2px;">' + esc(reg.checkin_code) + '</div>' +
+              '<div class="cm-muted cm-num" style="margin-top:4px;">' + (stamped ? "核销于 " + esc(reg.checked_in_at) : "等待现场核销") + '</div>' +
+            '</div>' +
+            makeQrSvg(payload, 92) +
+          '</div>' +
+          (stamped ? '<div class="cm-stamp' + slamCls + '" data-stamp-seq="' + state.lastStampSeq + '">已核销</div>' : '') +
+        '</div>';
       }
 
       function renderOverview(conf, d) {
@@ -1145,122 +1596,121 @@
         }).join("");
 
         return (
-          '<section class="cm-card cm-conf-banner">' +
-            '<div class="cm-banner-art">' + makeArchSvg() +
+          '<section class="cm-card cm-conf-banner cm-stagger" style="--i:0;">' +
+            '<div class="cm-banner-art"><div class="cm-banner-glow"></div>' + makeArchSvg() +
               '<div class="cm-banner-copy">' +
-                '<h1 style="font-size:21px;font-weight:700;margin:0;letter-spacing:-0.02em;">' + esc(conf.title) + '</h1>' +
+                '<h1 style="font-size:21px;font-weight:700;margin:0;letter-spacing:-0.025em;">' + esc(conf.title) + '</h1>' +
                 '<p style="font-size:13px;margin:6px 0 0;opacity:0.86;">' + esc(conf.venue) + ' · ' + esc(conf.start_date) + ' 至 ' + esc(conf.end_date) + ' · ' + esc(conf.organizer) + '</p>' +
-                '<div class="cm-toolbar" style="margin-top:12px;">' +
-                  '<button class="cm-btn cm-btn-primary cm-btn-sm" data-nav="checkin">进入现场签到台</button>' +
+                '<div class="cm-toolbar" style="margin-top:13px;">' +
+                  '<button class="cm-btn cm-btn-primary cm-btn-sm" data-open-board="checkin">弹出核销看板</button>' +
+                  '<button class="cm-btn cm-btn-sm" data-open-board="registrations">弹出报名看板</button>' +
                   '<button class="cm-btn cm-btn-sm" data-action="export-csv">导出 CSV 花名册</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
             '<div class="cm-banner-qr">' +
-              makeQrSvg("CONFMIND:" + conf.code + ":PORTAL", 90) +
+              makeQrSvg("CONFMIND:" + conf.code + ":PORTAL", 92) +
               '<div style="font-size:13px;font-weight:700;" class="cm-num">会议码 ' + esc(conf.code) + '</div>' +
               '<button class="cm-btn cm-btn-sm" data-action="switch-mp">打开小程序预览</button>' +
             '</div>' +
           '</section>' +
 
           '<section class="cm-kpi-grid">' +
-            '<div class="cm-kpi"><div class="cm-kpi-label">有效报名</div><div class="cm-kpi-val">' + d.stats.registration_count + '</div></div>' +
-            '<div class="cm-kpi"><div class="cm-kpi-label">已签到 / 签到率</div><div class="cm-kpi-val" style="color:var(--cm-accent);">' + d.stats.checked_in_count + ' <span class="cm-muted" style="font-weight:500;">' + d.stats.checkin_rate + '%</span></div></div>' +
-            '<div class="cm-kpi"><div class="cm-kpi-label">议程场次</div><div class="cm-kpi-val">' + d.stats.session_count + '</div></div>' +
-            '<div class="cm-kpi"><div class="cm-kpi-label">会议资料</div><div class="cm-kpi-val">' + d.stats.material_count + '</div></div>' +
+            '<button class="cm-kpi cm-stagger" style="--i:1;" data-open-board="registrations"><div class="cm-kpi-label"><span>有效报名</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.registration_count + '</div><div class="cm-kpi-hint">点击弹出报名看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:2;" data-open-board="checkin"><div class="cm-kpi-label"><span>已签到 / 签到率</span><span>↗</span></div><div class="cm-kpi-val" style="color:var(--cm-accent);">' + d.stats.checked_in_count + ' <span class="cm-muted" style="font-weight:500;">' + d.stats.checkin_rate + '%</span></div><div class="cm-kpi-hint">点击弹出核销看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:3;" data-open-board="sessions"><div class="cm-kpi-label"><span>议程场次</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.session_count + '</div><div class="cm-kpi-hint">点击弹出议程看板</div></button>' +
+            '<button class="cm-kpi cm-stagger" style="--i:4;" data-open-board="resources"><div class="cm-kpi-label"><span>会议资料</span><span>↗</span></div><div class="cm-kpi-val">' + d.stats.material_count + '</div><div class="cm-kpi-hint">点击弹出资料看板</div></button>' +
           '</section>' +
 
           '<div class="cm-grid-2">' +
-            '<section class="cm-card">' +
-              '<div class="cm-row-between"><h2 class="cm-h2">近期议程安排</h2><button class="cm-btn cm-btn-sm" data-nav="sessions">管理议程</button></div>' +
-              d.sessions.slice(0, 4).map(function (s) {
-                return '<div class="cm-list-item">' +
-                  '<div class="cm-row-between"><span class="cm-num cm-muted">' + esc(s.start_time.slice(11)) + ' 至 ' + esc(s.end_time.slice(11)) + ' · ' + esc(s.room) + '</span><span class="cm-muted">' + esc(s.track) + '</span></div>' +
-                  '<div style="font-weight:600;margin-top:4px;">' + esc(s.title) + '</div>' +
-                  '<div class="cm-muted" style="margin-top:2px;">' + esc(s.speaker) + ' · ' + esc(s.affiliation) + '</div>' +
-                  '</div>';
-              }).join("") +
+            '<section class="cm-card cm-card-interactive cm-stagger" style="--i:5;">' +
+              '<div class="cm-row-between"><h2 class="cm-h2">近期议程安排</h2><button class="cm-btn cm-btn-sm" data-open-board="sessions">管理议程 ↗</button></div>' +
+              '<div style="margin-top:8px;">' +
+                d.sessions.slice(0, 4).map(function (s) {
+                  return '<div class="cm-list-item cm-list-click" data-open-board="sessions">' +
+                    '<div class="cm-row-between"><span class="cm-num cm-muted">' + esc(s.start_time.slice(11)) + ' 至 ' + esc(s.end_time.slice(11)) + ' · ' + esc(s.room) + '</span><span class="cm-muted">' + esc(s.track) + '</span></div>' +
+                    '<div style="font-weight:600;margin-top:4px;">' + esc(s.title) + '</div>' +
+                    '<div class="cm-muted" style="margin-top:2px;">' + esc(s.speaker) + ' · ' + esc(s.affiliation) + '</div>' +
+                    '</div>';
+                }).join("") +
+              '</div>' +
             '</section>' +
 
-            '<div style="display:flex;flex-direction:column;gap:16px;">' +
-              '<section class="cm-card">' +
-                '<h2 class="cm-h2">签到进度与身份分布</h2>' +
+            '<div style="display:flex;flex-direction:column;gap:14px;">' +
+              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:6;">' +
+                '<div class="cm-row-between"><h2 class="cm-h2">签到进度与身份分布</h2><button class="cm-btn cm-btn-sm" data-open-board="checkin">核销台 ↗</button></div>' +
                 '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px;">' +
                   makeDonutSvg(d.stats.checkin_rate) +
                   '<div style="flex:1;min-width:160px;">' + (roleRows || '<p class="cm-muted">暂无报名数据</p>') + '</div>' +
                 '</div>' +
               '</section>' +
 
-              '<section class="cm-card">' +
-                '<div class="cm-row-between"><h2 class="cm-h2">最新公告</h2><button class="cm-btn cm-btn-sm" data-nav="resources">发布公告</button></div>' +
-                d.anns.slice(0, 3).map(function (a) {
-                  return '<div class="cm-list-item">' +
-                    '<div class="cm-row-between"><strong style="font-size:13px;">' + esc(a.title) + '</strong>' + (a.level === "important" ? '<span class="cm-status cm-status-bad">重要</span>' : '') + '</div>' +
-                    '<p class="cm-muted" style="margin:4px 0 0;line-height:1.5;">' + esc(a.body) + '</p>' +
-                    '</div>';
-                }).join("") +
+              '<section class="cm-card cm-card-interactive cm-stagger" style="--i:7;">' +
+                '<div class="cm-row-between"><h2 class="cm-h2">最新公告</h2><button class="cm-btn cm-btn-sm" data-open-board="resources">发布公告 ↗</button></div>' +
+                '<div style="margin-top:8px;">' +
+                  d.anns.slice(0, 3).map(function (a) {
+                    return '<div class="cm-list-item cm-list-click" data-open-board="resources">' +
+                      '<div class="cm-row-between"><strong style="font-size:13px;">' + esc(a.title) + '</strong>' + (a.level === "important" ? '<span class="cm-status cm-status-bad">重要</span>' : '') + '</div>' +
+                      '<p class="cm-muted" style="margin:4px 0 0;line-height:1.5;">' + esc(a.body) + '</p>' +
+                      '</div>';
+                  }).join("") +
+                '</div>' +
               '</section>' +
             '</div>' +
           '</div>'
         );
       }
 
-      function renderSessions(d) {
+      function renderSessionsBody(d, inBoard) {
         const tracks = ["全部"];
-        d.sessions.forEach(function (s) {
-          if (!tracks.includes(s.track)) tracks.push(s.track);
-        });
+        d.sessions.forEach(function (s) { if (!tracks.includes(s.track)) tracks.push(s.track); });
         const q = state.sessionFilter.q.trim().toLowerCase();
         const filtered = d.sessions.filter(function (s) {
           if (state.sessionFilter.track !== "全部" && s.track !== state.sessionFilter.track) return false;
           if (!q) return true;
           return (s.title + s.speaker + s.affiliation + s.room + s.abstract).toLowerCase().includes(q);
         });
-
         return (
-          '<section class="cm-card">' +
-            '<div class="cm-row-between">' +
-              '<h2 class="cm-h2">议程编排管理</h2>' +
-              '<button class="cm-btn cm-btn-primary" data-action="open-add-session">新增议程</button>' +
-            '</div>' +
-            '<div class="cm-toolbar" style="margin-top:14px;">' +
-              '<select class="cm-select" id="session-track">' +
-                tracks.map(function (t) { return '<option value="' + esc(t) + '"' + (state.sessionFilter.track === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join("") +
-              '</select>' +
-              '<input class="cm-input" id="session-q" style="flex:1;min-width:180px;" placeholder="搜索标题、讲者或报告厅…" value="' + esc(state.sessionFilter.q) + '" />' +
-              '<span class="cm-muted cm-num">显示 ' + filtered.length + ' / ' + d.sessions.length + ' 场</span>' +
-            '</div>' +
-            '<div style="margin-top:10px;">' +
-              (filtered.map(function (s) {
-                const matCount = d.mats.filter(function (m) { return m.session_id === s.id; }).length;
-                return '<div class="cm-list-item">' +
-                  '<div class="cm-row-between">' +
-                    '<div style="min-width:0;">' +
-                      '<div class="cm-muted cm-num">排序 ' + s.sort_order + ' · ' + esc(s.start_time) + ' 至 ' + esc(s.end_time.slice(11)) + ' · ' + esc(s.track) + ' · ' + esc(s.room) + '</div>' +
-                      '<div style="font-size:15px;font-weight:600;margin-top:4px;">' + esc(s.title) + '</div>' +
-                      '<div class="cm-ink2" style="font-size:13px;margin-top:2px;">' + esc(s.speaker) + ' · ' + esc(s.affiliation) + (matCount ? ' · 关联资料 ' + matCount + ' 份' : '') + '</div>' +
-                      '<p class="cm-muted" style="margin:4px 0 0;line-height:1.5;">' + esc(s.abstract) + '</p>' +
-                    '</div>' +
-                    '<div class="cm-toolbar">' +
-                      '<button class="cm-btn cm-btn-sm" data-edit-session="' + s.id + '">编辑</button>' +
-                      '<button class="cm-btn cm-btn-sm cm-btn-danger" data-del-session="' + s.id + '">删除</button>' +
-                    '</div>' +
+          '<div class="cm-row-between">' +
+            (inBoard ? '<span class="cm-muted">共 ' + d.sessions.length + ' 场议程，修改后总览看板立即同步</span>' : '<h2 class="cm-h2">议程编排管理</h2>') +
+            '<button class="cm-btn cm-btn-primary" data-action="open-add-session">新增议程</button>' +
+          '</div>' +
+          '<div class="cm-toolbar" style="margin-top:12px;">' +
+            '<select class="cm-select" data-bind="session-track">' +
+              tracks.map(function (t) { return '<option value="' + esc(t) + '"' + (state.sessionFilter.track === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join("") +
+            '</select>' +
+            '<input class="cm-input" data-bind="session-q" style="flex:1;min-width:180px;" placeholder="搜索标题、讲者或报告厅…" value="' + esc(state.sessionFilter.q) + '" />' +
+            '<span class="cm-muted cm-num">显示 ' + filtered.length + ' / ' + d.sessions.length + ' 场</span>' +
+          '</div>' +
+          '<div style="margin-top:10px;">' +
+            (filtered.map(function (s) {
+              const matCount = d.mats.filter(function (m) { return m.session_id === s.id; }).length;
+              return '<div class="cm-list-item">' +
+                '<div class="cm-row-between">' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div class="cm-muted cm-num">排序 ' + s.sort_order + ' · ' + esc(s.start_time) + ' 至 ' + esc(s.end_time.slice(11)) + ' · ' + esc(s.track) + ' · ' + esc(s.room) + '</div>' +
+                    '<div style="font-size:15px;font-weight:600;margin-top:4px;">' + esc(s.title) + '</div>' +
+                    '<div class="cm-ink2" style="font-size:13px;margin-top:2px;">' + esc(s.speaker) + ' · ' + esc(s.affiliation) + (matCount ? ' · 关联资料 ' + matCount + ' 份' : '') + '</div>' +
+                    '<p class="cm-muted" style="margin:4px 0 0;line-height:1.5;">' + esc(s.abstract) + '</p>' +
                   '</div>' +
-                '</div>';
-              }).join("") || '<p class="cm-muted" style="padding:28px 0;text-align:center;">未匹配到议程，可清空筛选条件或新增议程。</p>') +
-            '</div>' +
-          '</section>'
+                  '<div class="cm-toolbar">' +
+                    '<button class="cm-btn cm-btn-sm" data-edit-session="' + s.id + '">编辑</button>' +
+                    '<button class="cm-btn cm-btn-sm cm-btn-danger" data-del-session="' + s.id + '">删除</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+            }).join("") || '<p class="cm-muted" style="padding:28px 0;text-align:center;">未匹配到议程，可清空筛选条件或新增议程。</p>') +
+          '</div>'
         );
       }
 
-      function renderRegistrations(d) {
+      function renderRegistrationsBody(d, inBoard) {
         const q = state.regFilter.q.trim().toLowerCase();
         const filtered = d.regs.filter(function (r) {
           if (state.regFilter.status !== "all" && r.status !== state.regFilter.status) return false;
           if (!q) return true;
           return (r.name + r.organization + r.role + r.contact + r.checkin_code).toLowerCase().includes(q);
         });
-
         const auditHtml = state.audits.length
           ? '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--cm-border);">' +
               '<h3 class="cm-h3">最近状态变更审计流水</h3>' +
@@ -1269,83 +1719,81 @@
               }).join("") +
             '</div>'
           : "";
-
         return (
-          '<section class="cm-card">' +
-            '<div class="cm-row-between">' +
-              '<h2 class="cm-h2">报名名单与审核</h2>' +
-              '<div class="cm-toolbar">' +
-                '<button class="cm-btn" data-action="open-add-reg">新增报名</button>' +
-                '<button class="cm-btn cm-btn-primary" data-action="export-csv">导出 CSV 花名册</button>' +
-              '</div>' +
+          '<div class="cm-row-between">' +
+            (inBoard ? '<span class="cm-muted">筛选后共 ' + filtered.length + ' 人，支持防公式注入 CSV 导出</span>' : '<h2 class="cm-h2">报名名单与审核</h2>') +
+            '<div class="cm-toolbar">' +
+              '<button class="cm-btn" data-action="open-add-reg">新增报名</button>' +
+              '<button class="cm-btn cm-btn-primary" data-action="export-csv">导出 CSV 花名册</button>' +
             '</div>' +
-            '<div class="cm-toolbar" style="margin-top:14px;">' +
-              '<div class="cm-seg">' +
-                [["all", "全部"], ["registered", "待签到"], ["checked_in", "已签到"], ["cancelled", "已取消"]].map(function (pair) {
-                  return '<button class="' + (state.regFilter.status === pair[0] ? "active" : "") + '" data-reg-status="' + pair[0] + '">' + pair[1] + '</button>';
-                }).join("") +
-              '</div>' +
-              '<input class="cm-input" id="reg-q" style="flex:1;min-width:180px;" placeholder="搜索姓名、单位、联系方式或签到码…" value="' + esc(state.regFilter.q) + '" />' +
-              '<span class="cm-muted cm-num">共 ' + filtered.length + ' 人</span>' +
+          '</div>' +
+          '<div class="cm-toolbar" style="margin-top:12px;">' +
+            '<div class="cm-seg" data-slider-key="reg-status-' + (inBoard ? 'b' : 'p') + '">' +
+              '<div class="cm-seg-pill" data-slider-pill></div>' +
+              [["all", "全部"], ["registered", "待签到"], ["checked_in", "已签到"], ["cancelled", "已取消"]].map(function (pair) {
+                return '<button class="' + (state.regFilter.status === pair[0] ? "active" : "") + '" data-reg-status="' + pair[0] + '">' + pair[1] + '</button>';
+              }).join("") +
             '</div>' +
-            '<div class="cm-table-wrap">' +
-              '<table class="cm-table">' +
-                '<thead><tr><th>签到码</th><th>参会人</th><th>身份</th><th>联系方式（模拟）</th><th>状态</th><th>签到时间</th><th>操作</th></tr></thead>' +
-                '<tbody>' +
-                  (filtered.map(function (r) {
-                    const meta = STATUS_META[r.status] || STATUS_META.registered;
-                    return '<tr>' +
-                      '<td class="cm-num" style="font-weight:600;">' + esc(r.checkin_code) + '</td>' +
-                      '<td><div style="font-weight:600;">' + esc(r.name) + '</div><div class="cm-muted">' + esc(r.organization) + '</div></td>' +
-                      '<td>' + esc(r.role) + '</td>' +
-                      '<td class="cm-muted">' + esc(r.contact) + '</td>' +
-                      '<td><span class="cm-status ' + meta.cls + '">' + meta.label + '</span></td>' +
-                      '<td class="cm-num cm-muted">' + esc(r.checked_in_at || "未签到") + '</td>' +
-                      '<td><div class="cm-toolbar">' +
-                        '<button class="cm-btn cm-btn-sm" data-view-qr="' + r.id + '">二维码</button>' +
-                        (r.status === "checked_in"
-                          ? '<button class="cm-btn cm-btn-sm" disabled title="已签到记录不可取消，保护核销流水一致性">已锁定</button>'
-                          : r.status === "registered"
-                            ? '<button class="cm-btn cm-btn-sm cm-btn-danger" data-status-modal="' + r.id + '" data-target-status="cancelled">取消报名</button>'
-                            : '<button class="cm-btn cm-btn-sm cm-btn-ok" data-status-modal="' + r.id + '" data-target-status="registered">恢复报名</button>') +
-                      '</div></td>' +
-                    '</tr>';
-                  }).join("") || '<tr><td colspan="7" style="text-align:center;padding:24px;" class="cm-muted">无匹配报名记录</td></tr>') +
-                '</tbody>' +
-              '</table>' +
-            '</div>' +
-            auditHtml +
-          '</section>'
+            '<input class="cm-input" data-bind="reg-q" style="flex:1;min-width:180px;" placeholder="搜索姓名、单位、联系方式或签到码…" value="' + esc(state.regFilter.q) + '" />' +
+          '</div>' +
+          '<div class="cm-table-wrap">' +
+            '<table class="cm-table">' +
+              '<thead><tr><th>签到码</th><th>参会人</th><th>身份</th><th>联系方式（模拟）</th><th>状态</th><th>签到时间</th><th>操作</th></tr></thead>' +
+              '<tbody>' +
+                (filtered.map(function (r) {
+                  const meta = STATUS_META[r.status] || STATUS_META.registered;
+                  return '<tr>' +
+                    '<td class="cm-num" style="font-weight:600;">' + esc(r.checkin_code) + '</td>' +
+                    '<td><div style="font-weight:600;">' + esc(r.name) + '</div><div class="cm-muted">' + esc(r.organization) + '</div></td>' +
+                    '<td>' + esc(r.role) + '</td>' +
+                    '<td class="cm-muted">' + esc(r.contact) + '</td>' +
+                    '<td><span class="cm-status ' + meta.cls + '">' + meta.label + '</span></td>' +
+                    '<td class="cm-num cm-muted">' + esc(r.checked_in_at || "未签到") + '</td>' +
+                    '<td><div class="cm-toolbar">' +
+                      '<button class="cm-btn cm-btn-sm" data-view-qr="' + r.id + '">二维码</button>' +
+                      (r.status === "checked_in"
+                        ? '<button class="cm-btn cm-btn-sm" disabled title="已签到记录不可取消，保护核销流水一致性">已锁定</button>'
+                        : r.status === "registered"
+                          ? '<button class="cm-btn cm-btn-sm cm-btn-danger" data-status-modal="' + r.id + '" data-target-status="cancelled">取消</button>'
+                          : '<button class="cm-btn cm-btn-sm cm-btn-ok" data-status-modal="' + r.id + '" data-target-status="registered">恢复</button>') +
+                    '</div></td>' +
+                  '</tr>';
+                }).join("") || '<tr><td colspan="7" style="text-align:center;padding:24px;" class="cm-muted">无匹配报名记录</td></tr>') +
+              '</tbody>' +
+            '</table>' +
+          '</div>' +
+          auditHtml
         );
       }
 
-      function renderCheckin(d) {
+      function renderCheckinBody(d) {
         const fb = state.checkinFeedback;
-        const fbCls = fb ? (fb.kind === "ok" ? "cm-banner-ok" : fb.kind === "warn" ? "cm-banner-warn" : "cm-banner-bad") : "";
+        const fbCls = fb ? (fb.kind === "ok" ? "cm-banner-ok" : fb.kind === "warn" ? "cm-banner-warn cm-animate-warn" : "cm-banner-bad") : "";
+        const previewReg = state.registrations.find(function (r) {
+          return r.conference_code === state.activeConfCode && r.checkin_code === state.activeAttendeeCode;
+        }) || d.regs[0];
+
         return (
           '<div class="cm-grid-2">' +
-            '<section class="cm-card">' +
+            '<div class="cm-card">' +
               '<div class="cm-row-between">' +
-                '<h2 class="cm-h2">现场核销签到台</h2>' +
-                '<label class="cm-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;">' +
-                  '<input type="checkbox" id="sound-toggle"' + (state.soundEnabled ? " checked" : "") + ' /> 核销提示音' +
-                '</label>' +
+                '<h3 class="cm-h3">扫码 / 输码核销</h3>' +
+                '<label class="cm-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" data-bind="sound-toggle"' + (state.soundEnabled ? " checked" : "") + ' /> 核销提示音</label>' +
               '</div>' +
-              '<p class="cm-muted" style="margin:6px 0 0;">支持直接输入电子签到码（CF-XXXXXX）或扫码枪完整载荷（CONFMIND:' + esc(state.activeConfCode) + ':CF-XXXXXX）。同一码重复核销保持严格幂等。</p>' +
               '<div class="cm-field">' +
                 '<label>签到码 / 二维码载荷</label>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                  '<input class="cm-input cm-num" id="checkin-input" style="flex:1;min-width:200px;font-size:16px;font-weight:600;padding:10px 12px;" value="' + esc(state.checkinInput) + '" placeholder="输入 CF-100002 或扫码载荷" />' +
+                  '<input class="cm-input cm-num" data-bind="checkin-input" style="flex:1;min-width:190px;font-size:16px;font-weight:700;padding:10px 12px;" value="' + esc(state.checkinInput) + '" placeholder="CF-100002 或 CONFMIND:..." />' +
                   '<button class="cm-btn cm-btn-primary" style="padding:10px 20px;" data-action="do-checkin">立即核销</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="cm-grid-equal" style="margin-top:4px;">' +
-                '<div class="cm-field"><label>核销方式</label><select class="cm-select" id="checkin-method"><option value="code"' + (state.checkinMethod === "code" ? " selected" : "") + '>手动输码 (code)</option><option value="qr"' + (state.checkinMethod === "qr" ? " selected" : "") + '>扫码核销 (qr)</option><option value="manual"' + (state.checkinMethod === "manual" ? " selected" : "") + '>人工核验 (manual)</option></select></div>' +
-                '<div class="cm-field"><label>核销工位</label><input class="cm-input" id="checkin-op" value="' + esc(state.checkinOperator) + '" /></div>' +
+              '<div class="cm-grid-equal">' +
+                '<div class="cm-field"><label>核销方式</label><select class="cm-select" data-bind="checkin-method"><option value="code"' + (state.checkinMethod === "code" ? " selected" : "") + '>手动输码 (code)</option><option value="qr"' + (state.checkinMethod === "qr" ? " selected" : "") + '>扫码核销 (qr)</option><option value="manual"' + (state.checkinMethod === "manual" ? " selected" : "") + '>人工核验 (manual)</option></select></div>' +
+                '<div class="cm-field"><label>核销工位</label><input class="cm-input" data-bind="checkin-op" value="' + esc(state.checkinOperator) + '" /></div>' +
               '</div>' +
               (fb ? '<div class="cm-banner-msg ' + fbCls + '">' + esc(fb.message) + '</div>' : '') +
-              '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--cm-border);">' +
-                '<div class="cm-muted" style="margin-bottom:8px;">快速填入测试样本（点击即填入）：</div>' +
+              '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cm-border);">' +
+                '<div class="cm-muted" style="margin-bottom:8px;">快速填入测试样本（点「立即核销」看朱砂落印动画）：</div>' +
                 '<div class="cm-toolbar">' +
                   '<button class="cm-btn cm-btn-sm" data-fill-code="CF-100002">待签 CF-100002</button>' +
                   '<button class="cm-btn cm-btn-sm" data-fill-code="CF-100003">待签 CF-100003</button>' +
@@ -1354,73 +1802,126 @@
                   '<button class="cm-btn cm-btn-sm" data-fill-code="CONFMIND:OTHER:CF-100002">错会议码拦截</button>' +
                 '</div>' +
               '</div>' +
-            '</section>' +
+            '</div>' +
 
-            '<section class="cm-card">' +
-              '<div class="cm-row-between">' +
-                '<h2 class="cm-h2">实时核销流水</h2>' +
-                '<span class="cm-num" style="font-size:13px;font-weight:600;color:var(--cm-accent);">' + d.stats.checked_in_count + ' / ' + d.stats.registration_count + '（' + d.stats.checkin_rate + '%）</span>' +
+            '<div style="display:flex;flex-direction:column;gap:14px;">' +
+              renderTicket(previewReg, true) +
+              '<div class="cm-card" style="padding:14px 16px;">' +
+                '<div class="cm-row-between"><h3 class="cm-h3">实时核销流水</h3><span class="cm-num cm-muted">' + d.stats.checked_in_count + ' / ' + d.stats.registration_count + '（' + d.stats.checkin_rate + '%）</span></div>' +
+                '<div style="margin-top:6px;">' +
+                  state.checkinFeed.slice(0, 5).map(function (item) {
+                    const cls = item.kind === "ok" ? "cm-status-ok" : item.kind === "warn" ? "cm-status-warn" : "cm-status-bad";
+                    return '<div class="cm-list-item"><div class="cm-row-between"><strong class="cm-num" style="font-size:13px;">' + esc(item.name) + ' · ' + esc(item.code) + '</strong><span class="cm-status ' + cls + '">' + esc(item.time) + '</span></div><div class="cm-muted" style="margin-top:2px;">' + esc(item.note) + '</div></div>';
+                  }).join("") +
+                '</div>' +
               '</div>' +
-              '<div style="margin-top:10px;">' +
-                state.checkinFeed.slice(0, 8).map(function (item) {
-                  const cls = item.kind === "ok" || item.kind === "first" ? "cm-status-ok" : item.kind === "warn" ? "cm-status-warn" : "cm-status-bad";
-                  return '<div class="cm-list-item">' +
-                    '<div class="cm-row-between"><strong class="cm-num">' + esc(item.name) + ' · ' + esc(item.code) + '</strong><span class="cm-status ' + cls + '">' + esc(item.time) + '</span></div>' +
-                    '<div class="cm-muted" style="margin-top:3px;">' + esc(item.note) + '</div>' +
-                    '</div>';
-                }).join("") +
-              '</div>' +
-            '</section>' +
+            '</div>' +
           '</div>'
         );
       }
 
-      function renderResources(d) {
+      function renderResourcesBody(d, inBoard) {
         const filteredMats = d.mats.filter(function (m) {
           return state.matCategory === "all" || m.category === state.matCategory;
         });
         return (
           '<div class="cm-grid-equal">' +
-            '<section class="cm-card">' +
-              '<div class="cm-row-between">' +
-                '<h2 class="cm-h2">会议资料分发</h2>' +
-                '<button class="cm-btn cm-btn-primary cm-btn-sm" data-action="open-add-mat">发布资料</button>' +
-              '</div>' +
-              '<div class="cm-seg" style="margin-top:12px;">' +
+            '<div class="cm-card">' +
+              '<div class="cm-row-between"><h3 class="cm-h3">会议资料分发</h3><button class="cm-btn cm-btn-primary cm-btn-sm" data-action="open-add-mat">发布资料</button></div>' +
+              '<div class="cm-seg" data-slider-key="mat-cat-' + (inBoard ? 'b' : 'p') + '" style="margin-top:12px;">' +
+                '<div class="cm-seg-pill" data-slider-pill></div>' +
                 [["all", "全部"], ["slides", "讲义"], ["handbook", "手册"], ["paper", "论文"], ["poster", "海报"]].map(function (p) {
                   return '<button class="' + (state.matCategory === p[0] ? "active" : "") + '" data-mat-cat="' + p[0] + '">' + p[1] + '</button>';
                 }).join("") +
               '</div>' +
-              '<div style="margin-top:10px;">' +
+              '<div style="margin-top:8px;">' +
                 (filteredMats.map(function (m) {
                   const ses = d.sessions.find(function (s) { return s.id === m.session_id; });
                   return '<div class="cm-list-item">' +
                     '<div class="cm-row-between"><span class="cm-muted">' + esc(CAT_LABELS[m.category] || m.category) + ' · ' + esc(m.file_size || "未标大小") + '</span><span class="cm-num cm-muted">已查阅 ' + m.download_count + ' 次</span></div>' +
                     '<div style="font-weight:600;margin-top:4px;">' + esc(m.title) + '</div>' +
-                    '<p class="cm-muted" style="margin:3px 0 6px;">' + esc(m.summary) + (ses ? '（关联议程：' + esc(ses.title.slice(0, 14)) + '…）' : '') + '</p>' +
+                    '<p class="cm-muted" style="margin:3px 0 6px;">' + esc(m.summary) + (ses ? '（关联：' + esc(ses.title.slice(0, 12)) + '…）' : '') + '</p>' +
                     '<button class="cm-btn cm-btn-sm" data-download-mat="' + m.id + '">模拟查阅下载 +1</button>' +
-                    '</div>';
+                  '</div>';
                 }).join("") || '<p class="cm-muted" style="padding:20px 0;">当前分类暂无资料</p>') +
               '</div>' +
-            '</section>' +
+            '</div>' +
 
-            '<section class="cm-card">' +
-              '<div class="cm-row-between">' +
-                '<h2 class="cm-h2">会议公告中心</h2>' +
-                '<button class="cm-btn cm-btn-primary cm-btn-sm" data-action="open-add-ann">发布公告</button>' +
-              '</div>' +
-              '<div style="margin-top:12px;">' +
+            '<div class="cm-card">' +
+              '<div class="cm-row-between"><h3 class="cm-h3">会议公告中心</h3><button class="cm-btn cm-btn-primary cm-btn-sm" data-action="open-add-ann">发布公告</button></div>' +
+              '<div style="margin-top:10px;">' +
                 d.anns.map(function (a) {
                   return '<div class="cm-list-item">' +
                     '<div class="cm-row-between"><strong>' + esc(a.title) + '</strong>' + (a.level === "important" ? '<span class="cm-status cm-status-bad">重要</span>' : '<span class="cm-muted">普通</span>') + '</div>' +
                     '<p class="cm-ink2" style="font-size:13px;margin:5px 0 2px;line-height:1.5;">' + esc(a.body) + '</p>' +
                     '<div class="cm-muted cm-num">发布于 ' + esc(a.published_at) + '</div>' +
-                    '</div>';
+                  '</div>';
                 }).join("") +
               '</div>' +
-            '</section>' +
+            '</div>' +
           '</div>'
         );
+      }
+
+      function renderStateOverlay() {
+        if (state.uiState === "loading") {
+          return '<div class="cm-card" style="display:flex;flex-direction:column;gap:14px;">' +
+            '<div class="cm-skeleton" style="width:40%;height:24px;"></div>' +
+            '<div class="cm-skeleton" style="width:100%;"></div>' +
+            '<div class="cm-skeleton" style="width:86%;"></div>' +
+            '<div class="cm-skeleton" style="width:68%;"></div>' +
+            '<p class="cm-muted" style="margin:6px 0 0;">加载态骨架占位预览，切回顶部「正常态」恢复实时内容。</p>' +
+          '</div>';
+        }
+        if (state.uiState === "empty") {
+          return '<div class="cm-card" style="text-align:center;padding:48px 20px;">' +
+            '<h3 class="cm-h2">当前筛选条件下暂无数据</h3>' +
+            '<p class="cm-muted" style="margin:8px auto 16px;max-width:420px;">空状态预览。正式页面会引导主办方清空筛选词、创建首场议程或发布资料。</p>' +
+            '<button class="cm-btn cm-btn-primary" data-action="reset-ui-state">恢复正常态</button>' +
+          '</div>';
+        }
+        if (state.uiState === "error") {
+          return '<div class="cm-card" style="text-align:center;padding:48px 20px;">' +
+            '<h3 class="cm-h2" style="color:var(--cm-bad);">暂无法连接会务服务接口</h3>' +
+            '<p class="cm-muted" style="margin:8px auto 16px;max-width:440px;">异常重试态预览。请确认后端已启动（uv run python -m confmind.cli），再点击重试。</p>' +
+            '<button class="cm-btn cm-btn-primary" data-action="reset-ui-state">重试连接</button>' +
+          '</div>';
+        }
+        return null;
+      }
+
+      function renderTopbar() {
+        slotTopbar.innerHTML =
+          '<header class="cm-topbar"><div class="cm-topbar-inner">' +
+            '<div class="cm-brand">' +
+              '<div class="cm-logo">CM</div>' +
+              '<div><h1 class="cm-brand-title">智会通 ConfMind 原型 v2</h1><p class="cm-brand-sub">PTU 学术会议 · 触感壳层与动效评审稿</p></div>' +
+            '</div>' +
+            '<div class="cm-controls">' +
+              '<div class="cm-seg" data-slider-key="client">' +
+                '<div class="cm-seg-pill" data-slider-pill></div>' +
+                '<button class="' + (state.clientMode === "web" ? "active" : "") + '" data-client="web">Web 主办方</button>' +
+                '<button class="' + (state.clientMode === "mp" ? "active" : "") + '" data-client="mp">小程序预览</button>' +
+              '</div>' +
+              '<select class="cm-select" data-bind="conf-switch" aria-label="切换会议">' +
+                state.conferences.map(function (c) { return '<option value="' + esc(c.code) + '"' + (c.code === state.activeConfCode ? " selected" : "") + '>' + esc(c.code) + '</option>'; }).join("") +
+              '</select>' +
+              '<button class="cm-btn cm-btn-sm" data-action="open-add-conf">新建会议</button>' +
+              '<select class="cm-select" data-bind="skin-switch" aria-label="主题皮肤">' +
+                SKINS.map(function (s) { return '<option value="' + s.id + '"' + (s.id === state.skin ? " selected" : "") + '>' + s.name + '</option>'; }).join("") +
+              '</select>' +
+              (state.clientMode === "web"
+                ? '<select class="cm-select" data-bind="uistate-switch" aria-label="界面状态预览">' +
+                    [["normal", "正常态"], ["loading", "加载态"], ["empty", "空状态"], ["error", "异常重试态"]].map(function (u) {
+                      return '<option value="' + u[0] + '"' + (u[0] === state.uiState ? " selected" : "") + '>' + u[1] + '</option>';
+                    }).join("") +
+                  '</select>'
+                : '') +
+              '<button class="cm-btn cm-btn-sm ' + (state.organizerUnlocked ? "cm-btn-ok" : "") + '" data-action="toggle-auth">' + (state.organizerUnlocked ? "已解锁" : "口令锁") + '</button>' +
+              '<button class="cm-btn cm-btn-sm cm-btn-primary" data-action="open-ai">AI 助手</button>' +
+            '</div>' +
+          '</div></header>';
+        syncSliders(slotTopbar);
       }
 
       function renderMiniprogram(conf, d) {
@@ -1442,26 +1943,25 @@
         let bodyHtml = "";
         if (state.mpTab === "home") {
           bodyHtml =
-            '<div class="cm-mp-card" style="background:linear-gradient(135deg,var(--mp-accent),#6b2b25);color:#fff;border:none;">' +
+            '<div class="cm-mp-card cm-stagger" style="--i:0;background:linear-gradient(135deg,var(--mp-accent),#6b2b25);color:#fff;border:none;">' +
               '<div style="font-size:16px;font-weight:700;">' + esc(conf.title) + '</div>' +
               '<div style="font-size:12px;opacity:0.9;margin-top:6px;">' + esc(conf.venue) + '</div>' +
               '<div style="font-size:12px;opacity:0.9;">' + esc(conf.start_date) + ' 至 ' + esc(conf.end_date) + '</div>' +
             '</div>' +
-            '<div class="cm-mp-card">' +
+            '<div class="cm-mp-card cm-stagger" style="--i:1;">' +
               '<div style="font-weight:700;font-size:14px;">实时公告</div>' +
               d.anns.slice(0, 2).map(function (a) {
                 return '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--mp-border);font-size:12px;">' +
                   '<div style="font-weight:600;">' + esc(a.title) + '</div>' +
-                  '<div style="color:var(--mp-muted);margin-top:2px;">' + esc(a.body) + '</div>' +
-                  '</div>';
+                  '<div style="color:var(--mp-muted);margin-top:2px;">' + esc(a.body) + '</div></div>';
               }).join("") +
             '</div>' +
-            '<div class="cm-mp-card">' +
+            '<div class="cm-mp-card cm-stagger" style="--i:2;">' +
               '<div style="font-weight:700;font-size:14px;">在线报名（与 Web 端实时联动）</div>' +
               '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">' +
-                '<input id="mp-name" class="cm-input" placeholder="姓名（虚构演示）" value="' + esc(state.mpRegForm.name) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
-                '<input id="mp-org" class="cm-input" placeholder="院系 / 单位" value="' + esc(state.mpRegForm.org) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
-                '<input id="mp-contact" class="cm-input" placeholder="虚构邮箱/联系方式（重复报 409）" value="' + esc(state.mpRegForm.contact) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
+                '<input data-bind="mp-name" class="cm-input" placeholder="姓名（虚构演示）" value="' + esc(state.mpRegForm.name) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
+                '<input data-bind="mp-org" class="cm-input" placeholder="院系 / 单位" value="' + esc(state.mpRegForm.org) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
+                '<input data-bind="mp-contact" class="cm-input" placeholder="虚构邮箱/联系方式（重复报 409）" value="' + esc(state.mpRegForm.contact) + '" style="background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" />' +
                 '<button class="cm-btn cm-btn-primary" style="justify-content:center;background:var(--mp-accent);border-color:var(--mp-accent);color:var(--mp-accent-fg);" data-action="mp-register">提交报名并生成电子参会证</button>' +
                 (state.mpRegFeedback ? '<div style="font-size:12px;color:' + (state.mpRegFeedback.ok ? "var(--mp-ok)" : "#c93b2f") + ';">' + esc(state.mpRegFeedback.msg) + '</div>' : '') +
               '</div>' +
@@ -1469,54 +1969,50 @@
         } else if (state.mpTab === "agenda") {
           bodyHtml =
             (conflicts.length
-              ? '<div class="cm-mp-card" style="background:var(--mp-warn-soft);color:var(--mp-warn);border-color:transparent;font-size:12px;">' +
-                  '<strong>时间冲突提醒：</strong>' + esc(conflicts[0]) +
-                '</div>'
+              ? '<div class="cm-mp-card cm-animate-warn" style="background:var(--mp-warn-soft);color:var(--mp-warn);border-color:transparent;font-size:12px;"><strong>时间冲突提醒：</strong>' + esc(conflicts[0]) + '</div>'
               : '') +
-            d.sessions.map(function (s) {
+            d.sessions.map(function (s, idx) {
               const saved = state.mpBookmarks.includes(s.id);
-              return '<div class="cm-mp-card">' +
+              return '<div class="cm-mp-card cm-stagger" style="--i:' + idx + ';">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--mp-muted);">' +
                   '<span class="cm-num">' + esc(s.start_time.slice(11)) + ' 至 ' + esc(s.end_time.slice(11)) + ' · ' + esc(s.track) + '</span>' +
                   '<button class="cm-btn cm-btn-sm" style="border-color:var(--mp-border);color:' + (saved ? "var(--mp-accent)" : "var(--mp-muted)") + ';background:transparent;" data-mp-bookmark="' + s.id + '">' + (saved ? "已收藏" : "收藏") + '</button>' +
                 '</div>' +
                 '<div style="font-weight:600;font-size:13px;margin-top:4px;">' + esc(s.title) + '</div>' +
                 '<div style="font-size:12px;color:var(--mp-muted);margin-top:2px;">' + esc(s.speaker) + ' · ' + esc(s.room) + '</div>' +
-                '</div>';
+              '</div>';
             }).join("");
         } else if (state.mpTab === "checkin") {
-          const meta = activeReg ? STATUS_META[activeReg.status] : STATUS_META.registered;
+          const stamped = activeReg && activeReg.status === "checked_in";
           const payload = activeReg ? "CONFMIND:" + state.activeConfCode + ":" + activeReg.checkin_code : "";
           bodyHtml = activeReg
-            ? '<div class="cm-mp-card" style="text-align:center;">' +
+            ? '<div class="cm-mp-card cm-stagger" style="--i:0;position:relative;overflow:hidden;text-align:center;">' +
                 '<div style="font-size:12px;color:var(--mp-muted);">电子参会证 · ' + esc(state.activeConfCode) + '</div>' +
                 '<div style="font-size:18px;font-weight:700;margin-top:4px;">' + esc(activeReg.name) + '</div>' +
                 '<div style="font-size:12px;color:var(--mp-muted);">' + esc(activeReg.organization) + '</div>' +
                 '<div style="margin:14px auto;display:inline-block;">' + makeQrSvg(payload, 168) + '</div>' +
                 '<div class="cm-num" style="font-size:16px;font-weight:700;">' + esc(activeReg.checkin_code) + '</div>' +
-                '<div style="margin-top:8px;"><span class="cm-status ' + meta.cls + '">' + meta.label + '</span></div>' +
-                '<div style="font-size:12px;color:var(--mp-muted);margin-top:8px;">请向紫霄学术报告厅前厅工作人员出示此码。切换顶部至 Web 工作台执行核销后，此处状态会立即同步。</div>' +
+                '<div style="margin-top:8px;"><span class="cm-status ' + STATUS_META[activeReg.status].cls + '">' + STATUS_META[activeReg.status].label + '</span></div>' +
+                (stamped ? '<div class="cm-stamp cm-stamp-slam">已核销</div>' : '') +
               '</div>' +
-              '<div class="cm-mp-card">' +
+              '<div class="cm-mp-card cm-stagger" style="--i:1;">' +
                 '<div style="font-size:12px;color:var(--mp-muted);margin-bottom:6px;">切换查看其他演示参会人：</div>' +
-                '<select class="cm-select" id="mp-switch-reg" style="width:100%;background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);">' +
+                '<select class="cm-select" data-bind="mp-switch-reg" style="width:100%;background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);">' +
                   d.regs.map(function (r) { return '<option value="' + esc(r.checkin_code) + '"' + (r.checkin_code === activeReg.checkin_code ? " selected" : "") + '>' + esc(r.name) + '（' + esc(r.checkin_code) + ' · ' + STATUS_META[r.status].label + '）</option>'; }).join("") +
                 '</select>' +
               '</div>'
             : '<div class="cm-mp-card">暂无参会记录</div>';
         } else {
           bodyHtml =
-            '<div class="cm-mp-card">' +
+            '<div class="cm-mp-card cm-stagger" style="--i:0;">' +
               '<div style="font-weight:700;font-size:14px;">AI 会务问答</div>' +
               '<div style="display:flex;gap:6px;margin-top:8px;">' +
-                '<input id="mp-ai-q" class="cm-input" style="flex:1;min-width:0;background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" value="' + esc(state.mpAiQuestion) + '" />' +
+                '<input data-bind="mp-ai-q" class="cm-input" style="flex:1;min-width:0;background:var(--mp-soft);color:var(--mp-ink);border-color:var(--mp-border);" value="' + esc(state.mpAiQuestion) + '" />' +
                 '<button class="cm-btn cm-btn-sm" style="background:var(--mp-accent);color:var(--mp-accent-fg);border-color:var(--mp-accent);" data-action="mp-ask-ai">提问</button>' +
               '</div>' +
-              (state.mpAiAnswer
-                ? '<div style="margin-top:8px;font-size:12px;white-space:pre-line;line-height:1.5;color:var(--mp-ink);">' + esc(state.mpAiAnswer.answer) + '</div>'
-                : '') +
+              (state.mpAiAnswer ? '<div style="margin-top:8px;font-size:12px;white-space:pre-line;line-height:1.5;color:var(--mp-ink);">' + esc(state.mpAiAnswer.answer) + '</div>' : '') +
             '</div>' +
-            '<div class="cm-mp-card">' +
+            '<div class="cm-mp-card cm-stagger" style="--i:1;">' +
               '<div style="font-weight:700;font-size:14px;margin-bottom:6px;">会议资料</div>' +
               d.mats.map(function (m) {
                 return '<div style="padding:8px 0;border-top:1px solid var(--mp-border);">' +
@@ -1538,371 +2034,566 @@
                 '<button class="cm-btn cm-btn-sm" style="background:transparent;color:var(--mp-ink);border-color:var(--mp-border);" data-action="toggle-mp-theme">' + (state.mpTheme === "light" ? "夜灯" : "宣纸") + '</button>' +
               '</div>' +
               '<div class="cm-mp-body">' + bodyHtml + '</div>' +
-              '<div class="cm-mp-tabbar">' +
+              '<div class="cm-mp-tabbar" data-slider-key="mp-tab">' +
+                '<div class="cm-mp-pill" data-slider-pill></div>' +
                 [["home", "首页"], ["agenda", "议程"], ["checkin", "参会签到"], ["materials", "资料与问答"]].map(function (t) {
                   return '<button class="' + (state.mpTab === t[0] ? "active" : "") + '" data-mp-tab="' + t[0] + '">' + t[1] + '</button>';
                 }).join("") +
               '</div>' +
             '</div>' +
 
-            '<section class="cm-card" style="align-self:start;">' +
-              '<h2 class="cm-h2">双端实时联动演示说明</h2>' +
-              '<p class="cm-ink2" style="margin:8px 0 12px;">右侧是与 Web 主办方工作台共享同一份实时数据的微信小程序参会端原型，方便评委和团队直接体验完整会务闭环：</p>' +
-              '<div class="cm-list-item"><strong>1. 在线报名防重</strong><p class="cm-muted" style="margin:3px 0 0;">在手机端「首页」填写报名提交后，立即生成新签到码并切换到「参会签到」展示电子证；切回 Web 端报名名单即可看到该参会人。若使用已存在的邮箱提交，会按后端规则拦截重复报名（409）。</p></div>' +
-              '<div class="cm-list-item"><strong>2. 议程收藏与冲突提示</strong><p class="cm-muted" style="margin:3px 0 0;">在手机端「议程」同时收藏「分论坛 A」和「青年学者海报交流」，顶部自动出现时间重叠提醒。</p></div>' +
-              '<div class="cm-list-item"><strong>3. 现场核销状态同步</strong><p class="cm-muted" style="margin:3px 0 0;">在 Web 端核销台输入 CF-100002 或扫码载荷核销后，再切回小程序「参会签到」，电子证徽章实时更新为「已签到」。</p></div>' +
-              '<div class="cm-list-item"><strong>4. 双主题切换</strong><p class="cm-muted" style="margin:3px 0 0;">点击手机右上角「夜灯 / 宣纸」，预览小程序端日间宣纸与夜间墨韵两套皮肤。</p></div>' +
-              '<div style="margin-top:14px;"><button class="cm-btn cm-btn-primary" data-action="switch-web">返回 Web 主办方工作台</button></div>' +
+            '<section class="cm-panel" style="align-self:start;">' +
+              '<h2 class="cm-h2">双端实时联动演示</h2>' +
+              '<p class="cm-ink2" style="margin:0;">小程序参会端与 Web 主办方工作台共享同一份状态，底栏切换带弹簧滑动高亮块，电子参会证带朱砂落印动画：</p>' +
+              '<div class="cm-card">' +
+                '<div class="cm-list-item"><strong>1. 在线报名防重</strong><p class="cm-muted" style="margin:3px 0 0;">手机端提交报名立即生成签到码并跳到电子证；切回 Web 端报名名单即刻可见。</p></div>' +
+                '<div class="cm-list-item"><strong>2. 议程收藏与冲突提醒</strong><p class="cm-muted" style="margin:3px 0 0;">同时收藏「分论坛 A」与「青年学者海报交流」，顶部自动弹出时间重叠提醒。</p></div>' +
+                '<div class="cm-list-item"><strong>3. 核销朱砂落印同步</strong><p class="cm-muted" style="margin:3px 0 0;">在 Web 端「弹出核销看板」核销 CF-100002 后切回此处，电子证自动盖上朱砂印章。</p></div>' +
+              '</div>' +
+              '<div><button class="cm-btn cm-btn-primary" data-action="switch-web">返回 Web 主办方工作台</button></div>' +
             '</section>' +
           '</div>'
         );
       }
 
-      function renderDrawer() {
-        if (!state.aiOpen) return "";
-        const historyHtml = state.aiHistory.length
-          ? state.aiHistory.map(function (entry) {
-              return '<div style="margin-bottom:14px;">' +
-                '<div style="font-size:13px;font-weight:600;padding:8px 11px;background:var(--cm-accent-soft);color:var(--cm-accent);border-radius:10px;">' + esc(entry.q) + '</div>' +
-                (entry.res.fallback_reason ? '<div class="cm-banner-msg cm-banner-warn" style="font-size:12px;">已触发安全回退：' + esc(entry.res.fallback_reason) + '</div>' : '') +
-                '<div style="font-size:13px;margin-top:8px;white-space:pre-line;line-height:1.55;">' + esc(entry.res.answer) + '</div>' +
-                '<div style="margin-top:6px;">' +
-                  entry.res.source_cards.map(function (c) {
-                    return '<div class="cm-source-card" data-jump-tab="' + c.tab + '">' +
-                      '<div style="display:flex;justify-content:space-between;font-size:12px;"><strong>' + esc(ROLE_LABELS[c.kind] || c.kind) + '</strong><span style="color:var(--cm-accent);">跳转查看 →</span></div>' +
-                      '<div class="cm-muted" style="margin-top:2px;">' + esc(c.title) + '</div>' +
-                      '</div>';
+      function renderMain() {
+        const conf = getConf();
+        const d = getConfData();
+        const viewKey = state.clientMode + ":" + state.webTab + ":" + state.uiState + ":" + state.activeConfCode;
+        const animateView = viewKey !== lastViewKey;
+        lastViewKey = viewKey;
+
+        if (state.clientMode === "mp") {
+          slotMain.innerHTML = '<div class="' + (animateView ? 'cm-animate-view' : '') + '">' + renderMiniprogram(conf, d) + '</div>';
+          syncSliders(slotMain);
+          return;
+        }
+
+        const navItems = [
+          ["overview", "总览看板", ""],
+          ["sessions", "议程编排", d.stats.session_count],
+          ["registrations", "报名名单", d.stats.registration_count],
+          ["checkin", "核销签到台", d.stats.checked_in_count + "/" + d.stats.registration_count],
+          ["resources", "资料与公告", d.stats.material_count + d.stats.announcement_count]
+        ];
+        const overlay = renderStateOverlay();
+        const inner = overlay || (
+          state.webTab === "overview" ? renderOverview(conf, d)
+          : state.webTab === "sessions" ? '<section class="cm-card">' + renderSessionsBody(d, false) + '</section>'
+          : state.webTab === "registrations" ? '<section class="cm-card">' + renderRegistrationsBody(d, false) + '</section>'
+          : state.webTab === "checkin" ? renderCheckinBody(d)
+          : renderResourcesBody(d, false)
+        );
+
+        slotMain.innerHTML =
+          '<div class="cm-shell">' +
+            '<aside class="cm-nav-rail">' +
+              '<nav class="cm-nav-card" aria-label="主办方功能导航">' +
+                '<div class="cm-nav-list" data-slider-key="nav">' +
+                  '<div class="cm-nav-pill" data-slider-pill></div>' +
+                  navItems.map(function (n) {
+                    return '<button class="cm-nav-btn' + (state.webTab === n[0] ? " active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-nav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
                   }).join("") +
                 '</div>' +
-              '</div>';
-            }).join("")
-          : '<p class="cm-muted" style="text-align:center;padding:30px 10px;">基于当前会议真实数据生成有据回答，可点击下方快捷问题体验引用来源卡片与页面跳转。</p>';
+                '<div class="cm-nav-foot">' + esc(state.activeConfCode) + ' 为虚构模拟数据，左侧导航始终在视口中部悬浮停靠。</div>' +
+              '</nav>' +
+            '</aside>' +
+            '<main class="cm-panel' + (animateView ? ' cm-animate-view' : '') + '">' + inner + '</main>' +
+          '</div>';
+        syncSliders(slotMain);
+      }
 
-        return '<div class="cm-drawer-backdrop" data-close-drawer="1">' +
-          '<aside class="cm-drawer" onclick="event.stopPropagation()">' +
-            '<div style="padding:14px 18px;border-bottom:1px solid var(--cm-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<div><h3 class="cm-h3">AI 会务助手</h3><div class="cm-muted">离线有据模式（offline_grounded）</div></div>' +
-              '<button class="cm-btn cm-btn-sm" data-action="close-ai">关闭</button>' +
+      function renderCmdbarShell() {
+        slotCmdbar.innerHTML =
+          '<div class="cm-cmd-wrap" id="cmd-wrap">' +
+            '<div id="cmd-popover-host"></div>' +
+            '<div class="cm-cmd-pill">' +
+              '<span aria-hidden="true" style="color:var(--cm-muted);font-size:14px;">⌕</span>' +
+              '<input id="cmd-input" class="cm-cmd-input" placeholder="快速搜索参会人、议程或执行操作…" autocomplete="off" />' +
+              '<span class="cm-kbd">Ctrl+K</span>' +
             '</div>' +
-            '<div style="padding:10px 18px;border-bottom:1px solid var(--cm-border);font-size:12px;">' +
-              '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--cm-ink2);">' +
-                '<input type="checkbox" id="ai-fallback-toggle"' + (state.aiSimulateFallback ? " checked" : "") + ' /> 模拟云端模型超时自动回退（fallback_reason）' +
-              '</label>' +
-            '</div>' +
-            '<div style="flex:1;overflow-y:auto;padding:16px 18px;">' + historyHtml + '</div>' +
-            '<div style="padding:12px 18px;border-top:1px solid var(--cm-border);display:flex;flex-direction:column;gap:8px;">' +
-              '<div class="cm-toolbar">' +
-                ["有哪些议程安排？", "在哪里签到核销？", "有哪些资料可下载？", "最新公告是什么？"].map(function (q) {
-                  return '<button class="cm-btn cm-btn-sm" data-ai-preset="' + esc(q) + '">' + esc(q) + '</button>';
-                }).join("") +
-              '</div>' +
-              '<div style="display:flex;gap:8px;">' +
-                '<input class="cm-input" id="ai-input" style="flex:1;" value="' + esc(state.aiQuestion) + '" placeholder="问议程、签到或资料…" />' +
-                '<button class="cm-btn cm-btn-primary" data-action="ask-ai">发送</button>' +
-              '</div>' +
-            '</div>' +
-          '</aside>' +
+          '</div>';
+      }
+
+      function renderCmdPopover() {
+        const wrap = document.getElementById("cmd-wrap");
+        const host = document.getElementById("cmd-popover-host");
+        if (!wrap || !host) return;
+        wrap.classList.toggle("focused", state.cmdFocused);
+        if (!state.cmdFocused) { host.innerHTML = ""; return; }
+
+        const q = state.cmdQuery.trim().toLowerCase();
+        const d = getConfData();
+        const items = [];
+
+        const actions = [
+          { label: "弹出核销签到看板", meta: "悬浮看板", cmd: "board:checkin" },
+          { label: "弹出议程编排看板", meta: "悬浮看板", cmd: "board:sessions" },
+          { label: "导出 CSV 花名册", meta: "UTF-8 BOM", cmd: "action:csv" },
+          { label: "打开 AI 会务助手", meta: "右侧抽屉", cmd: "action:ai" },
+          { label: state.clientMode === "web" ? "切换至小程序参会端" : "返回 Web 主办方端", meta: "双端联动", cmd: "action:toggle-client" }
+        ];
+        actions.forEach(function (a) {
+          if (!q || a.label.toLowerCase().includes(q)) items.push(a);
+        });
+        d.regs.forEach(function (r) {
+          if (!q || (r.name + r.checkin_code + r.organization).toLowerCase().includes(q)) {
+            items.push({ label: r.name + "（" + r.checkin_code + "）", meta: STATUS_META[r.status].label, cmd: "reg:" + r.checkin_code });
+          }
+        });
+        d.sessions.forEach(function (s) {
+          if (q && (s.title + s.speaker + s.room).toLowerCase().includes(q)) {
+            items.push({ label: s.title, meta: s.room, cmd: "board:sessions" });
+          }
+        });
+
+        host.innerHTML = '<div class="cm-cmd-popover">' +
+          (items.slice(0, 7).map(function (it) {
+            return '<button class="cm-cmd-item" data-cmd="' + esc(it.cmd) + '"><span>' + esc(it.label) + '</span><span class="cm-muted">' + esc(it.meta) + '</span></button>';
+          }).join("") || '<div class="cm-muted" style="padding:10px;text-align:center;">未匹配到结果</div>') +
         '</div>';
       }
 
-      function renderModal() {
-        const m = state.modal;
-        if (!m) return "";
-        let content = "";
-
-        if (m.type === "unlock") {
-          content =
-            '<h3 class="cm-h2">解锁主办方管理权限</h3>' +
-            '<p class="cm-muted" style="margin:6px 0 0;">' + esc(m.pendingHint || "请输入主办方口令以解锁创建会议、议程增删改、资料与公告发布及状态变更。") + '</p>' +
-            '<div class="cm-field"><label>主办方口令（X-Organizer-Token）</label><input class="cm-input" id="unlock-token" type="password" placeholder="默认演示口令：ptu-demo-2026" value="" /></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;">' +
-              '<button class="cm-btn" data-action="fill-demo-token">填入演示口令</button>' +
-              '<button class="cm-btn" data-action="close-modal">取消</button>' +
-              '<button class="cm-btn cm-btn-primary" data-action="submit-unlock">校验解锁</button>' +
-            '</div>';
-        } else if (m.type === "add-conf") {
-          content =
-            '<h3 class="cm-h2">新建学术会议</h3>' +
-            '<div class="cm-field"><label>会议码（大写字母/数字/短横线）</label><input class="cm-input" id="conf-code" placeholder="例如 PTU-2027" /></div>' +
-            '<div class="cm-field"><label>会议标题</label><input class="cm-input" id="conf-title" placeholder="例如 2027 PTU 软件工程论坛" /></div>' +
-            '<div class="cm-field"><label>会议场地</label><input class="cm-input" id="conf-venue" value="PTU 紫霄学术报告厅" /></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>开始日期</label><input class="cm-input" id="conf-start" type="date" value="2027-05-15" /></div><div class="cm-field"><label>结束日期</label><input class="cm-input" id="conf-end" type="date" value="2027-05-16" /></div></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-conf">创建会议</button></div>';
-        } else if (m.type === "session-form") {
-          const s = m.session || { title: "", speaker: "", affiliation: "", track: "主会场", room: "", start_time: "2026-12-29 09:00", end_time: "2026-12-29 10:30", abstract: "", sort_order: 5 };
-          content =
-            '<h3 class="cm-h2">' + (m.session ? "编辑议程" : "新增议程") + '</h3>' +
-            '<div class="cm-field"><label>议程标题</label><input class="cm-input" id="sf-title" value="' + esc(s.title) + '" /></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>讲者</label><input class="cm-input" id="sf-speaker" value="' + esc(s.speaker) + '" /></div><div class="cm-field"><label>所属机构</label><input class="cm-input" id="sf-aff" value="' + esc(s.affiliation) + '" /></div></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>专题</label><input class="cm-input" id="sf-track" value="' + esc(s.track) + '" /></div><div class="cm-field"><label>场地</label><input class="cm-input" id="sf-room" value="' + esc(s.room) + '" /></div></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>开始时间</label><input class="cm-input cm-num" id="sf-start" value="' + esc(s.start_time) + '" /></div><div class="cm-field"><label>结束时间</label><input class="cm-input cm-num" id="sf-end" value="' + esc(s.end_time) + '" /></div></div>' +
-            '<div class="cm-field"><label>排序值（0 到 9999）</label><input class="cm-input cm-num" id="sf-order" type="number" value="' + esc(s.sort_order) + '" /></div>' +
-            '<div class="cm-field"><label>摘要</label><textarea class="cm-textarea" id="sf-abs">' + esc(s.abstract) + '</textarea></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-session">' + (m.session ? "保存修改" : "添加议程") + '</button></div>';
-        } else if (m.type === "del-session") {
-          content =
-            '<h3 class="cm-h2">确认删除议程</h3>' +
-            '<p class="cm-ink2" style="margin:8px 0 0;">将删除「' + esc(m.session.title) + '」。已关联的会议资料不会被删除，其关联议程将自动置空（ON DELETE SET NULL）。</p>' +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-danger" data-action="confirm-del-session">确认删除</button></div>';
-        } else if (m.type === "add-reg") {
-          content =
-            '<h3 class="cm-h2">模拟新增报名</h3>' +
-            '<div class="cm-field"><label>姓名</label><input class="cm-input" id="rf-name" placeholder="例如 沈书言" /></div>' +
-            '<div class="cm-field"><label>单位/院系</label><input class="cm-input" id="rf-org" placeholder="例如 PTU 信息工程学院（虚构）" /></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>身份</label><input class="cm-input" id="rf-role" value="参会学生" /></div><div class="cm-field"><label>虚构联系方式</label><input class="cm-input" id="rf-contact" placeholder="demo@demo.ptu.edu" /></div></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-reg">提交报名</button></div>';
-        } else if (m.type === "qr") {
-          const r = m.reg;
-          if (r.status === "cancelled") {
-            content =
-              '<h3 class="cm-h2">无法生成签到二维码</h3>' +
-              '<div class="cm-banner-msg cm-banner-bad" style="margin-top:12px;">' + esc(r.name) + '（' + esc(r.checkin_code) + '）的报名已取消，后端接口返回 409 Conflict。</div>' +
-              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn cm-btn-primary" data-action="close-modal">知道了</button></div>';
-          } else {
-            const payload = "CONFMIND:" + r.conference_code + ":" + r.checkin_code;
-            content =
-              '<div style="text-align:center;">' +
-                '<h3 class="cm-h2">' + esc(r.name) + ' 的电子签到码</h3>' +
-                '<div style="margin:14px auto;">' + makeQrSvg(payload, 190) + '</div>' +
-                '<div class="cm-num" style="font-size:15px;font-weight:700;">' + esc(payload) + '</div>' +
-                '<p class="cm-muted" style="margin-top:6px;">当前状态：' + STATUS_META[r.status].label + ' · 对应后端 GET .../qrcode</p>' +
-                '<div class="cm-toolbar" style="justify-content:center;margin-top:14px;"><button class="cm-btn" data-action="send-qr-to-desk" data-payload="' + esc(payload) + '">填入签到台核销</button><button class="cm-btn cm-btn-primary" data-action="close-modal">关闭</button></div>' +
-              '</div>';
-          }
-        } else if (m.type === "status") {
-          const toLabel = m.targetStatus === "cancelled" ? "取消报名" : "恢复报名";
-          content =
-            '<h3 class="cm-h2">' + toLabel + ' · ' + esc(m.reg.name) + '</h3>' +
-            '<p class="cm-muted" style="margin:6px 0 0;">变更将写入 registration_audits 审计流水。</p>' +
-            '<div class="cm-field"><label>变更原因（可选）</label><input class="cm-input" id="st-reason" placeholder="例如 行程调整申请改期" /></div>' +
-            '<div class="cm-field"><label>操作人</label><input class="cm-input" id="st-op" value="会务管理员" /></div>' +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-status">确认' + toLabel + '</button></div>';
-        } else if (m.type === "add-mat") {
-          const d = getConfData();
-          content =
-            '<h3 class="cm-h2">发布会议资料</h3>' +
-            '<div class="cm-field"><label>资料标题</label><input class="cm-input" id="mf-title" placeholder="例如 分论坛 A 演示文稿" /></div>' +
-            '<div class="cm-grid-equal"><div class="cm-field"><label>分类</label><select class="cm-select" id="mf-cat"><option value="slides">slides 讲义</option><option value="handbook">handbook 手册</option><option value="paper">paper 论文</option><option value="poster">poster 海报</option></select></div><div class="cm-field"><label>大小</label><input class="cm-input" id="mf-size" value="3.1 MB" /></div></div>' +
-            '<div class="cm-field"><label>链接（仅允许 /、http://、https://）</label><input class="cm-input" id="mf-url" value="/materials/demo-slides.pdf" /></div>' +
-            '<div class="cm-field"><label>关联议程（可选）</label><select class="cm-select" id="mf-ses"><option value="">不关联具体议程</option>' + d.sessions.map(function (s) { return '<option value="' + s.id + '">' + esc(s.title) + '</option>'; }).join("") + '</select></div>' +
-            '<div class="cm-field"><label>简介</label><textarea class="cm-textarea" id="mf-sum"></textarea></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-mat">发布资料</button></div>';
-        } else if (m.type === "add-ann") {
-          content =
-            '<h3 class="cm-h2">发布会议公告</h3>' +
-            '<div class="cm-field"><label>公告标题</label><input class="cm-input" id="af-title" placeholder="例如 茶歇地点调整提醒" /></div>' +
-            '<div class="cm-field"><label>级别</label><select class="cm-select" id="af-level"><option value="info">普通 (info)</option><option value="important">重要 (important)</option></select></div>' +
-            '<div class="cm-field"><label>正文</label><textarea class="cm-textarea" id="af-body"></textarea></div>' +
-            (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
-            '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-ann">发布公告</button></div>';
-        }
-
-        return '<div class="cm-modal-backdrop" data-close-modal="1"><div class="cm-modal" onclick="event.stopPropagation()">' + content + '</div></div>';
-      }
-
-      function render() {
-        app.setAttribute("data-skin", state.skin);
-        const conf = getConf();
+      function renderOverlays() {
         const d = getConfData();
+        let html = "";
 
-        const topbar =
-          '<header class="cm-topbar"><div class="cm-topbar-inner">' +
-            '<div class="cm-brand">' +
-              '<div class="cm-logo">CM</div>' +
-              '<div><h1 class="cm-brand-title">智会通 ConfMind 原型</h1><p class="cm-brand-sub">PTU 学术会议双端交互评审稿</p></div>' +
-            '</div>' +
-            '<div class="cm-controls">' +
-              '<div class="cm-seg">' +
-                '<button class="' + (state.clientMode === "web" ? "active" : "") + '" data-client="web">Web 主办方工作台</button>' +
-                '<button class="' + (state.clientMode === "mp" ? "active" : "") + '" data-client="mp">小程序参会端预览</button>' +
-              '</div>' +
-              '<select class="cm-select" id="conf-switch">' +
-                state.conferences.map(function (c) { return '<option value="' + esc(c.code) + '"' + (c.code === state.activeConfCode ? " selected" : "") + '>' + esc(c.code) + '</option>'; }).join("") +
-              '</select>' +
-              '<button class="cm-btn cm-btn-sm" data-action="open-add-conf">新建会议</button>' +
-              '<select class="cm-select" id="skin-switch" aria-label="主题皮肤">' +
-                SKINS.map(function (s) { return '<option value="' + s.id + '"' + (s.id === state.skin ? " selected" : "") + '>' + s.name + '</option>'; }).join("") +
-              '</select>' +
-              (state.clientMode === "web"
-                ? '<select class="cm-select" id="uistate-switch" aria-label="界面状态预览">' +
-                    [["normal", "正常态"], ["loading", "加载态"], ["empty", "空状态"], ["error", "异常重试态"]].map(function (u) {
-                      return '<option value="' + u[0] + '"' + (u[0] === state.uiState ? " selected" : "") + '>' + u[1] + '</option>';
-                    }).join("") +
-                  '</select>'
-                : '') +
-              '<button class="cm-btn cm-btn-sm ' + (state.organizerUnlocked ? "cm-btn-ok" : "") + '" data-action="toggle-auth">' + (state.organizerUnlocked ? "主办方已解锁" : "口令未解锁") + '</button>' +
-              '<button class="cm-btn cm-btn-sm cm-btn-primary" data-action="open-ai">AI 助手</button>' +
-            '</div>' +
-          '</div></header>';
+        // 1. Centered Zoom-In Floating Interactive Board
+        if (state.board) {
+          const bKey = state.board.type;
+          const anim = bKey !== lastBoardKey;
+          lastBoardKey = bKey;
+          const bBody = bKey === "checkin" ? renderCheckinBody(d)
+            : bKey === "sessions" ? renderSessionsBody(d, true)
+            : bKey === "registrations" ? renderRegistrationsBody(d, true)
+            : renderResourcesBody(d, true);
 
-        let mainContent = "";
-        if (state.clientMode === "mp") {
-          mainContent = renderMiniprogram(conf, d);
+          html += '<div class="cm-board-backdrop' + (anim ? ' cm-animate-backdrop' : '') + '" data-close-board="1">' +
+            '<section class="cm-board' + (anim ? ' cm-animate-board' : '') + '" onclick="event.stopPropagation()" aria-label="' + esc(BOARD_TITLES[bKey]) + '">' +
+              '<header class="cm-board-head">' +
+                '<div><h2 class="cm-h2">' + esc(BOARD_TITLES[bKey]) + '</h2><div class="cm-muted">悬浮交互看板 · 总览数据在背后实时同步更新</div></div>' +
+                '<div class="cm-toolbar">' +
+                  '<button class="cm-btn cm-btn-sm" data-expand-board="' + bKey + '">展开为独立分栏</button>' +
+                  '<button class="cm-close-btn" data-action="close-board" aria-label="关闭看板">×</button>' +
+                '</div>' +
+              '</header>' +
+              '<div class="cm-board-body">' + bBody + '</div>' +
+            '</section>' +
+          '</div>';
         } else {
-          const navItems = [
-            ["overview", "总览看板", ""],
-            ["sessions", "议程编排", d.stats.session_count],
-            ["registrations", "报名名单", d.stats.registration_count],
-            ["checkin", "核销签到台", d.stats.checked_in_count + "/" + d.stats.registration_count],
-            ["resources", "资料与公告", d.stats.material_count + d.stats.announcement_count]
-          ];
-          const overlay = renderStateOverlay();
-          const viewHtml = overlay || (
-            state.webTab === "overview" ? renderOverview(conf, d)
-            : state.webTab === "sessions" ? renderSessions(d)
-            : state.webTab === "registrations" ? renderRegistrations(d)
-            : state.webTab === "checkin" ? renderCheckin(d)
-            : renderResources(d)
-          );
-          mainContent =
-            '<div class="cm-shell">' +
-              '<nav class="cm-nav" aria-label="主办方功能导航">' +
-                navItems.map(function (n) {
-                  return '<button class="' + (state.webTab === n[0] ? "active" : "") + '" data-nav="' + n[0] + '"><span>' + n[1] + '</span>' + (n[2] !== "" ? '<span class="cm-nav-count">' + esc(n[2]) + '</span>' : '') + '</button>';
-                }).join("") +
-                '<div class="cm-sim-note">当前 ' + esc(state.activeConfCode) + ' 及参会记录均为虚构模拟数据，仅用于界面原型评审。</div>' +
-              '</nav>' +
-              '<main class="cm-main">' + viewHtml + '</main>' +
-            '</div>';
+          lastBoardKey = "";
         }
 
-        app.innerHTML =
-          topbar +
-          mainContent +
-          renderDrawer() +
-          renderModal() +
-          (state.toast ? '<div class="cm-toast">' + esc(state.toast) + '</div>' : "");
+        // 2. AI Slide-over Drawer
+        if (state.aiOpen) {
+          const historyHtml = state.aiHistory.length
+            ? state.aiHistory.map(function (entry) {
+                return '<div style="margin-bottom:14px;">' +
+                  '<div style="font-size:13px;font-weight:600;padding:8px 11px;background:var(--cm-accent-soft);color:var(--cm-accent);border-radius:11px;">' + esc(entry.q) + '</div>' +
+                  (entry.res.fallback_reason ? '<div class="cm-banner-msg cm-banner-warn" style="font-size:12px;">已触发安全回退：' + esc(entry.res.fallback_reason) + '</div>' : '') +
+                  '<div style="font-size:13px;margin-top:8px;white-space:pre-line;line-height:1.55;">' + esc(entry.res.answer) + '</div>' +
+                  entry.res.source_cards.map(function (c) {
+                    return '<div class="cm-source-card" data-jump-board="' + esc(c.board || "") + '">' +
+                      '<div style="display:flex;justify-content:space-between;font-size:12px;"><strong>' + esc(ROLE_LABELS[c.kind] || c.kind) + '</strong><span style="color:var(--cm-accent);">' + (c.board ? '弹出看板 →' : '查看总览') + '</span></div>' +
+                      '<div class="cm-muted" style="margin-top:2px;">' + esc(c.title) + '</div>' +
+                    '</div>';
+                  }).join("") +
+                '</div>';
+              }).join("")
+            : '<p class="cm-muted" style="text-align:center;padding:30px 10px;">基于当前会议实时数据生成有据回答，点击来源卡片直接弹出对应交互看板。</p>';
+
+          html += '<div class="cm-drawer-backdrop cm-animate-backdrop" data-close-drawer="1">' +
+            '<aside class="cm-drawer cm-animate-drawer" onclick="event.stopPropagation()">' +
+              '<div style="padding:14px 18px;border-bottom:1px solid var(--cm-border);display:flex;align-items:center;justify-content:space-between;">' +
+                '<div><h3 class="cm-h3">AI 会务助手</h3><div class="cm-muted">离线有据模式（offline_grounded）</div></div>' +
+                '<button class="cm-close-btn" data-action="close-ai" aria-label="关闭助手">×</button>' +
+              '</div>' +
+              '<div style="padding:10px 18px;border-bottom:1px solid var(--cm-border);font-size:12px;">' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--cm-ink2);"><input type="checkbox" data-bind="ai-fallback-toggle"' + (state.aiSimulateFallback ? " checked" : "") + ' /> 模拟云端模型超时自动回退</label>' +
+              '</div>' +
+              '<div style="flex:1;overflow-y:auto;padding:16px 18px;">' + historyHtml + '</div>' +
+              '<div style="padding:12px 18px;border-top:1px solid var(--cm-border);display:flex;flex-direction:column;gap:8px;">' +
+                '<div class="cm-toolbar">' +
+                  ["有哪些议程安排？", "在哪里签到核销？", "有哪些资料可下载？", "最新公告是什么？"].map(function (q) {
+                    return '<button class="cm-btn cm-btn-sm" data-ai-preset="' + esc(q) + '">' + esc(q) + '</button>';
+                  }).join("") +
+                '</div>' +
+                '<div style="display:flex;gap:8px;">' +
+                  '<input class="cm-input" data-bind="ai-input" style="flex:1;" value="' + esc(state.aiQuestion) + '" placeholder="问议程、签到或资料…" />' +
+                  '<button class="cm-btn cm-btn-primary" data-action="ask-ai">发送</button>' +
+                '</div>' +
+              '</div>' +
+            '</aside>' +
+          '</div>';
+        }
+
+        // 3. Action Modals
+        if (state.modal) {
+          const m = state.modal;
+          let content = "";
+          if (m.type === "unlock") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">解锁主办方管理权限</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<p class="cm-muted" style="margin:6px 0 0;">' + esc(m.pendingHint || "请输入主办方口令以解锁写操作与花名册导出。") + '</p>' +
+              '<div class="cm-field"><label>主办方口令（X-Organizer-Token）</label><input class="cm-input" id="unlock-token" type="password" placeholder="默认演示口令：ptu-demo-2026" /></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="fill-demo-token">填入演示口令</button><button class="cm-btn cm-btn-primary" data-action="submit-unlock">校验解锁</button></div>';
+          } else if (m.type === "add-conf") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">新建学术会议</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<div class="cm-field"><label>会议码（大写字母/数字/短横线）</label><input class="cm-input" id="conf-code" placeholder="例如 PTU-2027" /></div>' +
+              '<div class="cm-field"><label>会议标题</label><input class="cm-input" id="conf-title" placeholder="例如 2027 PTU 软件工程论坛" /></div>' +
+              '<div class="cm-field"><label>会议场地</label><input class="cm-input" id="conf-venue" value="PTU 紫霄学术报告厅" /></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>开始日期</label><input class="cm-input" id="conf-start" type="date" value="2027-05-15" /></div><div class="cm-field"><label>结束日期</label><input class="cm-input" id="conf-end" type="date" value="2027-05-16" /></div></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-conf">创建会议</button></div>';
+          } else if (m.type === "session-form") {
+            const s = m.session || { title: "", speaker: "", affiliation: "", track: "主会场", room: "", start_time: "2026-12-29 09:00", end_time: "2026-12-29 10:30", abstract: "", sort_order: 5 };
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">' + (m.session ? "编辑议程" : "新增议程") + '</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<div class="cm-field"><label>议程标题</label><input class="cm-input" id="sf-title" value="' + esc(s.title) + '" /></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>讲者</label><input class="cm-input" id="sf-speaker" value="' + esc(s.speaker) + '" /></div><div class="cm-field"><label>所属机构</label><input class="cm-input" id="sf-aff" value="' + esc(s.affiliation) + '" /></div></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>专题</label><input class="cm-input" id="sf-track" value="' + esc(s.track) + '" /></div><div class="cm-field"><label>场地</label><input class="cm-input" id="sf-room" value="' + esc(s.room) + '" /></div></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>开始时间</label><input class="cm-input cm-num" id="sf-start" value="' + esc(s.start_time) + '" /></div><div class="cm-field"><label>结束时间</label><input class="cm-input cm-num" id="sf-end" value="' + esc(s.end_time) + '" /></div></div>' +
+              '<div class="cm-field"><label>排序值（0 到 9999）</label><input class="cm-input cm-num" id="sf-order" type="number" value="' + esc(s.sort_order) + '" /></div>' +
+              '<div class="cm-field"><label>摘要</label><textarea class="cm-textarea" id="sf-abs">' + esc(s.abstract) + '</textarea></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-session">' + (m.session ? "保存修改" : "添加议程") + '</button></div>';
+          } else if (m.type === "del-session") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">确认删除议程</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<p class="cm-ink2" style="margin:10px 0 0;">将删除「' + esc(m.session.title) + '」。已关联资料不会被删除，其关联议程将自动置空。</p>' +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-danger" data-action="confirm-del-session">确认删除</button></div>';
+          } else if (m.type === "add-reg") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">模拟新增报名</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<div class="cm-field"><label>姓名</label><input class="cm-input" id="rf-name" placeholder="例如 沈书言" /></div>' +
+              '<div class="cm-field"><label>单位/院系</label><input class="cm-input" id="rf-org" placeholder="例如 PTU 信息工程学院（虚构）" /></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>身份</label><input class="cm-input" id="rf-role" value="参会学生" /></div><div class="cm-field"><label>虚构联系方式</label><input class="cm-input" id="rf-contact" placeholder="demo@demo.ptu.edu" /></div></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-reg">提交报名</button></div>';
+          } else if (m.type === "qr") {
+            const r = m.reg;
+            if (r.status === "cancelled") {
+              content =
+                '<div class="cm-row-between"><h3 class="cm-h2">无法生成签到二维码</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+                '<div class="cm-banner-msg cm-banner-bad" style="margin-top:12px;">' + esc(r.name) + '（' + esc(r.checkin_code) + '）的报名已取消，后端返回 409 Conflict。</div>';
+            } else {
+              const payload = "CONFMIND:" + r.conference_code + ":" + r.checkin_code;
+              content =
+                '<div class="cm-row-between"><h3 class="cm-h2">电子参会票据</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+                '<div style="margin-top:14px;">' + renderTicket(r, false) + '</div>' +
+                '<div class="cm-toolbar" style="justify-content:center;margin-top:14px;"><button class="cm-btn cm-btn-primary" data-action="send-qr-to-desk" data-payload="' + esc(payload) + '">填入核销看板</button></div>';
+            }
+          } else if (m.type === "status") {
+            const toLabel = m.targetStatus === "cancelled" ? "取消报名" : "恢复报名";
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">' + toLabel + ' · ' + esc(m.reg.name) + '</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<p class="cm-muted" style="margin:6px 0 0;">变更将写入 registration_audits 审计流水。</p>' +
+              '<div class="cm-field"><label>变更原因（可选）</label><input class="cm-input" id="st-reason" placeholder="例如 行程调整申请改期" /></div>' +
+              '<div class="cm-field"><label>操作人</label><input class="cm-input" id="st-op" value="会务管理员" /></div>' +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-status">确认' + toLabel + '</button></div>';
+          } else if (m.type === "add-mat") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">发布会议资料</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<div class="cm-field"><label>资料标题</label><input class="cm-input" id="mf-title" placeholder="例如 分论坛 A 演示文稿" /></div>' +
+              '<div class="cm-grid-equal"><div class="cm-field"><label>分类</label><select class="cm-select" id="mf-cat"><option value="slides">slides 讲义</option><option value="handbook">handbook 手册</option><option value="paper">paper 论文</option><option value="poster">poster 海报</option></select></div><div class="cm-field"><label>大小</label><input class="cm-input" id="mf-size" value="3.1 MB" /></div></div>' +
+              '<div class="cm-field"><label>链接（仅允许 /、http://、https://）</label><input class="cm-input" id="mf-url" value="/materials/demo-slides.pdf" /></div>' +
+              '<div class="cm-field"><label>关联议程（可选）</label><select class="cm-select" id="mf-ses"><option value="">不关联具体议程</option>' + d.sessions.map(function (s) { return '<option value="' + s.id + '">' + esc(s.title) + '</option>'; }).join("") + '</select></div>' +
+              '<div class="cm-field"><label>简介</label><textarea class="cm-textarea" id="mf-sum"></textarea></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-mat">发布资料</button></div>';
+          } else if (m.type === "add-ann") {
+            content =
+              '<div class="cm-row-between"><h3 class="cm-h2">发布会议公告</h3><button class="cm-close-btn" data-action="close-modal">×</button></div>' +
+              '<div class="cm-field"><label>公告标题</label><input class="cm-input" id="af-title" placeholder="例如 茶歇地点调整提醒" /></div>' +
+              '<div class="cm-field"><label>级别</label><select class="cm-select" id="af-level"><option value="info">普通 (info)</option><option value="important">重要 (important)</option></select></div>' +
+              '<div class="cm-field"><label>正文</label><textarea class="cm-textarea" id="af-body"></textarea></div>' +
+              (m.error ? '<div class="cm-banner-msg cm-banner-bad">' + esc(m.error) + '</div>' : '') +
+              '<div class="cm-toolbar" style="justify-content:flex-end;margin-top:16px;"><button class="cm-btn" data-action="close-modal">取消</button><button class="cm-btn cm-btn-primary" data-action="submit-ann">发布公告</button></div>';
+          }
+
+          html += '<div class="cm-modal-backdrop cm-animate-backdrop" data-close-modal="1"><div class="cm-modal cm-animate-board" onclick="event.stopPropagation()">' + content + '</div></div>';
+        }
+
+        slotOverlays.innerHTML = html;
+        syncSliders(slotOverlays);
       }
 
-      app.addEventListener("input", function (e) {
-        const id = e.target.id;
-        if (id === "session-q") {
-          state.sessionFilter.q = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const el = document.getElementById("session-q");
-          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-        } else if (id === "reg-q") {
-          state.regFilter.q = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const el = document.getElementById("reg-q");
-          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-        } else if (id === "checkin-input") {
-          state.checkinInput = e.target.value;
-        } else if (id === "checkin-op") {
-          state.checkinOperator = e.target.value;
-        } else if (id === "ai-input") {
-          state.aiQuestion = e.target.value;
-        } else if (id === "mp-name") {
-          state.mpRegForm.name = e.target.value;
-        } else if (id === "mp-org") {
-          state.mpRegForm.org = e.target.value;
-        } else if (id === "mp-contact") {
-          state.mpRegForm.contact = e.target.value;
-        } else if (id === "mp-ai-q") {
-          state.mpAiQuestion = e.target.value;
+      function renderToasts() {
+        slotToasts.innerHTML = state.toasts.map(function (t, idx) {
+          const iconColor = t.kind === "ok" ? "var(--cm-ok)" : t.kind === "warn" ? "var(--cm-warn)" : "var(--cm-bad)";
+          return '<div class="cm-toast-card" style="--depth:' + idx + ';">' +
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+              '<div style="display:flex;gap:8px;align-items:flex-start;">' +
+                '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" style="flex-shrink:0;margin-top:1px;">' +
+                  '<circle cx="10" cy="10" r="8.5" stroke="' + iconColor + '" stroke-width="1.6"/>' +
+                  (t.kind === "ok"
+                    ? '<path class="cm-check-path" d="M6.2 10.3l2.5 2.5 5-5.2" stroke="' + iconColor + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+                    : '<path d="M10 6.2v4.6M10 13.8v.1" stroke="' + iconColor + '" stroke-width="1.8" stroke-linecap="round"/>') +
+                '</svg>' +
+                '<div><div style="font-size:13px;font-weight:600;">' + esc(t.title) + '</div>' + (t.detail ? '<div class="cm-muted" style="margin-top:1px;">' + esc(t.detail) + '</div>' : '') + '</div>' +
+              '</div>' +
+              (t.actionLabel ? '<button class="cm-btn cm-btn-sm" data-toast-action="' + t.id + '">' + esc(t.actionLabel) + '</button>' : '') +
+            '</div>' +
+            '<div class="cm-toast-bar" style="background:' + iconColor + ';"></div>' +
+          '</div>';
+        }).join("");
+      }
+
+      function renderAll() {
+        app.setAttribute("data-skin", state.skin);
+        renderTopbar();
+        renderMain();
+        renderOverlays();
+        renderToasts();
+      }
+
+      // Keyboard shortcuts: Ctrl/Cmd+K or / focuses command pill, Escape closes top overlay
+      document.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const el = document.getElementById("cmd-input");
+          if (el) { el.focus(); state.cmdFocused = true; renderCmdPopover(); }
+        } else if (e.key === "Escape") {
+          if (state.modal) { state.modal = null; renderOverlays(); }
+          else if (state.aiOpen) { state.aiOpen = false; renderOverlays(); }
+          else if (state.board) { state.board = null; renderOverlays(); }
+          else if (state.cmdFocused) {
+            state.cmdFocused = false;
+            const el = document.getElementById("cmd-input");
+            if (el) el.blur();
+            renderCmdPopover();
+          }
         }
       });
 
+      window.addEventListener("resize", function () { syncSliders(app); });
+
+      app.addEventListener("focusin", function (e) {
+        if (e.target.id === "cmd-input") { state.cmdFocused = true; renderCmdPopover(); }
+      });
+
+      app.addEventListener("focusout", function (e) {
+        if (e.target.id === "cmd-input") {
+          setTimeout(function () {
+            if (document.activeElement?.id !== "cmd-input") {
+              state.cmdFocused = false;
+              renderCmdPopover();
+            }
+          }, 160);
+        }
+      });
+
+      app.addEventListener("input", function (e) {
+        if (e.target.id === "cmd-input") {
+          state.cmdQuery = e.target.value;
+          renderCmdPopover();
+          return;
+        }
+        const bind = e.target.dataset.bind;
+        if (bind === "session-q") {
+          state.sessionFilter.q = e.target.value;
+          const pos = e.target.selectionStart;
+          const inBoard = Boolean(state.board);
+          if (inBoard) renderOverlays(); else renderMain();
+          const el = (inBoard ? slotOverlays : slotMain).querySelector('[data-bind="session-q"]');
+          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        } else if (bind === "reg-q") {
+          state.regFilter.q = e.target.value;
+          const pos = e.target.selectionStart;
+          const inBoard = Boolean(state.board);
+          if (inBoard) renderOverlays(); else renderMain();
+          const el = (inBoard ? slotOverlays : slotMain).querySelector('[data-bind="reg-q"]');
+          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+        } else if (bind === "checkin-input") state.checkinInput = e.target.value;
+        else if (bind === "checkin-op") state.checkinOperator = e.target.value;
+        else if (bind === "ai-input") state.aiQuestion = e.target.value;
+        else if (bind === "mp-name") state.mpRegForm.name = e.target.value;
+        else if (bind === "mp-org") state.mpRegForm.org = e.target.value;
+        else if (bind === "mp-contact") state.mpRegForm.contact = e.target.value;
+        else if (bind === "mp-ai-q") state.mpAiQuestion = e.target.value;
+      });
+
       app.addEventListener("change", function (e) {
-        const id = e.target.id;
-        if (id === "skin-switch") { state.skin = e.target.value; render(); }
-        else if (id === "uistate-switch") { state.uiState = e.target.value; render(); }
-        else if (id === "conf-switch") {
+        const bind = e.target.dataset.bind;
+        if (bind === "skin-switch") { state.skin = e.target.value; app.setAttribute("data-skin", state.skin); renderMain(); renderOverlays(); }
+        else if (bind === "uistate-switch") { state.uiState = e.target.value; renderMain(); }
+        else if (bind === "conf-switch") {
           state.activeConfCode = e.target.value;
           state.sessionFilter = { track: "全部", q: "" };
           state.regFilter = { status: "all", q: "" };
           state.checkinFeedback = null;
-          render();
-        } else if (id === "session-track") { state.sessionFilter.track = e.target.value; render(); }
-        else if (id === "checkin-method") { state.checkinMethod = e.target.value; }
-        else if (id === "sound-toggle") { state.soundEnabled = e.target.checked; }
-        else if (id === "ai-fallback-toggle") { state.aiSimulateFallback = e.target.checked; }
-        else if (id === "mp-switch-reg") { state.activeAttendeeCode = e.target.value; render(); }
+          state.board = null;
+          renderAll();
+        } else if (bind === "session-track") {
+          state.sessionFilter.track = e.target.value;
+          if (state.board) renderOverlays(); else renderMain();
+        } else if (bind === "checkin-method") state.checkinMethod = e.target.value;
+        else if (bind === "sound-toggle") state.soundEnabled = e.target.checked;
+        else if (bind === "ai-fallback-toggle") state.aiSimulateFallback = e.target.checked;
+        else if (bind === "mp-switch-reg") { state.activeAttendeeCode = e.target.value; renderMain(); }
+      });
+
+      app.addEventListener("mousedown", function (e) {
+        const cmdBtn = e.target.closest("[data-cmd]");
+        if (!cmdBtn) return;
+        e.preventDefault();
+        const cmd = cmdBtn.dataset.cmd;
+        state.cmdFocused = false;
+        state.cmdQuery = "";
+        const el = document.getElementById("cmd-input");
+        if (el) { el.value = ""; el.blur(); }
+        renderCmdPopover();
+        if (cmd.startsWith("board:")) {
+          state.clientMode = "web";
+          renderTopbar();
+          renderMain();
+          openBoard(cmd.slice(6));
+        } else if (cmd.startsWith("reg:")) {
+          state.checkinInput = cmd.slice(4);
+          state.activeAttendeeCode = cmd.slice(4);
+          state.clientMode = "web";
+          renderTopbar();
+          renderMain();
+          openBoard("checkin");
+        } else if (cmd === "action:csv") requireOrganizer(generateCsv);
+        else if (cmd === "action:ai") { state.aiOpen = true; renderOverlays(); }
+        else if (cmd === "action:toggle-client") {
+          state.clientMode = state.clientMode === "web" ? "mp" : "web";
+          state.board = null;
+          renderAll();
+        }
       });
 
       app.addEventListener("click", function (e) {
-        const t = e.target.closest("[data-action],[data-nav],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-jump-tab],[data-mp-tab],[data-mp-bookmark],[data-close-drawer],[data-close-modal]");
+        const toastAct = e.target.closest("[data-toast-action]");
+        if (toastAct) {
+          const fn = toastActions.get(Number(toastAct.dataset.toastAction));
+          if (fn) fn();
+          return;
+        }
+
+        const t = e.target.closest("[data-action],[data-nav],[data-open-board],[data-expand-board],[data-client],[data-reg-status],[data-mat-cat],[data-edit-session],[data-del-session],[data-view-qr],[data-status-modal],[data-download-mat],[data-fill-code],[data-ai-preset],[data-jump-board],[data-mp-tab],[data-mp-bookmark],[data-close-board],[data-close-drawer],[data-close-modal]");
         if (!t) return;
 
-        if (t.dataset.closeDrawer) { state.aiOpen = false; render(); return; }
-        if (t.dataset.closeModal) { state.modal = null; render(); return; }
-        if (t.dataset.client) { state.clientMode = t.dataset.client; render(); return; }
-        if (t.dataset.nav) { state.clientMode = "web"; state.webTab = t.dataset.nav; state.uiState = "normal"; render(); return; }
-        if (t.dataset.regStatus) { state.regFilter.status = t.dataset.regStatus; render(); return; }
-        if (t.dataset.matCat) { state.matCategory = t.dataset.matCat; render(); return; }
-        if (t.dataset.mpTab) { state.mpTab = t.dataset.mpTab; render(); return; }
-        if (t.dataset.fillCode) { state.checkinInput = t.dataset.fillCode; render(); return; }
-        if (t.dataset.jumpTab) { state.clientMode = "web"; state.webTab = t.dataset.jumpTab; state.aiOpen = false; render(); return; }
+        if (t.dataset.closeBoard) { state.board = null; renderOverlays(); return; }
+        if (t.dataset.closeDrawer) { state.aiOpen = false; renderOverlays(); return; }
+        if (t.dataset.closeModal) { state.modal = null; renderOverlays(); return; }
 
+        if (t.dataset.openBoard) { openBoard(t.dataset.openBoard); return; }
+        if (t.dataset.expandBoard) {
+          state.clientMode = "web";
+          state.webTab = t.dataset.expandBoard;
+          state.board = null;
+          state.uiState = "normal";
+          renderAll();
+          return;
+        }
+        if (t.dataset.client) {
+          state.clientMode = t.dataset.client;
+          state.board = null;
+          renderAll();
+          return;
+        }
+        if (t.dataset.nav) {
+          state.clientMode = "web";
+          state.webTab = t.dataset.nav;
+          state.board = null;
+          state.uiState = "normal";
+          renderTopbar();
+          renderMain();
+          renderOverlays();
+          return;
+        }
+        if (t.dataset.regStatus) {
+          state.regFilter.status = t.dataset.regStatus;
+          if (state.board) renderOverlays(); else renderMain();
+          return;
+        }
+        if (t.dataset.matCat) {
+          state.matCategory = t.dataset.matCat;
+          if (state.board) renderOverlays(); else renderMain();
+          return;
+        }
+        if (t.dataset.mpTab) { state.mpTab = t.dataset.mpTab; renderMain(); return; }
+        if (t.dataset.fillCode) {
+          state.checkinInput = t.dataset.fillCode;
+          if (state.board) renderOverlays(); else renderMain();
+          return;
+        }
+        if (t.dataset.jumpBoard !== undefined) {
+          const targetBoard = t.dataset.jumpBoard;
+          state.aiOpen = false;
+          state.clientMode = "web";
+          renderTopbar();
+          renderMain();
+          if (targetBoard) openBoard(targetBoard);
+          else renderOverlays();
+          return;
+        }
         if (t.dataset.mpBookmark) {
           const id = Number(t.dataset.mpBookmark);
           const idx = state.mpBookmarks.indexOf(id);
-          if (idx >= 0) state.mpBookmarks.splice(idx, 1);
-          else state.mpBookmarks.push(id);
-          render();
+          if (idx >= 0) state.mpBookmarks.splice(idx, 1); else state.mpBookmarks.push(id);
+          renderMain();
           return;
         }
-
         if (t.dataset.downloadMat) {
           const mat = state.materials.find(function (m) { return m.id === Number(t.dataset.downloadMat); });
-          if (mat) { mat.download_count += 1; showToast("已记录资料查阅计数（当前 " + mat.download_count + " 次）"); }
+          if (mat) {
+            mat.download_count += 1;
+            renderMain();
+            if (state.board) renderOverlays();
+            pushToast({ title: "资料查阅已计数", detail: mat.title.slice(0, 18) + " · " + mat.download_count + " 次" });
+          }
           return;
         }
-
         if (t.dataset.viewQr) {
           const reg = state.registrations.find(function (r) { return r.id === Number(t.dataset.viewQr); });
-          if (reg) { state.modal = { type: "qr", reg: reg }; render(); }
+          if (reg) { state.modal = { type: "qr", reg: reg }; renderOverlays(); }
           return;
         }
-
         if (t.dataset.editSession) {
           const ses = state.sessions.find(function (s) { return s.id === Number(t.dataset.editSession); });
-          if (ses) requireOrganizer(function () { state.modal = { type: "session-form", session: ses, error: "" }; render(); });
+          if (ses) requireOrganizer(function () { state.modal = { type: "session-form", session: ses, error: "" }; renderOverlays(); });
           return;
         }
-
         if (t.dataset.delSession) {
           const ses = state.sessions.find(function (s) { return s.id === Number(t.dataset.delSession); });
-          if (ses) requireOrganizer(function () { state.modal = { type: "del-session", session: ses }; render(); });
+          if (ses) requireOrganizer(function () { state.modal = { type: "del-session", session: ses }; renderOverlays(); });
           return;
         }
-
         if (t.dataset.statusModal) {
           const reg = state.registrations.find(function (r) { return r.id === Number(t.dataset.statusModal); });
           const target = t.dataset.targetStatus;
-          if (reg) requireOrganizer(function () { state.modal = { type: "status", reg: reg, targetStatus: target }; render(); });
+          if (reg) requireOrganizer(function () { state.modal = { type: "status", reg: reg, targetStatus: target }; renderOverlays(); });
           return;
         }
-
         if (t.dataset.aiPreset) {
           state.aiQuestion = t.dataset.aiPreset;
           state.aiHistory.unshift({ q: state.aiQuestion, res: buildAiAnswer(state.aiQuestion) });
-          render();
+          renderOverlays();
           return;
         }
 
         const act = t.dataset.action;
-        if (act === "reset-ui-state") { state.uiState = "normal"; render(); }
-        else if (act === "switch-mp") { state.clientMode = "mp"; render(); }
-        else if (act === "switch-web") { state.clientMode = "web"; render(); }
-        else if (act === "toggle-mp-theme") { state.mpTheme = state.mpTheme === "light" ? "dark" : "light"; render(); }
-        else if (act === "open-ai") { state.aiOpen = true; render(); }
-        else if (act === "close-ai") { state.aiOpen = false; render(); }
-        else if (act === "close-modal") { state.modal = null; render(); }
+        if (act === "reset-ui-state") { state.uiState = "normal"; renderMain(); }
+        else if (act === "switch-mp") { state.clientMode = "mp"; state.board = null; renderAll(); }
+        else if (act === "switch-web") { state.clientMode = "web"; renderAll(); }
+        else if (act === "toggle-mp-theme") { state.mpTheme = state.mpTheme === "light" ? "dark" : "light"; renderMain(); }
+        else if (act === "open-ai") { state.aiOpen = true; renderOverlays(); }
+        else if (act === "close-ai") { state.aiOpen = false; renderOverlays(); }
+        else if (act === "close-board") { state.board = null; renderOverlays(); }
+        else if (act === "close-modal") { state.modal = null; renderOverlays(); }
         else if (act === "toggle-auth") {
           if (state.organizerUnlocked) {
             state.organizerUnlocked = false;
-            showToast("已锁定主办方权限");
+            renderTopbar();
+            pushToast({ title: "已锁定主办方权限", detail: "受保护操作将重新校验口令", kind: "warn" });
           } else {
             state.modal = { type: "unlock", error: "" };
-            render();
+            renderOverlays();
           }
         } else if (act === "fill-demo-token") {
           const el = document.getElementById("unlock-token");
@@ -1911,32 +2602,33 @@
           const val = (document.getElementById("unlock-token")?.value || "").trim();
           if (val !== DEMO_TOKEN) {
             state.modal.error = "口令错误（返回 401）。演示口令为 ptu-demo-2026。";
-            render();
+            renderOverlays();
           } else {
             state.organizerUnlocked = true;
             state.modal = null;
-            showToast("主办方口令校验通过，已解锁管理操作");
+            renderTopbar();
+            renderOverlays();
+            pushToast({ title: "主办方已解锁", detail: "可进行增删改及 CSV 导出操作" });
           }
-        } else if (act === "export-csv") {
-          requireOrganizer(generateCsv);
-        } else if (act === "open-add-conf") {
-          requireOrganizer(function () { state.modal = { type: "add-conf", error: "" }; render(); });
-        } else if (act === "submit-conf") {
+        } else if (act === "export-csv") requireOrganizer(generateCsv);
+        else if (act === "open-add-conf") requireOrganizer(function () { state.modal = { type: "add-conf", error: "" }; renderOverlays(); });
+        else if (act === "submit-conf") {
           const code = (document.getElementById("conf-code")?.value || "").trim().toUpperCase();
           const title = (document.getElementById("conf-title")?.value || "").trim();
           const venue = (document.getElementById("conf-venue")?.value || "").trim();
           const sd = document.getElementById("conf-start")?.value || "";
           const ed = document.getElementById("conf-end")?.value || "";
-          if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code)) { state.modal.error = "会议码须为 3 到 32 位大写字母、数字或短横线。"; render(); return; }
-          if (state.conferences.some(function (c) { return c.code === code; })) { state.modal.error = "会议码已存在（返回 409）。"; render(); return; }
-          if (title.length < 2 || venue.length < 2 || ed < sd) { state.modal.error = "请填写完整标题与场地，并确保结束日期不早于开始日期。"; render(); return; }
-          state.conferences.push({ code: code, title: title, subtitle: "演示新建会议", venue: venue, start_date: sd, end_date: ed, organizer: "PTU 会务组（演示）", status: "upcoming", is_demo: true });
+          if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code)) { state.modal.error = "会议码须为 3 到 32 位大写字母、数字或短横线。"; renderOverlays(); return; }
+          if (state.conferences.some(function (c) { return c.code === code; })) { state.modal.error = "会议码已存在（返回 409）。"; renderOverlays(); return; }
+          if (title.length < 2 || venue.length < 2 || ed < sd) { state.modal.error = "请填写完整标题与场地，并确保结束日期不早于开始日期。"; renderOverlays(); return; }
+          state.conferences.push({ code, title, venue, start_date: sd, end_date: ed, organizer: "PTU 会务组（演示）", status: "upcoming", is_demo: true });
           state.activeConfCode = code;
           state.modal = null;
-          showToast("已创建会议 " + code);
-        } else if (act === "open-add-session") {
-          requireOrganizer(function () { state.modal = { type: "session-form", session: null, error: "" }; render(); });
-        } else if (act === "submit-session") {
+          state.board = null;
+          renderAll();
+          pushToast({ title: "会议已创建", detail: code });
+        } else if (act === "open-add-session") requireOrganizer(function () { state.modal = { type: "session-form", session: null, error: "" }; renderOverlays(); });
+        else if (act === "submit-session") {
           const title = (document.getElementById("sf-title")?.value || "").trim();
           const speaker = (document.getElementById("sf-speaker")?.value || "").trim();
           const affiliation = (document.getElementById("sf-aff")?.value || "").trim();
@@ -1946,39 +2638,39 @@
           const end_time = (document.getElementById("sf-end")?.value || "").trim();
           const sort_order = Number(document.getElementById("sf-order")?.value || 0);
           const abstract = (document.getElementById("sf-abs")?.value || "").trim();
-          if (!title || !speaker || !room || !start_time || !end_time) { state.modal.error = "标题、讲者、场地与起止时间均为必填。"; render(); return; }
-          if (end_time <= start_time) { state.modal.error = "结束时间必须晚于开始时间。"; render(); return; }
-          if (state.modal.session) {
-            Object.assign(state.modal.session, { title, speaker, affiliation, track, room, start_time, end_time, sort_order, abstract });
-            showToast("已更新议程");
-          } else {
-            state.sessions.push({ id: ++state.seqId, conference_code: state.activeConfCode, title, speaker, affiliation, track, room, start_time, end_time, sort_order, abstract });
-            showToast("已新增议程");
-          }
+          if (!title || !speaker || !room || !start_time || !end_time) { state.modal.error = "标题、讲者、场地与起止时间均为必填。"; renderOverlays(); return; }
+          if (end_time <= start_time) { state.modal.error = "结束时间必须晚于开始时间。"; renderOverlays(); return; }
+          const edited = Boolean(state.modal.session);
+          if (edited) Object.assign(state.modal.session, { title, speaker, affiliation, track, room, start_time, end_time, sort_order, abstract });
+          else state.sessions.push({ id: ++state.seqId, conference_code: state.activeConfCode, title, speaker, affiliation, track, room, start_time, end_time, sort_order, abstract });
           state.modal = null;
-          render();
+          renderMain();
+          renderOverlays();
+          pushToast({ title: edited ? "议程已更新" : "议程已新增", detail: title.slice(0, 18) });
         } else if (act === "confirm-del-session") {
           const targetId = state.modal.session.id;
           state.sessions = state.sessions.filter(function (s) { return s.id !== targetId; });
           state.materials.forEach(function (m) { if (m.session_id === targetId) m.session_id = null; });
           state.modal = null;
-          showToast("已删除议程，关联资料已自动保留");
-        } else if (act === "open-add-reg") {
-          state.modal = { type: "add-reg", error: "" };
-          render();
-        } else if (act === "submit-reg") {
+          renderMain();
+          renderOverlays();
+          pushToast({ title: "议程已删除", detail: "关联资料已保留并解除绑定", kind: "warn" });
+        } else if (act === "open-add-reg") { state.modal = { type: "add-reg", error: "" }; renderOverlays(); }
+        else if (act === "submit-reg") {
           const name = (document.getElementById("rf-name")?.value || "").trim();
           const org = (document.getElementById("rf-org")?.value || "").trim();
           const role = (document.getElementById("rf-role")?.value || "").trim() || "参会代表";
           const contact = (document.getElementById("rf-contact")?.value || "").trim();
-          if (!name || contact.length < 3) { state.modal.error = "请填写姓名和有效联系方式。"; render(); return; }
+          if (!name || contact.length < 3) { state.modal.error = "请填写姓名和有效联系方式。"; renderOverlays(); return; }
           const dup = state.registrations.find(function (r) { return r.conference_code === state.activeConfCode && r.contact.toLowerCase() === contact.toLowerCase(); });
-          if (dup) { state.modal.error = "该联系方式已完成报名（409），已有签到码：" + dup.checkin_code; render(); return; }
+          if (dup) { state.modal.error = "该联系方式已完成报名（409），已有签到码：" + dup.checkin_code; renderOverlays(); return; }
           const newCode = "CF-" + (100000 + Math.floor(Math.random() * 899999));
           state.registrations.unshift({ id: ++state.seqId, conference_code: state.activeConfCode, name, organization: org, role, contact, checkin_code: newCode, status: "registered", created_at: nowStamp(), checked_in_at: null, method: null, operator: null });
           state.activeAttendeeCode = newCode;
           state.modal = null;
-          showToast("报名成功，签到码 " + newCode);
+          renderMain();
+          renderOverlays();
+          pushToast({ title: "报名成功", detail: name + " · 签到码 " + newCode });
         } else if (act === "submit-status") {
           const reg = state.modal.reg;
           const prev = reg.status;
@@ -1990,76 +2682,82 @@
             state.audits.unshift({ at: nowTime(), name: reg.name, from: prev, to: target, reason, operator: op });
           }
           state.modal = null;
-          showToast(target === "cancelled" ? "已取消报名并写入审计流水" : "已恢复报名并写入审计流水");
+          renderMain();
+          renderOverlays();
+          pushToast({ title: target === "cancelled" ? "报名已取消" : "报名已恢复", detail: "已写入审计流水", kind: target === "cancelled" ? "warn" : "ok" });
         } else if (act === "send-qr-to-desk") {
           state.checkinInput = t.dataset.payload;
           state.checkinMethod = "qr";
-          state.webTab = "checkin";
           state.modal = null;
-          render();
+          openBoard("checkin");
         } else if (act === "do-checkin") {
           executeCheckin(state.checkinInput, state.checkinMethod, state.checkinOperator);
-          render();
-        } else if (act === "open-add-mat") {
-          requireOrganizer(function () { state.modal = { type: "add-mat", error: "" }; render(); });
-        } else if (act === "submit-mat") {
+          renderMain();
+          if (state.board) renderOverlays();
+        } else if (act === "open-add-mat") requireOrganizer(function () { state.modal = { type: "add-mat", error: "" }; renderOverlays(); });
+        else if (act === "submit-mat") {
           const title = (document.getElementById("mf-title")?.value || "").trim();
           const category = document.getElementById("mf-cat")?.value || "slides";
           const file_size = (document.getElementById("mf-size")?.value || "").trim();
           const file_url = (document.getElementById("mf-url")?.value || "").trim();
           const sesVal = document.getElementById("mf-ses")?.value || "";
           const summary = (document.getElementById("mf-sum")?.value || "").trim();
-          if (!title || !file_url) { state.modal.error = "标题与链接必填。"; render(); return; }
+          if (!title || !file_url) { state.modal.error = "标题与链接必填。"; renderOverlays(); return; }
           if (!(file_url.startsWith("/") || file_url.startsWith("http://") || file_url.startsWith("https://")) || file_url.startsWith("//")) {
-            state.modal.error = "链接仅允许站内 / 路径或 HTTP(S) 地址，已拒绝不安全协议。";
-            render();
+            state.modal.error = "链接仅允许站内 / 路径或 HTTP(S) 地址。";
+            renderOverlays();
             return;
           }
           state.materials.unshift({ id: ++state.seqId, conference_code: state.activeConfCode, session_id: sesVal ? Number(sesVal) : null, title, category, file_url, file_size, summary, download_count: 0 });
           state.modal = null;
-          showToast("已发布会议资料");
-        } else if (act === "open-add-ann") {
-          requireOrganizer(function () { state.modal = { type: "add-ann", error: "" }; render(); });
-        } else if (act === "submit-ann") {
+          renderMain();
+          renderOverlays();
+          pushToast({ title: "资料已发布", detail: title.slice(0, 18) });
+        } else if (act === "open-add-ann") requireOrganizer(function () { state.modal = { type: "add-ann", error: "" }; renderOverlays(); });
+        else if (act === "submit-ann") {
           const title = (document.getElementById("af-title")?.value || "").trim();
           const level = document.getElementById("af-level")?.value || "info";
           const body = (document.getElementById("af-body")?.value || "").trim();
-          if (!title || !body) { state.modal.error = "标题与正文均为必填。"; render(); return; }
+          if (!title || !body) { state.modal.error = "标题与正文均为必填。"; renderOverlays(); return; }
           state.announcements.unshift({ id: ++state.seqId, conference_code: state.activeConfCode, title, body, level, published_at: nowStamp() });
           state.modal = null;
-          showToast("已发布公告，已同步至总览与小程序端");
+          renderMain();
+          renderOverlays();
+          pushToast({ title: "公告已发布", detail: "已同步至总览与小程序端" });
         } else if (act === "ask-ai") {
           if (!state.aiQuestion.trim()) return;
           state.aiHistory.unshift({ q: state.aiQuestion.trim(), res: buildAiAnswer(state.aiQuestion.trim()) });
-          render();
+          renderOverlays();
         } else if (act === "mp-register") {
           const { name, org, contact } = state.mpRegForm;
           if (!name.trim() || contact.trim().length < 3) {
             state.mpRegFeedback = { ok: false, msg: "请填写姓名与联系方式（至少 3 位）" };
-            render();
+            renderMain();
             return;
           }
           const dup = state.registrations.find(function (r) { return r.conference_code === state.activeConfCode && r.contact.toLowerCase() === contact.trim().toLowerCase(); });
           if (dup) {
             state.mpRegFeedback = { ok: false, msg: "该联系方式已报名（409），已有签到码：" + dup.checkin_code };
-            render();
+            renderMain();
             return;
           }
           const code = "CF-" + (100000 + Math.floor(Math.random() * 899999));
           state.registrations.unshift({ id: ++state.seqId, conference_code: state.activeConfCode, name: name.trim(), organization: org.trim() || "PTU 演示院系", role: "参会学生", contact: contact.trim(), checkin_code: code, status: "registered", created_at: nowStamp(), checked_in_at: null, method: null, operator: null });
           state.activeAttendeeCode = code;
-          state.mpRegForm = { name: "", org: "", role: "参会学生", contact: "" };
-          state.mpRegFeedback = { ok: true, msg: "报名成功！签到码 " + code + "，可前往「参会签到」查看。" };
+          state.mpRegForm = { name: "", org: "", contact: "" };
+          state.mpRegFeedback = { ok: true, msg: "报名成功！签到码 " + code };
           state.mpTab = "checkin";
-          showToast("小程序报名已同步至 Web 报名名单");
+          renderMain();
+          pushToast({ title: "小程序报名成功", detail: code + " 已同步至 Web 报名名单" });
         } else if (act === "mp-ask-ai") {
           if (!state.mpAiQuestion.trim()) return;
           state.mpAiAnswer = buildAiAnswer(state.mpAiQuestion.trim());
-          render();
+          renderMain();
         }
       });
 
-      render();
+      renderCmdbarShell();
+      renderAll();
     })();
   </script>
 </body>
