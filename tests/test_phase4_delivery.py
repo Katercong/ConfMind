@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from scripts import build_submission_doc, cdp_client, package_source, public_demo
-from scripts.demo_video import bgm_gen, script_data, tts_gen
+from scripts.demo_video import bgm_gen, compose, script_data, tts_gen
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BANNED_SCHOOL_NAME = "\u8386\u7530\u5b66\u9662"
@@ -316,3 +316,109 @@ def test_capture_uses_v1_organizer_token_and_web_v2_selectors() -> None:
         '[data-testid="open-muse-btn"]',
     ):
         assert selector in capture_src, f"Missing expected Web v2 selector: {selector}"
+
+
+def test_demo_video_storyboard_plain_language_and_layouts() -> None:
+    assert script_data.DEFAULT_TTS_RATE == "+2%"
+    assert "mobile" in script_data.LAYOUT_GEOMETRY
+    assert any(s.layout == "mobile" for s in script_data.SCENES)
+    assert any(s.layout == "dual" for s in script_data.SCENES)
+
+    banned_jargon = (
+        "幂等",
+        "SQLite",
+        "WAL",
+        "409",
+        "UTF-8",
+        "BOM",
+        "外键",
+        "载荷",
+        "原子操作",
+        "Ctrl+K",
+        "白底静区",
+        "纯 JS",
+        "Canvas",
+    )
+    for scene in script_data.SCENES:
+        joined = " ".join(
+            [
+                scene.chapter_tag,
+                scene.title,
+                scene.subtitle,
+                *(b.text for b in scene.beats),
+                *(b.step_title for b in scene.beats),
+                *(b.step_desc for b in scene.beats),
+            ]
+        )
+        for term in banned_jargon:
+            assert term not in joined, f"Jargon term '{term}' found in scene {scene.id}"
+
+
+def test_tts_invalidates_changed_text_or_rate(tmp_path: Path) -> None:
+    mp3 = tmp_path / "b0.mp3"
+    wav = tmp_path / "b0.wav"
+    raw_wav = tmp_path / "b0_raw.wav"
+    mp3.write_bytes(b"ID3" + b"\x11" * 2048)
+    _write_dummy_wav(wav, 1.0)
+    prev = {
+        "index": 0,
+        "engine": "edge-tts",
+        "voice": script_data.DEFAULT_TTS_VOICE,
+        "text": "旧解说文案。",
+        "rate": "+8%",
+    }
+    assert tts_gen._is_cached_beat_valid(
+        force=False,
+        target_engine="edge-tts",
+        target_voice=script_data.DEFAULT_TTS_VOICE,
+        final_wav=wav,
+        raw_mp3=mp3,
+        raw_wav=raw_wav,
+        prev_beat=prev,
+        expected_text="旧解说文案。",
+        expected_rate="+8%",
+    )
+    assert not tts_gen._is_cached_beat_valid(
+        force=False,
+        target_engine="edge-tts",
+        target_voice=script_data.DEFAULT_TTS_VOICE,
+        final_wav=wav,
+        raw_mp3=mp3,
+        raw_wav=raw_wav,
+        prev_beat=prev,
+        expected_text="新解说文案。",
+        expected_rate="+8%",
+    )
+    assert not tts_gen._is_cached_beat_valid(
+        force=False,
+        target_engine="edge-tts",
+        target_voice=script_data.DEFAULT_TTS_VOICE,
+        final_wav=wav,
+        raw_mp3=mp3,
+        raw_wav=raw_wav,
+        prev_beat=prev,
+        expected_text="旧解说文案。",
+        expected_rate="+2%",
+    )
+
+
+def test_compose_regenerates_stale_short_bgm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bgm_wav = tmp_path / "bgm.wav"
+    _write_dummy_wav(bgm_wav, 2.0)
+    generated: list[float] = []
+
+    def fake_gen(out_path: Path, duration_sec: float) -> Path:
+        generated.append(duration_sec)
+        _write_dummy_wav(out_path, duration_sec)
+        return out_path
+
+    monkeypatch.setattr(compose, "generate_ambient_bgm", fake_gen)
+    monkeypatch.setattr(compose, "probe_duration", lambda p: 2.0)
+
+    compose._ensure_bgm(bgm_wav, total_dur=10.0)
+    assert generated == [11.5]
+
+    generated.clear()
+    monkeypatch.setattr(compose, "probe_duration", lambda p: 15.0)
+    compose._ensure_bgm(bgm_wav, total_dur=10.0)
+    assert generated == []

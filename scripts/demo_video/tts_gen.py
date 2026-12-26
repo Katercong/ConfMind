@@ -186,6 +186,8 @@ def _is_cached_beat_valid(
     raw_mp3: Path,
     raw_wav: Path,
     prev_beat: dict | None,
+    expected_text: str | None = None,
+    expected_rate: str | None = None,
 ) -> bool:
     if force or not final_wav.is_file() or final_wav.stat().st_size <= 0:
         return False
@@ -195,6 +197,10 @@ def _is_cached_beat_valid(
             return False
         prev_voice = prev_beat.get("voice")
         if prev_voice and prev_voice != target_voice:
+            return False
+        if expected_text is not None and prev_beat.get("text") and prev_beat.get("text") != expected_text:
+            return False
+        if expected_rate is not None and prev_beat.get("rate") and prev_beat.get("rate") != expected_rate:
             return False
     if target_engine == "edge-tts":
         if raw_wav.is_file():
@@ -244,6 +250,8 @@ def generate_all_tts(
                 raw_mp3=raw_mp3,
                 raw_wav=raw_wav,
                 prev_beat=prev_beat,
+                expected_text=beat.text,
+                expected_rate=rate,
             ):
                 spoken = prepare_tts_text(beat.text)
                 if target_engine == "edge-tts":
@@ -271,6 +279,8 @@ def generate_all_tts(
                     "text": beat.text,
                     "engine": target_engine,
                     "voice": target_voice,
+                    "rate": rate,
+                    "pauseAfter": beat.pause_after,
                     "localStart": round(local_t, 3),
                     "localEnd": round(speak_end, 3),
                     "duration": round(dur, 3),
@@ -340,7 +350,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Microsoft YaHei,36,&H00FFFFFF,&H000000FF,&H001B1815,&HAA181512,1,0,0,0,100,100,1,0,3,2,0,2,80,80,34,1
+Style: Default,Microsoft YaHei,34,&H00FFFFFF,&H000000FF,&H001B1815,&HAA181512,1,0,0,0,100,100,1,0,3,2,0,2,80,80,20,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

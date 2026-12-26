@@ -429,7 +429,7 @@ class ChromeCdpSession:
         self,
         text_substring: str,
         *,
-        selector: str = "button, a, [role='tab'], [role='radio'], uni-view, view, uni-text, text",
+        selector: str = "button, uni-button, a, [role='tab'], [role='radio'], uni-view, view, uni-text, text",
         exact: bool = False,
         wait_ms: int = 400,
     ) -> bool:
@@ -442,18 +442,20 @@ class ChromeCdpSession:
             const r = el.getBoundingClientRect();
             return r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0;
           }});
-          const hit = visible.find(el => {{
+          const matches = visible.filter(el => {{
             const t = (el.innerText || el.textContent || '').trim();
             return exact ? t === target : t.includes(target);
           }});
-          if (!hit) return null;
+          if (!matches.length) return null;
+          // Prefer innermost matching element (avoid clicking outer uni-view card containers)
+          const hit = matches.find(el => !matches.some(other => other !== el && el.contains(other))) || matches[0];
           hit.scrollIntoView({{ block: 'center', inline: 'center' }});
           const r = hit.getBoundingClientRect();
           const x = Math.round(r.left + r.width / 2);
           const y = Math.round(r.top + r.height / 2);
           if (window.__cmCursorRipple) window.__cmCursorRipple(x, y);
           hit.click();
-          return {{ x, y, text: (hit.innerText || '').trim().slice(0, 40) }};
+          return {{ x, y, tag: hit.tagName, text: (hit.innerText || '').trim().slice(0, 40) }};
         }})();
         """
         hit = self.eval_js(js)
@@ -496,7 +498,14 @@ class ChromeCdpSession:
           const key = {json.dumps(placeholder_substr)};
           const val = {json.dumps(value)};
           const inputs = Array.from(document.querySelectorAll('input, textarea'));
-          const el = inputs.find(i => (i.getAttribute('placeholder') || '').includes(key));
+          const el = inputs.find(i => {{
+            const ph = i.getAttribute('placeholder') || '';
+            if (ph.includes(key)) return true;
+            const wrap = i.closest('.uni-input-wrapper, .uni-textarea-wrapper, uni-input, uni-textarea');
+            if (!wrap) return false;
+            const sib = wrap.querySelector('.uni-input-placeholder, .uni-textarea-placeholder, .input-placeholder');
+            return !!sib && (sib.textContent || '').includes(key);
+          }});
           if (!el) return false;
           el.focus();
           const proto = el.tagName === 'TEXTAREA'
@@ -511,6 +520,42 @@ class ChromeCdpSession:
         }})();
         """
         return bool(self.eval_js(js))
+
+    def fill_by_selector(self, selector: str, value: str, *, wait_ms: int = 120) -> bool:
+        js = f"""
+        (() => {{
+          const el = document.querySelector({json.dumps(selector)});
+          const val = {json.dumps(value)};
+          if (!el) return false;
+          el.scrollIntoView({{ block: 'center', inline: 'center' }});
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {{
+            const x = Math.round(r.left + r.width / 2);
+            const y = Math.round(r.top + r.height / 2);
+            if (window.__cmCursorMove) window.__cmCursorMove(x, y);
+            if (window.__cmCursorRipple) window.__cmCursorRipple(x, y);
+          }}
+          el.focus();
+          const proto = el.tagName === 'TEXTAREA'
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
+          const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+          if (setter) setter.call(el, val);
+          else el.value = val;
+          el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+          el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+          return true;
+        }})();
+        """
+        ok = bool(self.eval_js(js))
+        if wait_ms > 0:
+            time.sleep(wait_ms / 1000.0)
+        return ok
+
+    def smooth_scroll_to(self, y: int, *, wait_ms: int = 450) -> None:
+        self.eval_js(f"window.scrollTo({{ top: {int(y)}, behavior: 'smooth' }});")
+        if wait_ms > 0:
+            time.sleep(wait_ms / 1000.0)
 
 
 class FrameClipRecorder:
@@ -672,8 +717,8 @@ def start_isolated_servers(
                     affiliation="PTU 人工智能研究院",
                     track="智能体评测",
                     room="紫霄报告厅 B204",
-                    start_time="2026-06-18 14:30",
-                    end_time="2026-06-18 16:00",
+                    start_time="2026-12-28 14:30",
+                    end_time="2026-12-28 16:00",
                     abstract="面向高校场景的大模型评测基准与安全护栏实践（演示重叠议程）。",
                     sort_order=50,
                 ),

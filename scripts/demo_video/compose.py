@@ -1,4 +1,4 @@
-"""Composite backdrops, live captures, headers, BGM, and ASS subtitles into final 1080p MP4."""
+"""Composite backdrops, live captures, headers, step guides, BGM, and ASS subtitles into 1080p MP4."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from scripts.demo_video.script_data import (
     VIDEO_HEIGHT,
     VIDEO_WIDTH,
 )
+from scripts.demo_video.tts_gen import probe_duration
 
 
 def _run_ffmpeg(cmd: list[str], *, cwd: Path | None = None) -> None:
@@ -21,24 +22,41 @@ def _run_ffmpeg(cmd: list[str], *, cwd: Path | None = None) -> None:
         raise RuntimeError(f"ffmpeg failed ({res.returncode}): {res.stderr[-1600:]}")
 
 
+def _ensure_bgm(bgm_wav: Path, total_dur: float) -> None:
+    """Regenerate ambient BGM if missing or shorter than required video duration."""
+    min_needed = total_dur + 0.5
+    if bgm_wav.is_file():
+        try:
+            if probe_duration(bgm_wav) >= min_needed:
+                return
+        except (subprocess.SubprocessError, ValueError, OSError):
+            pass
+    generate_ambient_bgm(bgm_wav, total_dur + 1.5)
+
+
 def _render_card_segment(scene_meta: dict, cards_dir: Path, out_mp4: Path) -> None:
     dur = float(scene_meta["duration"])
     sid = scene_meta["id"]
-    if sid == "01_intro":
-        beats = scene_meta["beats"]
-        split = float(beats[0]["localEnd"]) + 0.16 if beats else dur * 0.45
-        split = max(2.0, min(dur - 2.0, split))
-        fade_d = 0.55
+    pair_map = {
+        "01_intro": ("card_01_intro_a.png", "card_01_intro_b.png", 0.40, 0.35),
+        "09_outro": ("card_09_outro_a.png", "card_09_outro_b.png", 0.35, 0.65),
+    }
+    if sid in pair_map:
+        img_a, img_b, fade_in, fade_out = pair_map[sid]
+        beats = scene_meta.get("beats", [])
+        split = float(beats[0]["localEnd"]) - 0.10 if beats else dur * 0.48
+        split = max(1.5, min(dur - 1.5, split))
+        fade_d = 0.45
         vf = (
             f"[0:v]scale={VIDEO_WIDTH}:{VIDEO_HEIGHT},fps={VIDEO_FPS},format=yuv420p,setsar=1[va];"
             f"[1:v]scale={VIDEO_WIDTH}:{VIDEO_HEIGHT},fps={VIDEO_FPS},format=yuv420p,setsar=1[vb];"
             f"[va][vb]xfade=transition=fade:duration={fade_d:.3f}:offset={split:.3f},"
-            f"fade=t=in:st=0:d=0.40,fade=t=out:st={max(0.0, dur - 0.35):.3f}:d=0.35[v]"
+            f"fade=t=in:st=0:d={fade_in:.2f},fade=t=out:st={max(0.0, dur - fade_out):.3f}:d={fade_out:.2f}[v]"
         )
         _run_ffmpeg([
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-loop", "1", "-t", f"{split + fade_d:.3f}", "-i", str(cards_dir / "card_01_intro_a.png"),
-            "-loop", "1", "-t", f"{max(1.0, dur - split):.3f}", "-i", str(cards_dir / "card_01_intro_b.png"),
+            "-loop", "1", "-t", f"{split + fade_d:.3f}", "-i", str(cards_dir / img_a),
+            "-loop", "1", "-t", f"{max(1.0, dur - split):.3f}", "-i", str(cards_dir / img_b),
             "-filter_complex", vf, "-map", "[v]", "-an", "-t", f"{dur:.3f}", "-r", str(VIDEO_FPS),
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", str(out_mp4),
         ])
@@ -46,11 +64,11 @@ def _render_card_segment(scene_meta: dict, cards_dir: Path, out_mp4: Path) -> No
 
     vf = (
         f"scale={VIDEO_WIDTH}:{VIDEO_HEIGHT},fps={VIDEO_FPS},format=yuv420p,setsar=1,"
-        f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0.0, dur - 0.65):.3f}:d=0.65"
+        f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0.0, dur - 0.55):.3f}:d=0.55"
     )
     _run_ffmpeg([
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-loop", "1", "-t", f"{dur:.3f}", "-i", str(cards_dir / "card_06_outro.png"),
+        "-loop", "1", "-t", f"{dur:.3f}", "-i", str(cards_dir / "card_09_outro_a.png"),
         "-vf", vf, "-an", "-t", f"{dur:.3f}", "-r", str(VIDEO_FPS),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", str(out_mp4),
     ])
@@ -75,6 +93,55 @@ def _render_web_segment(scene_meta: dict, cards_dir: Path, raw_dir: Path, out_mp
         "-i", str(raw_dir / f"{sid}_web.mp4"),
         "-loop", "1", "-t", f"{dur:.3f}", "-i", str(cards_dir / f"header_{sid}.png"),
         "-filter_complex", vf, "-map", "[v]", "-an", "-t", f"{dur:.3f}", "-r", str(VIDEO_FPS),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", str(out_mp4),
+    ])
+
+
+def _render_mobile_segment(scene_meta: dict, cards_dir: Path, raw_dir: Path, out_mp4: Path) -> None:
+    dur = float(scene_meta["duration"])
+    sid = scene_meta["id"]
+    g = LAYOUT_GEOMETRY["mobile"]
+    beats = scene_meta.get("beats", [])
+
+    inputs: list[str] = [
+        "-loop", "1", "-t", f"{dur:.3f}", "-i", str(cards_dir / "bg_mobile_light.png"),
+        "-i", str(raw_dir / f"{sid}_mobile.mp4"),
+        "-loop", "1", "-t", f"{dur:.3f}", "-i", str(cards_dir / f"header_{sid}.png"),
+    ]
+    filter_parts: list[str] = [
+        f"[0:v]scale={VIDEO_WIDTH}:{VIDEO_HEIGHT},fps={VIDEO_FPS},format=rgba[bg]",
+        f"[1:v]fps={VIDEO_FPS},scale={g['mob_w']}:{g['mob_h']},format=rgba[mob]",
+        f"[2:v]fps={VIDEO_FPS},format=rgba[hdr]",
+        f"[bg][mob]overlay={g['mob_x']}:{g['mob_y']}:eof_action=repeat[s1]",
+        "[s1][hdr]overlay=0:0:eof_action=repeat[s2]",
+    ]
+    prev_label = "s2"
+    for idx, beat in enumerate(beats):
+        step_png = cards_dir / f"steps_{sid}_b{idx}.png"
+        if not step_png.is_file():
+            continue
+        in_idx = 3 + idx
+        inputs.extend(["-loop", "1", "-t", f"{dur:.3f}", "-i", str(step_png)])
+        step_start = 0.0 if idx == 0 else float(beat["localStart"])
+        step_end = dur if idx == len(beats) - 1 else float(beats[idx + 1]["localStart"])
+        step_lbl = f"st{idx}"
+        out_lbl = f"ov{idx}"
+        filter_parts.append(f"[{in_idx}:v]fps={VIDEO_FPS},format=rgba[{step_lbl}]")
+        filter_parts.append(
+            f"[{prev_label}][{step_lbl}]overlay=0:0:eof_action=repeat:"
+            f"enable='between(t,{step_start:.3f},{step_end:.3f})'[{out_lbl}]"
+        )
+        prev_label = out_lbl
+
+    filter_parts.append(
+        f"[{prev_label}]fade=t=in:st=0:d=0.30,fade=t=out:st={max(0.0, dur - 0.25):.3f}:d=0.25,"
+        "format=yuv420p,setsar=1[v]"
+    )
+    _run_ffmpeg([
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        *inputs,
+        "-filter_complex", ";".join(filter_parts),
+        "-map", "[v]", "-an", "-t", f"{dur:.3f}", "-r", str(VIDEO_FPS),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", str(out_mp4),
     ])
 
@@ -123,6 +190,8 @@ def compose_final_video(build_dir: Path, output_mp4: Path) -> Path:
             _render_card_segment(scene_meta, cards_dir, seg_mp4)
         elif layout == "web":
             _render_web_segment(scene_meta, cards_dir, raw_dir, seg_mp4)
+        elif layout == "mobile":
+            _render_mobile_segment(scene_meta, cards_dir, raw_dir, seg_mp4)
         elif layout == "dual":
             _render_dual_segment(scene_meta, cards_dir, raw_dir, seg_mp4)
         else:
@@ -153,8 +222,7 @@ def compose_final_video(build_dir: Path, output_mp4: Path) -> Path:
 
     total_dur = float(manifest["totalDuration"])
     bgm_wav = build_dir / "bgm.wav"
-    if not bgm_wav.is_file():
-        generate_ambient_bgm(bgm_wav, total_dur + 1.0)
+    _ensure_bgm(bgm_wav, total_dur)
 
     fade_out_start = max(0.0, total_dur - 3.0)
     filter_complex = (

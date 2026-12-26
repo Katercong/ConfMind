@@ -9,20 +9,21 @@ VIDEO_HEIGHT = 1080
 VIDEO_FPS = 30
 MAX_DURATION_SEC = 295.0
 DEFAULT_TTS_VOICE = "zh-CN-YunxiNeural"
-DEFAULT_TTS_RATE = "+8%"
+DEFAULT_TTS_RATE = "+2%"
 
 BANNED_SCHOOL_NAME = "\u8386\u7530\u5b66\u9662"
 LEGACY_BRAND = "Campus" + "Mind"
 
 LAYOUT_GEOMETRY: dict[str, dict[str, int]] = {
-    "web": {"web_x": 210, "web_y": 146, "web_w": 1500, "web_h": 844},
+    "web": {"web_x": 249, "web_y": 140, "web_w": 1422, "web_h": 800},
+    "mobile": {"mob_x": 1270, "mob_y": 140, "mob_w": 390, "mob_h": 780},
     "dual": {
         "web_x": 110,
-        "web_y": 168,
+        "web_y": 148,
         "web_w": 1140,
         "web_h": 768,
         "mob_x": 1420,
-        "mob_y": 168,
+        "mob_y": 148,
         "mob_w": 360,
         "mob_h": 768,
     },
@@ -33,12 +34,14 @@ LAYOUT_GEOMETRY: dict[str, dict[str, int]] = {
 class Beat:
     text: str
     pause_after: float = 0.28
+    step_title: str = ""
+    step_desc: str = ""
 
 
 @dataclass(frozen=True)
 class SceneSpec:
     id: str
-    layout: str  # "card" | "web" | "dual"
+    layout: str  # "card" | "web" | "mobile" | "dual"
     chapter_tag: str
     title: str
     subtitle: str
@@ -49,122 +52,175 @@ SCENES: tuple[SceneSpec, ...] = (
     SceneSpec(
         id="01_intro",
         layout="card",
-        chapter_tag="开篇总览",
+        chapter_tag="开篇导览",
         title="ConfMind 智会通",
-        subtitle="PTU 学术会议会务服务系统 · 网页与微信小程序双端联动",
+        subtitle="PTU 学术会议会务服务系统 · 网页与微信小程序双端协同",
         beats=(
             Beat(
-                "各位评委老师好！这是 ConfMind 智会通，面向高校学术会议场景的网页与微信小程序双端会务服务系统。",
-                pause_after=0.35,
+                "各位评委老师好！这是 ConfMind 智会通，面向高校学术会议的网页与小程序双端会务系统。",
+                pause_after=0.30,
             ),
             Beat(
-                "它用一套线上流程替代纸质表单与临时群聊，打通报名注册、议程编排、幂等签到、资料分发与有据 AI 问答全闭环。本视频全部数据均为虚构模拟数据。",
-                pause_after=0.45,
+                "它用一套线上流程替代纸质表单和临时群聊，打通筹备、签到与答疑。视频内均为虚构模拟数据。",
+                pause_after=0.40,
             ),
         ),
     ),
     SceneSpec(
         id="02_web_overview",
         layout="web",
-        chapter_tag="01 · Web 主办方工作台",
-        title="总览看板、四套皮肤与居中缩放交互看板",
-        subtitle="零隐私泄露总览 · 实时签到率圆环 · 弹窗与独立分栏一键切换",
+        chapter_tag="01 · 主办方工作台总览",
+        title="会议态势一目了然，四套书院皮肤自由切换",
+        subtitle="隐藏个人隐私 · 实时签到进度 · 弹窗查看与独立分栏一键切换",
         beats=(
             Beat(
-                "首先进入 Web 主办方工作台。总览看板聚合会议信息、演示二维码、实时报名与签到统计以及身份分布条，且不展示任何参会者联系方式。",
+                "首先进入 Web 主办方工作台。总览首页一眼看清会议详情、报名进度与实时签到率，且默认隐藏个人联系方式。",
                 pause_after=0.30,
             ),
             Beat(
-                "界面提供闽派书院、晴空玻璃、暖阳手账和书院夜灯四套主题皮肤，切换夜灯时顶栏插画同步联动，满足不同光线下的会场大屏展示。",
+                "右上角内置闽派书院、书院夜灯、晴空玻璃、暖阳手账四套皮肤，切夜灯时插画同步变夜景，适配不同会场大屏。",
                 pause_after=0.30,
             ),
             Beat(
-                "点击任意指标卡片即可居中放大弹出交互看板，处理完议程或报名后，背后总览指标实时刷新，也可以一键展开为独立分栏。",
+                "点开近期议程可在居中弹窗里快速查看，需要专注编辑时，点右上角即可一键展开为独立分栏。",
                 pause_after=0.35,
             ),
         ),
     ),
     SceneSpec(
-        id="03_dual_checkin",
-        layout="dual",
-        chapter_tag="02 · 双端实时联动",
-        title="小程序在线报名、Canvas 二维码与朱砂落印核销",
-        subtitle="防 409 重复报名 · 严格幂等签到 · 参会端状态实时同步",
-        beats=(
-            Beat(
-                "在右侧微信小程序随身端，参会者填写虚构信息提交报名，系统基于会议码与联系方式唯一约束防重复，并立即生成专属签到码。",
-                pause_after=0.30,
-            ),
-            Beat(
-                "切换至电子参会证，页面使用纯 JS 在本地画布绘制真可扫二维码，即使在深色夜灯主题下也保留白底静区，弱网会场同样清晰可扫。",
-                pause_after=0.30,
-            ),
-            Beat(
-                "主办方在 Web 端输入口令解锁管理权限后，即可在核销签到台输入签到码或扫描二维码载荷完成核销，并发点击也严格只计数一次。",
-                pause_after=0.30,
-            ),
-            Beat(
-                "核销完成后电子票据立即盖上朱砂已核销印章，右侧小程序同步刷新状态，背后总览签到率同步上升。",
-                pause_after=0.40,
-            ),
-        ),
-    ),
-    SceneSpec(
-        id="04_web_manage",
+        id="03_web_manage",
         layout="web",
-        chapter_tag="03 · 会务管理闭环",
-        title="议程排期、防注入 CSV 导出与资料原子计次",
-        subtitle="主办方口令隔离 · 审计日志留痕 · UTF-8 BOM 安全导出",
+        chapter_tag="02 · 会前筹备与后台管理",
+        title="口令隐私保护、名单导出、议程编排与课件计次",
+        subtitle="未解锁隐藏联系方式 · 表格安全导出 · 新增重叠议程 · 查阅次数实时加一",
         beats=(
             Beat(
-                "在议程管理模块，会务组可按专题和关键词筛选，并新增、编辑或删除报告，删除议程时会自动保留关联资料并置空外键。",
+                "来到报名名单页，未解锁口令前会自动隐去联系方式；输入主办方口令解锁后，才展示完整明细。",
                 pause_after=0.30,
             ),
             Beat(
-                "报名审核列表受主办方口令保护，支持状态变更审计流水与已签到锁定，并可一键导出带防公式注入保护的 CSV 名单。",
+                "会务组可按姓名快速筛选参会者，并一键导出规范的报名表格，用 Excel 打开不乱码、更安全。",
                 pause_after=0.30,
             ),
             Beat(
-                "在资料与公告中心发布课件或重要通知后，参会者每一次查阅都会通过数据库原子操作累计下载次数。",
+                "切到议程编排，既能按专题搜索，也能随时新增场次。这里新加一场下午两点半的分论坛，删改议程也不会误删关联课件。",
+                pause_after=0.30,
+            ),
+            Beat(
+                "在资料与公告中心发布课件后，每次点击查阅，下载次数都会实时准确加一。",
                 pause_after=0.35,
             ),
         ),
     ),
     SceneSpec(
-        id="05_muse_and_mp",
-        layout="dual",
-        chapter_tag="04 · AI 会务助手与冲突提醒",
-        title="智会 Muse 人工审批公告、Ctrl+K 与议程冲突巡检",
-        subtitle="离线有据问答 · 依据卡可追溯 · 隐私字段全链路过滤",
+        id="04_mp_register",
+        layout="mobile",
+        chapter_tag="03 · 参会者小程序随身端",
+        title="在线报名防重、电子参会证与深色夜灯护眼",
+        subtitle="填写信息一键报名 · 自动生成可扫二维码 · 暗光会场同样清晰",
         beats=(
             Beat(
-                "点击打开智会 Muse AI 侧栏，它基于当前会议实时统计、议程、资料与公告给出有据回答，并附上可点击跳转的来源卡片。",
+                "再看参会者微信小程序。在首页填写信息就能在线报名；同一人重复提交时系统会友好拦截，避免重复记录。",
                 pause_after=0.30,
+                step_title="填写信息，自动防重复报名",
+                step_desc="填写姓名单位即可提交，同一联系方式重复提交会自动拦截提醒",
             ),
             Beat(
-                "让 Muse 草拟会务公告后，必须经主办方人工核对并点击批准发布，才会正式写入公告列表并同步到小程序首页，同时支持底部 Ctrl+K 快捷检索。",
+                "前往电子参会证，手机本地立刻生成专属签到码和高清二维码，弱网会场也能顺畅亮码。",
                 pause_after=0.30,
+                step_title="即刻亮出电子参会证",
+                step_desc="手机本地生成专属签到码与高清二维码，到场直接亮码核销",
             ),
             Beat(
-                "在小程序端，参会者还可以收藏感兴趣的议程，当所选场次时间重叠时系统会自动弹出醒目冲突提醒，并随时通过快捷问答查询会务指引。",
-                pause_after=0.40,
+                "点右上角可在宣纸与夜灯主题间秒切，深色模式下二维码依旧保留清晰白底，暗光环境同样好扫。",
+                pause_after=0.35,
+                step_title="宣纸与夜灯双主题秒切",
+                step_desc="切换深色夜灯模式，二维码依旧保留清晰白底，暗光报告厅也能秒扫",
             ),
         ),
     ),
     SceneSpec(
-        id="06_outro",
+        id="05_dual_checkin",
+        layout="dual",
+        chapter_tag="04 · 双端实时核销联动",
+        title="主办方扫码核销、朱砂落印与双端实时同步",
+        subtitle="连点扫码不重算 · 电子票据落印 · 参会端与总览进度同步刷新",
+        beats=(
+            Beat(
+                "来到现场核销。主办方在左侧输入签到码点击立即核销，票据立刻盖上朱砂印章；就算连点两次也只计入一次，绝不算重。",
+                pause_after=0.30,
+            ),
+            Beat(
+                "同时右侧小程序刷新同步落印已核销，左侧切回总览看板，签到人数与进度环也实时上涨。",
+                pause_after=0.35,
+            ),
+        ),
+    ),
+    SceneSpec(
+        id="06_web_muse_and_search",
+        layout="web",
+        chapter_tag="05 · 快捷搜索与智会 Muse",
+        title="底部快捷搜索直达，AI 有据回答附带出处",
+        subtitle="关键词直达页面 · 真实会务数据作答 · 来源卡片一键核对",
+        beats=(
+            Beat(
+                "想快速定位议程或参会人，点开底部快捷搜索栏，输关键词即可直达目标页面。",
+                pause_after=0.30,
+            ),
+            Beat(
+                "打开右上角智会 Muse 助手，一键生成签到态势速报，每条回答都基于真实会务数据并附带出处卡片。",
+                pause_after=0.30,
+            ),
+        ),
+    ),
+    SceneSpec(
+        id="07_dual_muse_announce",
+        layout="dual",
+        chapter_tag="05 · 人工审批公告双端同步",
+        title="AI 草拟通知、主办方把关批准，小程序即时送达",
+        subtitle="绝不越权自动发送 · 人工核对一键发布 · 参会端实时刷新收到",
+        beats=(
+            Beat(
+                "让 Muse 草拟通知后，系统绝不越权乱发，必须由主办方人工核对并点击批准发布，右侧小程序才会即时同步收到新公告。",
+                pause_after=0.35,
+            ),
+        ),
+    ),
+    SceneSpec(
+        id="08_mp_conflict_and_ai",
+        layout="mobile",
+        chapter_tag="05 · 参会端冲突提醒与答疑",
+        title="收藏议程自动发现撞车，随身 AI 随时查指引",
+        subtitle="两场议程时间重叠即刻提醒 · 快捷提问查会场路线与课件资料",
+        beats=(
+            Beat(
+                "回到小程序议程页，同时收藏下午两点和刚才新增的两点半分论坛，顶部立刻弹出时间冲突提醒，避免跑错会场。",
+                pause_after=0.30,
+                step_title="收藏议程，时间撞车秒提醒",
+                step_desc="同时收藏下午两点与刚新增的两点半分论坛，顶部立刻弹出冲突提醒",
+            ),
+            Beat(
+                "切到资料与问答页，既能查阅课件，也能点快捷问题咨询签到路线，就算离线也能给出有据答复。",
+                pause_after=0.35,
+                step_title="随身 AI 问答与课件查阅",
+                step_desc="点一下快捷问题即可查签到路线与日程，附带清晰出处，离线也能答",
+            ),
+        ),
+    ),
+    SceneSpec(
+        id="09_outro",
         layout="card",
         chapter_tag="总结与致谢",
-        title="稳定、合规、可复现的双端会务方案",
-        subtitle="后端 32 项 · Web 27 项 · 小程序 12 项自动化测试全部通过",
+        title="贴合校园办会需求，稳定可复现的双端方案",
+        subtitle="网页主办方工作台 · 微信小程序参会端 · 84 项自动化验证全部通过",
         beats=(
             Beat(
-                "ConfMind 智会通已完成后端并发幂等加固、Web 主办方工作台与微信小程序参会端全链路验证，并提供一键源码合规审计与公网演示脚本。",
+                "以上就是智会通完整演示。系统已通过八十四项自动化测试与微信真机实测，稳定流畅、开箱即用。",
                 pause_after=0.35,
             ),
             Beat(
-                "感谢各位评委老师审阅与指导！",
-                pause_after=0.60,
+                "感谢各位评委老师的审阅与指导！",
+                pause_after=0.65,
             ),
         ),
     ),
@@ -173,7 +229,7 @@ SCENES: tuple[SceneSpec, ...] = (
 
 def prepare_tts_text(text: str) -> str:
     """Normalize punctuation lightly for clearer Chinese speech synthesis."""
-    return text.replace("Ctrl+K", "Control K").replace("HTTP 409", "409").replace("PTU", "P T U")
+    return text.replace("PTU", "P T U")
 
 
 def validate_storyboard() -> list[str]:
@@ -186,9 +242,18 @@ def validate_storyboard() -> list[str]:
         seen_ids.add(scene.id)
         if not scene.beats:
             errors.append(f"Scene has no beats: {scene.id}")
-        if scene.layout not in ("card", "web", "dual"):
+        if scene.layout not in ("card", "web", "mobile", "dual"):
             errors.append(f"Unsupported layout '{scene.layout}' in {scene.id}")
-        joined = " ".join([scene.chapter_tag, scene.title, scene.subtitle, *(b.text for b in scene.beats)])
+        joined = " ".join(
+            [
+                scene.chapter_tag,
+                scene.title,
+                scene.subtitle,
+                *(b.text for b in scene.beats),
+                *(b.step_title for b in scene.beats),
+                *(b.step_desc for b in scene.beats),
+            ]
+        )
         if BANNED_SCHOOL_NAME in joined:
             errors.append(f"Banned school name detected in scene {scene.id}")
         if LEGACY_BRAND.lower() in joined.lower():
