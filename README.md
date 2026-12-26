@@ -10,10 +10,10 @@
 
 | 端侧 / 阶段 | 角色定位 | 当前状态 | 能力说明 / 后续规划 |
 | :--- | :--- | :--- | :--- |
-| **后端服务**（`confmind/`） | 统一 API 与数据层（FastAPI + SQLite WAL） | **Phase 1 已全部完成** | 8 张核心数据表、并发事务加固、主办方轻量口令保护、21 个 REST 接口、纯 Python 二维码 PNG、UTF-8 BOM 防公式注入 CSV 导出、离线有据与可选云端脱敏增强 AI 问答（`pytest` 32 项通过） |
+| **后端服务**（`confmind/`） | 统一 API 与数据层（FastAPI + SQLite WAL） | **Phase 1 已全部完成** | 8 张核心数据表、并发事务加固、主办方轻量口令保护、21 个 REST 接口、纯 Python 二维码 PNG、UTF-8 BOM 防公式注入 CSV 导出、离线有据与可选云端脱敏增强 AI 问答（`pytest` 37 项通过，含 Phase 4 交付测试） |
 | **Web 主办方工作台**（`frontend/`） | 主办方 / 会务组（React 19 + Vite 6 + Tailwind v4） | **Phase 2 已全部完成并浏览器验收** | ① 4 套皮肤（闽派书院 / 晴空玻璃 / 暖阳手账 / 书院夜灯）+ Lucian 触感壳层、居中顶部横向 FLIP 弹簧导航、会议切换与新建、口令解锁会话、堆叠弹簧 Toast；<br>② 总览看板（紫霄日/夜插画、演示二维码、4 KPI、SVG 签到率环形图、身份分布条）与 4 大居中放大悬浮交互看板（议程编排 CRUD、报名审核与 CSV 导出及真实二维码电子票据、现场核销签到台含朱砂落印动画与 Web Audio 提示音、资料分发与公告发布）；<br>③ 智会 Muse AI 侧栏（文档精读模式、宽窄切换、上下文检索范围胶囊、2×2 Spaces、冲突巡检、来源跳转、公告草稿经主办方口令审批直连发布）与底部毛玻璃 `Ctrl+K` 快捷命令胶囊（`test:logic` 27 项通过，真实浏览器 E2E 与 6 项视觉修复复测全绿） |
-| **微信小程序**（`miniprogram/`） | 参会者随身端（Uni-app Vue 3） | **Phase 3 已完成（H5 实测通过）** | 4 个完整标签页（会议首页在线报名防 `409`、大会议程搜索/筛选/收藏与时间重叠冲突提醒、参会签到纯 JS `canvas` 真可扫二维码电子证与朱砂落印同步、资料分类查阅原子计次与 AI 离线有据问答+依据卡）；宣纸/夜灯双主题（含底栏图标联动与零闪烁切换）、脱敏参会名录（不含 `contact` PII）、`test:logic` 12 项与双端构建全绿（微信开发者工具真机预览待导入实测） |
-| **竞赛交付打包** | 演示与材料归档 | **Phase 4（规划中）** | 演示视频录制、说明文档生成、Cloudflare Tunnel 演示脚本、干净源码包与报名表 |
+| **微信小程序**（`miniprogram/`） | 参会者随身端（Uni-app Vue 3） | **Phase 3 已完成（H5 与真机实测通过）** | 4 个完整标签页（会议首页在线报名防 `409`、大会议程搜索/筛选/收藏与时间重叠冲突提醒、参会签到纯 JS `canvas` 真可扫二维码电子证与朱砂落印同步、资料分类查阅原子计次与 AI 离线有据问答+依据卡）；宣纸/夜灯双主题（含底栏图标联动与零闪烁切换）、脱敏参会名录（不含 `contact` PII）、`test:logic` 12 项与双端构建全绿，H5 与微信小程序真机实测通过 |
+| **竞赛交付打包**（`scripts/`） | 演示、文档与合规归档 | **Phase 4 已完成** | 一键答辩公网演示与 Cloudflare Tunnel 启动脚本、干净源码打包与合规/密钥自动审计、参数化 DOCX/PDF 作品说明文档（含实时无头截图）、≤5 分钟 1080p 双端演示视频全自动生成与质检流水线（产物默认输出至被忽略的 `outputs/`） |
 
 ## 目录结构
 
@@ -29,6 +29,13 @@ ConfMind/
 │  └─ tests/
 │     └─ logic.test.mjs      # Web 端纯逻辑单元测试
 ├─ miniprogram/              # Uni-app Vue 3 微信小程序（兼容 H5 预览）
+├─ scripts/                  # Phase 4 竞赛交付自动化脚本
+│  ├─ cdp_client.py          # 纯标准库 Chrome/Edge CDP 截图、录帧与隔离服务工具
+│  ├─ public_demo.py         # 答辩现场单端口静态+API 托管与 Cloudflare Tunnel 封装
+│  ├─ start_public_demo.ps1  # Windows 一键启动答辩公网演示脚本
+│  ├─ package_source.py      # 干净源码打包器与校名/密钥/体积自动审计
+│  ├─ build_submission_doc.py # 参数化 DOCX + LibreOffice PDF 作品说明文档生成器
+│  └─ demo_video/            # ≤5 分钟 1080p 双端演示视频自动生成流水线（TTS/BGM/录屏/合成/QA）
 ├─ docs/
 │  ├─ prototypes/
 │  │  └─ frontend-prototype.html  # 可交互产品原型（Web 工作台 + 小程序预览）
@@ -83,12 +90,31 @@ npm run build:mp-weixin   # 构建微信小程序包至 dist/build/mp-weixin
 
 使用微信开发者工具导入 `miniprogram/dist/build/mp-weixin` 即可运行模拟器与真机预览。真机环境可通过 `VITE_WECHAT_APPID` 配合 `npm run build:mp-weixin:env` 注入正式 AppID。
 
+## 竞赛交付与答辩演示命令（Phase 4）
+
+所有交付生成物默认写入 `outputs/`，中间构建缓存写入 `work/`，二者均已加入 `.gitignore`，不会污染源码仓库。正式提交前请将示例占位符 `--class-name`、`--leader-name` 替换为真实参赛信息。
+
+```powershell
+# 1. 答辩现场公网演示（检查环境 / 启动服务与可选 Cloudflare Tunnel）
+uv run python -m scripts.public_demo --check-only
+powershell -ExecutionPolicy Bypass -File .\scripts\start_public_demo.ps1
+
+# 2. 生成并审计干净源码压缩包（剔除 data/、.env、node_modules/、.venv/、outputs/、work/）
+uv run python -m scripts.package_source --class-name 演示班级 --leader-name 演示队长 --project-name 智会通ConfMind
+
+# 3. 实时截取 Web + 小程序双端界面并生成 DOCX + PDF 作品说明文档（需本机 Chrome/Edge 与 LibreOffice）
+uv run python -m scripts.build_submission_doc --class-name 演示班级 --leader-name 演示队长 --project-name 智会通ConfMind
+
+# 4. 全自动生成 ≤5 分钟 1080p 演示视频、SRT 字幕与 4x3 质检接触表（需本机 Chrome/Edge 与 ffmpeg）
+uv run python -m scripts.demo_video.run_all
+```
+
 ## 测试与代码检查
 
 ```bash
 # 后端单元测试与静态检查（仓库根目录）
 uv run pytest -q
-uv run ruff check confmind tests
+uv run ruff check confmind tests scripts
 
 # Web 端逻辑单测、类型检查与构建（仓库根目录）
 npm --prefix frontend run test:logic

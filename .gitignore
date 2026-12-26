@@ -13,5 +13,6 @@ __pycache__/
 /frontend/dist/
 /miniprogram/node_modules/
 /miniprogram/dist/
-/outputs/submission/
+/outputs/
+/work/
 *.tsbuildinfo

@@ -1,0 +1,281 @@
+"""TTS narration synthesis, exact duration manifest, SRT and styled ASS subtitle generation."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+from scripts.demo_video.script_data import (
+    DEFAULT_TTS_RATE,
+    DEFAULT_TTS_VOICE,
+    SCENES,
+    VIDEO_HEIGHT,
+    VIDEO_WIDTH,
+    prepare_tts_text,
+)
+
+AUDIO_SAMPLE_RATE = 48000
+MAX_SUB_LINE_CHARS = 26
+
+
+def probe_duration(media_path: Path) -> float:
+    out = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(media_path),
+        ],
+        text=True,
+    ).strip()
+    return float(out)
+
+
+def _synthesize_edge_tts(text: str, out_mp3: Path, voice: str, rate: str) -> bool:
+    cmd = [
+        "uvx",
+        "--from",
+        "edge-tts",
+        "edge-tts",
+        "--voice",
+        voice,
+        f"--rate={rate}",
+        "--text",
+        text,
+        "--write-media",
+        str(out_mp3),
+    ]
+    try:
+        res = subprocess.run(
+            cmd,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        )
+        return res.returncode == 0 and out_mp3.is_file() and out_mp3.stat().st_size > 1000
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
+def _synthesize_sapi_fallback(text: str, out_wav: Path) -> None:
+    safe_text = text.replace("'", "''")
+    safe_out = str(out_wav).replace("'", "''")
+    ps_script = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$zh = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'zh*' } | Select-Object -First 1; "
+        "if ($zh) { $s.SelectVoice($zh.VoiceInfo.Name) }; "
+        "$s.Rate = 1; "
+        f"$s.SetOutputToWaveFile('{safe_out}'); "
+        f"$s.Speak('{safe_text}'); "
+        "$s.Dispose()"
+    )
+    subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps_script],
+        check=True,
+        timeout=60,
+    )
+
+
+def _normalize_to_wav(src: Path, dst_wav: Path, pad_after: float) -> None:
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(src),
+            "-af",
+            f"apad=pad_dur={pad_after:.3f}",
+            "-ar",
+            str(AUDIO_SAMPLE_RATE),
+            "-ac",
+            "2",
+            "-c:a",
+            "pcm_s16le",
+            str(dst_wav),
+        ],
+        check=True,
+    )
+
+
+def _wrap_subtitle_line(text: str, limit: int = MAX_SUB_LINE_CHARS) -> str:
+    cleaned = text.strip()
+    if len(cleaned) <= limit:
+        return cleaned
+    # Split nicely near midpoint on punctuation or char boundary
+    mid = len(cleaned) // 2
+    for offset in range(min(10, mid)):
+        for pos in (mid + offset, mid - offset):
+            if 0 < pos < len(cleaned) and cleaned[pos - 1] in "，。；、！？： ":
+                return cleaned[:pos].strip() + "\n" + cleaned[pos:].strip()
+    return cleaned[:limit] + "\n" + cleaned[limit:]
+
+
+def _fmt_srt_ts(sec: float) -> str:
+    ms = max(0, round(sec * 1000))
+    h, rem = divmod(ms, 3_600_000)
+    m, rem = divmod(rem, 60_000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def _fmt_ass_ts(sec: float) -> str:
+    cs = max(0, round(sec * 100))
+    h, rem = divmod(cs, 360_000)
+    m, rem = divmod(rem, 6000)
+    s, cs = divmod(rem, 100)
+    return f"{h:d}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def generate_all_tts(
+    build_dir: Path,
+    srt_path: Path,
+    *,
+    voice: str = DEFAULT_TTS_VOICE,
+    rate: str = DEFAULT_TTS_RATE,
+    force: bool = False,
+) -> dict:
+    """Synthesize all scene narrations and write manifest, SRT, and ASS files."""
+    tts_dir = build_dir / "tts"
+    tts_dir.mkdir(parents=True, exist_ok=True)
+    srt_path.parent.mkdir(parents=True, exist_ok=True)
+
+    use_edge = os.getenv("CONFMIND_FORCE_SAPI", "") != "1"
+    global_t = 0.0
+    scenes_meta: list[dict] = []
+    cues: list[tuple[float, float, str]] = []
+
+    for scene in SCENES:
+        scene_wavs: list[Path] = []
+        beats_meta: list[dict] = []
+        local_t = 0.0
+
+        for idx, beat in enumerate(scene.beats):
+            raw_mp3 = tts_dir / f"{scene.id}_b{idx}.mp3"
+            raw_wav = tts_dir / f"{scene.id}_b{idx}_raw.wav"
+            final_wav = tts_dir / f"{scene.id}_b{idx}.wav"
+
+            if force or not final_wav.is_file():
+                spoken = prepare_tts_text(beat.text)
+                ok = False
+                if use_edge:
+                    ok = _synthesize_edge_tts(spoken, raw_mp3, voice, rate)
+                    if not ok:
+                        use_edge = False  # avoid retrying slow network calls on subsequent beats
+                if ok:
+                    _normalize_to_wav(raw_mp3, final_wav, beat.pause_after)
+                else:
+                    _synthesize_sapi_fallback(spoken, raw_wav)
+                    _normalize_to_wav(raw_wav, final_wav, beat.pause_after)
+
+            dur = probe_duration(final_wav)
+            scene_wavs.append(final_wav)
+            speak_end = max(local_t + 0.3, local_t + dur - beat.pause_after)
+            beats_meta.append(
+                {
+                    "index": idx,
+                    "text": beat.text,
+                    "localStart": round(local_t, 3),
+                    "localEnd": round(speak_end, 3),
+                    "duration": round(dur, 3),
+                }
+            )
+            cues.append((global_t + local_t, global_t + speak_end, beat.text))
+            local_t += dur
+
+        concat_txt = tts_dir / f"{scene.id}_concat.txt"
+        concat_txt.write_text(
+            "\n".join(f"file '{p.resolve().as_posix()}'" for p in scene_wavs) + "\n",
+            encoding="utf-8",
+        )
+        scene_audio = tts_dir / f"{scene.id}.wav"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(concat_txt),
+                "-ar",
+                str(AUDIO_SAMPLE_RATE),
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_s16le",
+                str(scene_audio),
+            ],
+            check=True,
+        )
+        scene_dur = probe_duration(scene_audio)
+        scenes_meta.append(
+            {
+                "id": scene.id,
+                "layout": scene.layout,
+                "chapterTag": scene.chapter_tag,
+                "title": scene.title,
+                "subtitle": scene.subtitle,
+                "start": round(global_t, 3),
+                "duration": round(scene_dur, 3),
+                "audioPath": str(scene_audio),
+                "beats": beats_meta,
+            }
+        )
+        global_t += scene_dur
+
+    # Write SRT
+    srt_lines = [
+        f"{i}\n{_fmt_srt_ts(s)} --> {_fmt_srt_ts(e)}\n{_wrap_subtitle_line(t)}\n"
+        for i, (s, e, t) in enumerate(cues, start=1)
+    ]
+    srt_path.write_text("\n".join(srt_lines), encoding="utf-8")
+
+    # Write ASS styled subtitles
+    ass_header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {VIDEO_WIDTH}
+PlayResY: {VIDEO_HEIGHT}
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Microsoft YaHei,36,&H00FFFFFF,&H000000FF,&H001B1815,&HAA181512,1,0,0,0,100,100,1,0,3,2,0,2,80,80,34,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    ass_events = []
+    for s, e, t in cues:
+        wrapped = _wrap_subtitle_line(t, 28).replace("\n", r"\N")
+        ass_events.append(f"Dialogue: 0,{_fmt_ass_ts(s)},{_fmt_ass_ts(e)},Default,,0,0,0,,{wrapped}")
+    ass_path = build_dir / "subtitles.ass"
+    ass_path.write_text(ass_header + "\n".join(ass_events) + "\n", encoding="utf-8")
+
+    manifest = {
+        "totalDuration": round(global_t, 3),
+        "cueCount": len(cues),
+        "voice": voice if use_edge else "Windows SAPI zh-CN",
+        "scenes": scenes_meta,
+    }
+    (build_dir / "tts_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return manifest

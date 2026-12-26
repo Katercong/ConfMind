@@ -4,7 +4,7 @@
 
 原项目 `CampusMind 校园智答`（`D:\Univeristy`）按原方案“可自主细化”做成了通用校园生活管家。2026-12-26 正式群通知收紧口径：**必须严格从 4 个限定选题中选择一个**。团队拍板选择 **选题 3「学术会议会务服务系统」**，并新建独立本地目录 `D:\ConfMind` 与公开 GitHub 仓库 `https://github.com/Katercong/ConfMind` 开展干净重构，**不保留任何原校园管家业务代码**。
 
-## 2. 当前已就绪内容（截至 Phase 3 完成）
+## 2. 当前已就绪内容（截至 Phase 4 全部完成）
 
 ### 2.1 Phase 1 后端完整闭环（已完成，提交 `d554c55`）
 
@@ -56,7 +56,7 @@
   - 使用独立临时 SQLite 数据库启动前后端服务，在真实浏览器中全量通过 6 大功能链路（初始加载与 `PTU` 合规、4 套皮肤与日夜插画切换、总览缩放弹出层与展开独立分栏、口令解锁 + 议程 CRUD + 报名防 `409` + 真实二维码 PNG + 审计状态变更 + CSV 导出 + 核销幂等与朱砂落印 + 资料下载计次、智会 Muse 问答与人工审批发公告、底部 `Ctrl+K` 胶囊脱敏搜索）。
   - 发现并修复 6 项视觉/布局瑕疵：`SpringSegment` 选中态 `aria-checked`/`data-active` 文字对比度、`ModalFrame` 通过 `createPortal(..., document.body)` 脱离祖先层叠上下文并提升遮罩层级、`AgendaPanel` 弹窗表格列宽收敛消除横向裁切、`.cm-hero` 改为单栏 `display: block` 释放主标题宽度、`CommandPill` 占位符与宽度适配、顶栏主题切换过渡缩短至 `120ms`；补充 2 项回归单测并完成浏览器复测全绿。
 
-### 2.4 Phase 3 微信小程序参会端（已完成，H5 实测通过）
+### 2.4 Phase 3 微信小程序参会端（已完成，H5 与真机实测通过）
 
 - **核心模块（`miniprogram/src/`）**：
   - 新增 `types.ts`、`services/api.ts`（统一封装 `uni.request` 与错误码提取）、`composables/useTheme.ts`（宣纸/夜灯双主题持久化与底栏/导航栏同步，H5 端通过 `#ifdef H5` 修正 `/static/tabbar/` 绝对路径）、`composables/useConferenceStore.ts`（跨 4 页共享状态、脱敏名录、收藏持久化与核销状态变更落印触发）及 `utils/logic.d.ts`。
@@ -67,15 +67,30 @@
   - `pages/checkin/index.vue`：打孔电子参会证、纯 JS `QRCode.create` + `uni.createCanvasContext` 绘制真可扫二维码（深浅双主题均保持白底静区）、朱砂「已核销」落印动画、脱敏参会人切换与快捷核销（兼容 `CF-XXXXXX` 与 `CONFMIND:` 载荷，已修正重复句号标点）。
   - `pages/materials/index.vue`：快捷提问芯片、离线有据/云端增强 AI 会务问答与 `source_cards[]` 依据卡、资料分类筛选及原子下载计次与安全链接复制。
 - **最新验证基线**：`uv run pytest -q`（**32 passed**）、`uv run ruff check confmind tests`（All checks passed）、`npm --prefix frontend run test:logic`（**27 passed**）、`npm --prefix frontend run build` 通过、`npm --prefix miniprogram run test:logic`（**12 passed**，含零 `transition: all`、`prefers-reduced-motion`、H5 底栏路径修复及 `PTU` 合规扫描）+ `build:h5` + `build:mp-weixin` 全部通过。
-- **实测与未验证项**：H5 端（`127.0.0.1:5174`）已完成真实浏览器 4 页联调与底栏图标/主题秒切复测全绿；受限于当前演示库默认 4 场议程时间互不重叠，「时间冲突提醒」已通过单测覆盖，现场演示前可在 Web 端新增一场重叠议程验证。微信开发者工具原生模拟器与真机扫码预览尚未手动导入实测。
+- **实测结果**：H5 端（`127.0.0.1:5174`）已完成真实浏览器 4 页联调与底栏图标/主题秒切复测全绿，微信小程序端已由用户完成真机实测确认通过；受限于当前演示库默认 4 场议程时间互不重叠，「时间冲突提醒」已通过单测覆盖，现场演示前可在 Web 端新增一场重叠议程展示。
 
-### 2.5 通用资产与构建脚手架
+### 2.5 Phase 4 竞赛交付打包（已完成）
+
+- **核心自动化脚本（`scripts/`，零新增 Python 第三方依赖）**：
+  - `scripts/cdp_client.py`：纯标准库 RFC6455 WebSocket Chrome/Edge 无头 CDP 客户端、节流帧录制器与独立临时 SQLite 双端服务托管器（Web + 小程序 H5 静态资源 + FastAPI API）。
+  - `scripts/public_demo.py` 与 `scripts/start_public_demo.ps1`：答辩现场一键托管 `frontend/dist` 与后端 API，支持 `--check-only` 环境预检与自动拉起 `cloudflared` 临时 HTTPS 隧道（若未安装则给出清晰本地访问地址与安装提示）。
+  - `scripts/package_source.py`：仅打包干净源码与核心文档（自动剔除 `data/`、`.env`、`node_modules/`、`.venv/`、`outputs/`、`work/`、`dist/`），内置禁用校名、遗留名称、真实密钥模式与压缩包内容自动审计。
+  - `scripts/build_submission_doc.py`：纯 Python OpenXML `.docx` 生成器 + 实时 CDP 截取双端界面高清图 + 调用本机 LibreOffice 导出 `.pdf`，全程支持 `--class-name`、`--leader-name`、`--project-name` 参数化命名且零外部模板依赖。
+  - `scripts/demo_video/`（`script_data.py`、`tts_gen.py`、`bgm_gen.py`、`cards.py`、`capture.py`、`compose.py`、`run_all.py`）：全自动 6 阶段演示视频流水线（中文配音支持 `edge-tts` 与本机 Windows SAPI 自动回退、五声音阶轻音乐合成、1920×1080 标题/片尾与双端画框卡、实时 Web + 小程序 H5 互动录屏、ASS 硬字幕与音频混音合成、ffprobe 质检与 4×3 接触表）。
+- **测试与产物验证**：
+  - 新增 `tests/test_phase4_delivery.py`（5 项测试覆盖源码打包白名单/敏感文件阻断/校名与密钥审计拦截、DOCX 最小有效包生成与合规检查、视频分镜脚本与 `public_demo --check-only`）；后端 `uv run pytest -q` 共 **37 passed**，`uv run ruff check confmind tests scripts` 全绿。
+  - 本机实跑已产出并核验以下示例交付物（均位于 `.gitignore` 忽略的 `outputs/` 目录，未污染 Git）：
+    - `outputs/submission/演示班级-演示队长-智会通ConfMind/演示班级-演示队长-智会通ConfMind-源码.zip`（113 个文件，合规审计 `[PASS]`）
+    - `outputs/submission/演示班级-演示队长-智会通ConfMind/演示班级-演示队长-智会通ConfMind-作品说明文档.docx` 与 `.pdf`
+    - `outputs/demo-video/ConfMind-Demo.mp4`（`202.17s` / `1920x1080` / H.264 + AAC，低于 5 分钟上限）、`outputs/demo-video/subtitles/ConfMind-Demo.srt` 与 `outputs/demo-video/qa-contact-sheet.jpg`。
+
+### 2.6 通用资产与构建脚手架
 
 - **视觉资产**：Web 紫霄建筑插画与吉祥物（`frontend/public/campus/`，日/夜双图）、小程序底栏双主题图标与吉祥物（`miniprogram/src/static/`）。
-- **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，已含 `frontend/tests/logic.test.mjs` 25 项逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`）当前均可正常通过构建与单测；`README.md` 已同步至 Phase 2.3。
+- **基础脚手架与测试**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript，已含 `frontend/tests/logic.test.mjs` 27 项逻辑与合规单测）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`，12 项逻辑与合规单测）当前均可正常通过构建与单测；`README.md` 已同步至 Phase 4。
 - **规范与契约**：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[competition-requirements.md](competition-requirements.md)、[spec-v1.md](spec-v1.md)
 
-## 3. 分阶段开发路线图（新对话从 Phase 4 竞赛交付打包开始）
+## 3. 分阶段开发路线图（Phase 1–4 全部完成）
 
 ### Phase 1 · 后端完整闭环与并发加固（已完成）
 - 详见第 2.1 节；已提交并推送 `d554c55`。
@@ -84,14 +99,15 @@
 - **Phase 2.1–2.3（已完成）**：4 套皮肤、TopBar、居中横向 FLIP 弹簧导航、API 客户端与口令体系、总览看板与 4 大居中放大悬浮交互看板、智会 Muse AI 侧栏（含公告草稿人工审批直发）及 `Ctrl+K` 快捷命令胶囊。
 - **浏览器 E2E 验收与视觉精修（已完成，提交 `3980600`）**：6 大功能链路实测全通，修复 6 项视觉/层叠瑕疵并完成复测。
 
-### Phase 3 · 微信小程序参会端（已完成，H5 实测通过）
-- 已完成 4 个完整标签页、宣纸/夜灯双主题（含底栏图标联动）、纯 JS `canvas` 真可扫电子参会证、朱砂落印同步、议程收藏与重叠冲突提醒、在线报名防重、资料下载计次与 AI 有据问答；`test:logic` 12 项 + 双端构建 + H5 浏览器实测通过。
-- **待手动收尾项**：导入 `miniprogram/dist/build/mp-weixin` 到微信开发者工具完成模拟器与真机扫码预览。
+### Phase 3 · 微信小程序参会端（已完成，H5 与真机实测通过）
+- 已完成 4 个完整标签页、宣纸/夜灯双主题（含底栏图标联动）、纯 JS `canvas` 真可扫电子参会证、朱砂落印同步、议程收藏与重叠冲突提醒、在线报名防重、资料下载计次与 AI 有据问答；`test:logic` 12 项 + 双端构建 + H5 浏览器与微信真机实测全部通过。
 
-### Phase 4 · 竞赛交付打包（当前下一步）
-1. 参考 `D:\Univeristy\scripts\` 下的成熟自动化思路，按新项目重新编写演示视频分镜录制脚本（≤5 分钟、全程 `PTU`）与参数化 DOCX/PDF 作品说明文档生成脚本（严禁拷贝旧业务文案）。
-2. 配置 Cloudflare Tunnel HTTPS 启动脚本供答辩现场评委访问 Web 端，准备微信小程序体验版二维码。
-3. 审计干净源码压缩包（剔除 `data/`、`.env`、`node_modules/`、`.venv/`）与离线填写《参赛报名表》。
+### Phase 4 · 竞赛交付打包（已完成）
+- 已完成 `scripts/` 全套交付工具链（公网演示脚本、干净源码打包审计、参数化 DOCX/PDF 说明文档、≤5 分钟 1080p 演示视频流水线）与 5 项自动化测试，并在本地 `outputs/` 实跑验收全部交付产物。
+- **赛前人工收尾清单（严禁将真实个人信息提交至 Git）**：
+  1. 用真实班级与队长姓名重跑 `package_source` 与 `build_submission_doc` 产出最终提交包。
+  2. 离线填写《参赛报名表》并与最终 DOCX/PDF、演示视频、源码 ZIP 一并归档提交。
+  3. 若答辩现场需要公网 HTTPS 访问 Web 端，先安装 `cloudflared` 后运行 `./scripts/start_public_demo.ps1`，并提前在微信公众平台准备好体验版二维码。
 
 ## 4. 关键提醒
 
