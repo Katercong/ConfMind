@@ -33,11 +33,13 @@ import type { PushToastInput } from "./ToastStack";
 
 export interface RegistrationsPanelProps {
   conferenceCode: string;
+  refreshSeq: number;
   overviewCount: number;
   checkedInCount: number;
   isOrganizerUnlocked: boolean;
+  onUnauthorized: (afterUnlock?: () => void) => void;
   onRequestUnlock: (afterUnlock?: () => void) => void;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<boolean>;
   onToast: (toast: PushToastInput) => void;
   onQuickCheckin?: (checkinCode: string) => void;
 }
@@ -81,10 +83,12 @@ function getStatusBadgeClass(status: RegistrationStatus): string {
 
 export function RegistrationsPanel({
   conferenceCode,
+  refreshSeq,
   overviewCount,
   checkedInCount,
   isOrganizerUnlocked,
   onRequestUnlock,
+  onUnauthorized,
   onChanged,
   onToast,
   onQuickCheckin,
@@ -129,14 +133,16 @@ export function RegistrationsPanel({
   }, [keyword]);
 
   const fetchList = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     if (!isOrganizerUnlocked) {
       setRows([]);
+      setTicketRow(null);
+      setStatusModal(null);
       setListError(null);
       setLoading(false);
       return;
     }
 
-    const seq = ++requestSeqRef.current;
     setLoading(true);
     setListError(null);
 
@@ -147,8 +153,15 @@ export function RegistrationsPanel({
       });
       if (seq !== requestSeqRef.current) return;
       setRows(items);
+      setTicketRow((ticket) => ticket
+        ? items.find((item) => item.id === ticket.id && item.status !== "cancelled") ?? null
+        : null);
     } catch (err) {
       if (seq !== requestSeqRef.current) return;
+      if (err instanceof ApiError && err.isUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       const message =
         err instanceof ApiError
           ? err.detail
@@ -161,11 +174,11 @@ export function RegistrationsPanel({
         setLoading(false);
       }
     }
-  }, [conferenceCode, debouncedKeyword, isOrganizerUnlocked, statusFilter]);
+  }, [conferenceCode, debouncedKeyword, isOrganizerUnlocked, onUnauthorized, statusFilter]);
 
   useEffect(() => {
     void fetchList();
-  }, [fetchList, reloadTick]);
+  }, [fetchList, reloadTick, refreshSeq]);
 
   const triggerReload = useCallback(() => {
     setReloadTick((prev) => prev + 1);
@@ -191,7 +204,7 @@ export function RegistrationsPanel({
           title: "主办方口令已失效",
           detail: "请重新验证口令后再导出 CSV。",
         });
-        onRequestUnlock();
+        onUnauthorized();
       } else {
         const message =
           err instanceof ApiError
@@ -208,7 +221,7 @@ export function RegistrationsPanel({
     } finally {
       setExporting(false);
     }
-  }, [conferenceCode, debouncedKeyword, onRequestUnlock, onToast, statusFilter]);
+  }, [conferenceCode, debouncedKeyword, onUnauthorized, onToast, statusFilter]);
 
   const handleExportClick = () => {
     if (!isOrganizerUnlocked) {
@@ -347,8 +360,9 @@ export function RegistrationsPanel({
     } catch (err) {
       if (err instanceof ApiError && err.isConflict) {
         setStatusError(err.detail);
+        triggerReload();
       } else if (err instanceof ApiError && err.isUnauthorized) {
-        setStatusError("主办方口令无效或已过期，请重新解锁。");
+        onUnauthorized();
       } else if (err instanceof ApiError) {
         setStatusError(err.detail);
       } else if (err instanceof Error) {
@@ -572,6 +586,7 @@ export function RegistrationsPanel({
                         <button
                           type="button"
                           className="cm-btn cm-btn-sm"
+                          disabled={row.status === "cancelled"}
                           onClick={() => setTicketRow(row)}
                         >
                           <QrCode size={14} aria-hidden="true" />

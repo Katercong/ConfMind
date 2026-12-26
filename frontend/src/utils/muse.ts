@@ -122,6 +122,10 @@ export function isAnnouncementDraftIntent(question: string): boolean {
   return /(?:草拟|起草|拟定|写一条|发一条|发布公告|会务公告|公告草稿)/.test(question);
 }
 
+function limitDraftText(text: string, maxLength: number): string {
+  return text.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 export function buildAnnouncementDraft(
   overview: ConferenceOverview,
   question: string
@@ -139,8 +143,11 @@ export function buildAnnouncementDraft(
     : "请按会议日程准时前往对应会场。";
 
   return {
-    title: `${conference.code} PTU 会务提醒：${conference.title}报到与议程通知`,
-    body: `各位参会代表您好：${conference.title}（PTU）将在${conference.venue}举行。当前已有 ${conference.stats.checked_in_count} 位代表完成签到，尚有 ${pendingCheckinCount} 位待核验，请持电子参会码至签到台核验入场。${sessionNote}`,
+    title: limitDraftText(`${conference.code} PTU 会务提醒：${conference.title}报到与议程通知`, 120),
+    body: limitDraftText(
+      `各位参会代表您好：${conference.title}（PTU）将在${conference.venue}举行。当前已有 ${conference.stats.checked_in_count} 位代表完成签到，尚有 ${pendingCheckinCount} 位待核验，请持电子参会码至签到台核验入场。${sessionNote}`,
+      2000,
+    ),
     level: isImportant ? "important" : "info",
   };
 }
@@ -263,7 +270,7 @@ export function buildCommandItems(
 
   const registrationItems: CommandSearchItem[] = overview.registrations
     .filter((reg) => {
-      if (!q) {
+      if (!q || reg.status === "cancelled") {
         return false;
       }
       return (

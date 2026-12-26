@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { useConferenceStore } from '../../composables/useConferenceStore'
 import { useTheme } from '../../composables/useTheme'
@@ -30,6 +30,7 @@ const regForm = reactive({
 })
 const submitting = ref(false)
 const regFeedback = ref<{ ok: boolean; msg: string; code?: string } | null>(null)
+watch(activeConferenceCode, () => { regFeedback.value = null })
 
 const conferencePickerLabels = computed(() =>
   conferences.value.map((item) => `${item.code} · ${item.title.slice(0, 12)}`)
@@ -70,8 +71,10 @@ async function handleRegister() {
   }
 
   submitting.value = true
+  const originCode = activeConferenceCode.value
   try {
     const created = await registerAttendee(check.payload)
+    if (originCode !== activeConferenceCode.value) return
     regFeedback.value = {
       ok: true,
       msg: `报名成功！已为您生成电子参会证签到码 ${created.checkin_code}`,
@@ -82,6 +85,7 @@ async function handleRegister() {
     regForm.contact = ''
     uni.showToast({ title: '报名成功', icon: 'success' })
   } catch (err) {
+    if (originCode !== activeConferenceCode.value) return
     const info = err as ApiErrorInfo
     regFeedback.value = {
       ok: false,

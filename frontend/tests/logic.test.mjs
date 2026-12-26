@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import "./panels.test.mjs";
 
 import {
   ApiError,
@@ -38,6 +39,7 @@ import {
   formatRegistrationStatusLabel,
   formatRoleDistribution,
   isSafeMaterialUrl,
+  isValidSortOrder,
   normalizeCheckinInput,
   validateSessionTimes,
 } from "../src/utils/format.ts";
@@ -476,6 +478,18 @@ describe("utils/format.ts", () => {
     assert.equal(isSafeMaterialUrl(""), false);
   });
 
+  it("requires an HTTP(S) host and rejects raw whitespace and controls anywhere", () => {
+    for (const url of [
+      "https://", "https:///a", "https://?file", "https://#file", "https://:80",
+      "https://user@/", "https://exam ple.org/file", "/a b", "/a\u0000b", "/a\u007fb",
+      "/a\u009fb", " https://example.org", "/a\n", "//example.org", "https://a\\b",
+    ]) {
+      assert.equal(isSafeMaterialUrl(url), false, JSON.stringify(url));
+    }
+    assert.equal(isSafeMaterialUrl("HtTpS://example.org:8080/a%20b"), true);
+    assert.equal(isSafeMaterialUrl("/files/a%20b"), true);
+  });
+
   it("validateSessionTimes detects end <= start, allows end > start, and allows freeform strings", () => {
     assert.equal(
       validateSessionTimes("2026-05-16T10:00", "2026-05-16T09:30"),
@@ -490,6 +504,29 @@ describe("utils/format.ts", () => {
       null
     );
     assert.equal(validateSessionTimes("上午场", "下午场"), null);
+  });
+
+  it("rejects impossible calendar dates and clocks even alongside free text", () => {
+    for (const invalid of [
+      "2026-02-30 09:00", "2026-02-29T10:00Z", "2026-13-01", "2026-04-31",
+      "2026-04-30 24:00", "2026-04-30T09:60", "2026-04-30T10:00+24:00",
+    ]) {
+      assert.ok(validateSessionTimes(invalid, "下午场"), invalid);
+      assert.ok(validateSessionTimes("上午场", invalid), invalid);
+    }
+    assert.equal(validateSessionTimes("2028-02-29 09:00", "2028-02-29T09:01"), null);
+  });
+
+  it("rejects mixed timezone awareness and orders timestamps by instant", () => {
+    assert.ok(validateSessionTimes("2026-05-16 09:00", "2026-05-16T10:00Z"));
+    assert.ok(validateSessionTimes("2026-05-16 09:00+08:00", "2026-05-16 10:00"));
+    assert.ok(validateSessionTimes("2026-05-16 09:00+08:00", "2026-05-16T01:00Z"));
+    assert.equal(validateSessionTimes("2026-05-16 09:00+08:00", "2026-05-16T01:00:01Z"), null);
+  });
+
+  it("accepts only integer session sort orders from 0 through 9999", () => {
+    for (const value of [0, 1, 9999]) assert.equal(isValidSortOrder(value), true);
+    for (const value of [-1, 0.5, 10000, NaN]) assert.equal(isValidSortOrder(value), false);
   });
 
   it("formatDateTimeShort formats ISO strings compactly and falls back to '—' for null/empty", () => {
@@ -700,6 +737,24 @@ describe("utils/muse.ts", () => {
     }
   });
 
+  it("limits Muse announcement titles and bodies to publishable lengths", () => {
+    const overview = createSampleOverview();
+    overview.conference.title = "会".repeat(160);
+    overview.sessions[0].title = "议".repeat(2000);
+    const draft = buildAnnouncementDraft(overview, "草拟一条重要公告");
+    assert.deepEqual([draft.title.length, draft.body.length], [120, 2000]);
+    assert.equal(draft.level, "important");
+  });
+
+  it("keeps Muse announcement text well-formed at a surrogate boundary", () => {
+    const overview = createSampleOverview();
+    const prefix = `${overview.conference.code} PTU 会务提醒：`;
+    overview.conference.title = "会".repeat(119 - prefix.length) + "📢";
+    const draft = buildAnnouncementDraft(overview, "公告草稿");
+    assert.ok(draft.title.length <= 120);
+    assert.ok(draft.title.isWellFormed());
+  });
+
   it("mapSourceCardToBoard, formatSourceCardLabel, and formatAiModeLabel handle all kinds and modes", () => {
     assert.equal(mapSourceCardToBoard("session"), "agenda");
     assert.equal(mapSourceCardToBoard("registration_stats"), "checkin");
@@ -735,6 +790,17 @@ describe("utils/muse.ts", () => {
 
     assert.equal(formatAiModeLabel("offline_grounded"), "离线有据模式");
     assert.equal(formatAiModeLabel("llm_augmented"), "云端增强模式");
+  });
+
+  it("buildCommandItems omits cancelled check-in shortcuts by name and code", () => {
+    const overview = createSampleOverview();
+    const attendee = overview.registrations[1];
+    const hasShortcut = (query) => buildCommandItems(overview, query, true)
+      .some(({ action }) => action.type === "checkin" && action.code === attendee.checkin_code);
+    assert.ok(hasShortcut(attendee.name));
+    attendee.status = "cancelled";
+    assert.equal(hasShortcut(attendee.name), false);
+    assert.equal(hasShortcut(attendee.checkin_code), false);
   });
 
   it("buildCommandItems returns quick actions, filters entities, caps at 8, and never leaks contact PII", () => {

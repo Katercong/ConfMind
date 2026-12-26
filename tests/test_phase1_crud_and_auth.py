@@ -114,6 +114,50 @@ def test_conference(client):
         assert client.get(BASE + "/UNKNOWN/" + path, headers=AUTH).status_code == 404
 
 
+@pytest.mark.parametrize(
+    "start,end,order,expected",
+    [
+        ("2026-02-30 09:00", "2026-03-01 10:00", 1, 422),
+        ("上午场", "2026-02-29T10:00", 1, 422),
+        ("2026-01-01 24:00", "2026-01-02 01:00", 1, 422),
+        ("2026-01-01 09:00+07:60", "2026-01-01 10:00+0800", 1, 422),
+        ("2026-01-01 09:00", "2026-01-01T10:00Z", 1, 422),
+        ("2026-01-01 09:00+0800", "2026-01-01T01:00Z", 1, 422),
+        ("上午场", "下午场", 10000, 422),
+        ("上午场", "下午场", 9999, 201),
+        ("2028-02-29 09:00+08:00", "2028-02-29T01:00:00.100Z", 0, 201),
+    ],
+)
+def test_session_time_and_order(client, start, end, order, expected):
+    payload = dict(SESSION, start_time=start, end_time=end, sort_order=order)
+    assert client.post(ROOT + "/sessions", headers=AUTH, json=payload).status_code == expected
+    update = client.put(ROOT + "/sessions/1", headers=AUTH, json=payload)
+    assert update.status_code == (200 if expected == 201 else 422)
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://", 422),
+        ("https:///path", 422),
+        ("https://?q=x", 422),
+        ("https://:8080/a", 422),
+        ("//example.invalid", 422),
+        ("/a b", 422),
+        ("/a\\b", 422),
+        ("/a\x00b", 422),
+        ("/a\x7fb", 422),
+        (" /local", 422),
+        ("https://example.invalid/\n", 422),
+        ("/local", 201),
+        ("HtTpS://example.invalid:8080/a?q=x#p", 201),
+    ],
+)
+def test_material_url(client, url, expected):
+    response = client.post(ROOT + "/materials", headers=AUTH, json=dict(MATERIAL, file_url=url))
+    assert response.status_code == expected
+
+
 def test_session_material(client):
     assert client.post(BASE, json=CONF, headers=AUTH).status_code == 201
     sessions = OTHER + "/sessions"
@@ -157,6 +201,34 @@ def test_announcement(client):
     posted = client.post(path, json={"title": "模拟公告", "body": "现场指引"}, headers=AUTH)
     assert posted.status_code == 201 and posted.json()["level"] == "info"
     assert client.get(path).json()[0] == posted.json()
+
+
+def test_public_responses_never_expose_contact(client):
+    contact = "private@example.invalid"
+    reg = client.post(REG, json={"name": "模拟", "contact": contact}).json()
+    assert reg["contact"] == contact
+    assert reg in client.get(REG, headers=AUTH).json()
+    assert contact in client.get(REG + "/export.csv", headers=AUTH).text
+    path = f"{REG}/{reg['id']}/status"
+    for status in ("cancelled", "registered"):
+        changed = client.patch(path, headers=AUTH, json={"status": status}).json()
+        assert changed["registration"]["contact"] == contact
+    overview = client.get(ROOT + "/overview")
+    assert any(r["id"] == reg["id"] for r in overview.json()["registrations"])
+    checkin = client.post(ROOT + "/checkins", json={"checkin_code": reg["checkin_code"]})
+    assert checkin.json()["registration"]["id"] == reg["id"]
+    for response in (overview, checkin):
+        assert '"contact"' not in response.text
+        assert contact not in response.text
+
+
+def test_random_checkin_code_bounds(client, monkeypatch):
+    for i, expected in enumerate(("CF-100000", "CF-999998")):
+        monkeypatch.setattr(db.secrets, "randbelow", lambda n, i=i: n - 1 if i else 0)
+        data = {"name": "模拟", "contact": f"bounds{i}@example.invalid"}
+        assert client.post(REG, json=data).json()["checkin_code"] == expected
+    assert client.post(ROOT + "/checkins", json={"checkin_code": "CF-999999"}).status_code == 404
+    assert client.get(REG + "/CF-999999/qrcode").status_code == 404
 
 
 def test_registration(client, tmp_path, monkeypatch):
@@ -273,6 +345,47 @@ def test_qr(client):
         assert client.post(ROOT + "/checkins", json={"checkin_code": invalid}).status_code == 404
     result = client.post(ROOT + "/checkins", json={"checkin_code": payload.lower(), "method": "qr"})
     assert result.status_code == 200 and not result.json()["already_checked_in"]
+
+
+@pytest.mark.parametrize("mode", ["offline", "cloud", "fallback"])
+def test_ai_contacts_hidden_end_to_end(client, monkeypatch, tmp_path, mode):
+    contacts = ["12+34-56", "demo+alias@example.invalid", "会务.A+Q"]
+    for contact in contacts:
+        assert client.post(REG, json={"name": "模拟", "contact": contact}).status_code == 201
+    title = "通知 " + contacts[1]
+    body = "联系 １２＋３４－５６ 或 会务.a+q"
+    assert client.post(
+        ROOT + "/announcements", headers=AUTH, json={"title": title, "body": body}
+    ).status_code == 201
+    if mode != "offline":
+        monkeypatch.setenv("CONFMIND_LLM_API_KEY", "test-only")
+        reply = "云端 " + " ".join(contacts)
+        post = Mock(
+            return_value=httpx.Response(
+                500 if mode == "fallback" else 200,
+                json={"choices": [{"message": {"content": reply}}]},
+            )
+        )
+        monkeypatch.setattr(httpx, "post", post)
+    question = "公告 12+34-56 DEMO+alias ＠ example.invalid 会务.\u200bA+Q"
+    result = client.post(ROOT + "/ai/ask", json={"question": question}).json()
+    if mode != "offline":
+        prompt = post.call_args.kwargs["json"]["messages"][1]["content"]
+        assert prompt.endswith("公告 [已隐藏] [已隐藏] [已隐藏]")
+    assert result["mode"] == ("llm_augmented" if mode == "cloud" else "offline_grounded")
+    assert result["fallback_reason"] == ("llm_http_error" if mode == "fallback" else None)
+    card = next(c for c in result["source_cards"] if c["title"].startswith("通知 "))
+    assert card["title"] == "通知 [已隐藏]" and card["title"] in result["sources"]
+    assert card["detail"] == "联系 [已隐藏] 或 [已隐藏]"
+    if mode == "cloud":
+        assert result["answer"] == "云端 [已隐藏] [已隐藏] [已隐藏]"
+    else:
+        assert card["title"] in result["answer"] and card["detail"] in result["answer"]
+    with db.open_read_connection(tmp_path / "test.db") as conn:
+        logged = conn.execute("SELECT question,answer,sources_json FROM ai_messages").fetchone()
+    assert logged["question"] == "公告 [已隐藏] [已隐藏] [已隐藏]"
+    assert logged["answer"] == result["answer"]
+    assert json.loads(logged["sources_json"]) == result["sources"]
 
 
 def test_ai(client, monkeypatch, tmp_path):

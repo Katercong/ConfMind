@@ -85,17 +85,20 @@ export interface RegistrationCreate {
   contact: string;
 }
 
-export interface RegistrationItem {
+export interface PublicRegistrationItem {
   id: number;
   conference_code: string;
   name: string;
   organization: string;
   role: string;
-  contact: string;
   checkin_code: string;
   status: RegistrationStatus;
   created_at: string;
   checked_in_at: string | null;
+}
+
+export interface RegistrationItem extends PublicRegistrationItem {
+  contact: string;
 }
 
 export interface RegistrationStatusUpdate {
@@ -123,7 +126,7 @@ export interface CheckinRequest {
 export interface CheckinResult {
   already_checked_in: boolean;
   message: string;
-  registration: RegistrationItem;
+  registration: PublicRegistrationItem;
   method: CheckinMethod;
   operator: string;
   checked_in_at: string;
@@ -171,7 +174,7 @@ export interface AnnouncementCreate {
 export interface ConferenceOverview {
   conference: ConferenceSummary;
   sessions: SessionItem[];
-  registrations: RegistrationItem[];
+  registrations: PublicRegistrationItem[];
   materials: MaterialItem[];
   announcements: AnnouncementItem[];
 }

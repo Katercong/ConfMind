@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -49,8 +50,9 @@ export interface MuseSidebarProps {
   overview: ConferenceOverview | null;
   contextLabel: string;
   isOrganizerUnlocked: boolean;
+  onUnauthorized: (afterUnlock?: () => void) => void;
   onRequestUnlock: (afterUnlock?: () => void) => void;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<boolean>;
   onOpenBoard: (board: PopupBoardKey) => void;
   onToast: (toast: PushToastInput) => void;
 }
@@ -58,6 +60,7 @@ export interface MuseSidebarProps {
 type SpaceKey = "stats" | "agenda" | "draft_ann" | "materials";
 
 interface DraftCardState extends AnnouncementDraft {
+  conferenceCode: string;
   status: "pending" | "publishing" | "published" | "dismissed";
   error?: string;
 }
@@ -111,6 +114,7 @@ export function MuseSidebar({
   contextLabel,
   isOrganizerUnlocked,
   onRequestUnlock,
+  onUnauthorized,
   onChanged,
   onOpenBoard,
   onToast,
@@ -129,22 +133,20 @@ export function MuseSidebar({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const turnsRef = useRef<MuseTurn[]>([]);
   const pointerStartedOnBackdropRef = useRef<boolean>(false);
-  const previousCodeRef = useRef<string | null>(null);
+  const activeCodeRef = useRef<string | null>(null);
+  const reqSeqRef = useRef(0);
+  const submittedDrafts = useRef(new WeakSet<DraftCardState>());
 
   turnsRef.current = turns;
 
   const conferenceCode = overview?.conference.code ?? null;
 
   // Reset conversation turns cleanly when active conference switches
-  useEffect(() => {
-    if (
-      previousCodeRef.current !== null &&
-      previousCodeRef.current !== conferenceCode
-    ) {
-      setTurns([]);
-      setThinking(false);
-    }
-    previousCodeRef.current = conferenceCode;
+  useLayoutEffect(() => {
+    activeCodeRef.current = conferenceCode;
+    reqSeqRef.current++;
+    setTurns([]);
+    setThinking(false);
   }, [conferenceCode]);
 
   // Escape key & body scroll lock while drawer is open
@@ -208,7 +210,7 @@ export function MuseSidebar({
       if (!overview) return;
       const targetTurn = turnsRef.current.find((t) => t.id === turnId);
       const draft = targetTurn?.draft;
-      if (!draft || draft.status === "publishing" || draft.status === "published") {
+      if (!draft || draft.status !== "pending" || draft.conferenceCode !== activeCodeRef.current) {
         return;
       }
 
@@ -223,6 +225,9 @@ export function MuseSidebar({
         return;
       }
 
+      // React commits the publishing state after the click handler returns.
+      if (submittedDrafts.current.has(draft)) return;
+      submittedDrafts.current.add(draft);
       setTurns((prev) =>
         prev.map((t) =>
           t.id === turnId && t.draft
@@ -235,7 +240,7 @@ export function MuseSidebar({
       );
 
       try {
-        await createAnnouncement(overview.conference.code, {
+        await createAnnouncement(draft.conferenceCode, {
           title: trimmedTitle,
           body: trimmedBody,
           level: draft.level,
@@ -251,14 +256,8 @@ export function MuseSidebar({
               : t,
           ),
         );
-
-        await onChanged();
-        onToast({
-          tone: "ok",
-          title: "公告草稿已批准发布",
-          detail: "已同步至总览看板与资料公告中心",
-        });
       } catch (err) {
+        submittedDrafts.current.delete(draft);
         if (err instanceof ApiError && err.isUnauthorized) {
           setTurns((prev) =>
             prev.map((t) =>
@@ -274,7 +273,7 @@ export function MuseSidebar({
                 : t,
             ),
           );
-          onRequestUnlock(() => {
+          onUnauthorized(() => {
             void publishDraft(turnId);
           });
           return;
@@ -297,12 +296,26 @@ export function MuseSidebar({
           title: "公告发布失败",
           detail,
         });
+        return;
       }
+
+      const refreshed = await onChanged().catch(() => false);
+      if (!refreshed) {
+        onToast({ tone: "warn", title: "公告已发布，但看板刷新失败" });
+        return;
+      }
+      onToast({
+        tone: "ok",
+        title: "公告草稿已批准发布",
+        detail: "已同步至总览看板与资料公告中心",
+      });
     },
-    [overview, onChanged, onRequestUnlock, onToast],
+    [overview, onChanged, onUnauthorized, onToast],
   );
 
   const handleApproveDraft = (turnId: string) => {
+    const draft = turnsRef.current.find((t) => t.id === turnId)?.draft;
+    if (!draft || draft.conferenceCode !== activeCodeRef.current) return;
     if (!isOrganizerUnlocked) {
       onRequestUnlock(() => {
         void publishDraft(turnId);
@@ -359,6 +372,10 @@ export function MuseSidebar({
         return;
       }
 
+      const seq = ++reqSeqRef.current;
+      const isCurrent = () =>
+        seq === reqSeqRef.current && activeCodeRef.current === overview.conference.code;
+
       setQuestion("");
       setThinking(true);
 
@@ -380,6 +397,7 @@ export function MuseSidebar({
         const initialDraft = buildAnnouncementDraft(overview, trimmed);
         draft = {
           ...initialDraft,
+          conferenceCode: overview.conference.code,
           status: "pending",
         };
       }
@@ -391,6 +409,7 @@ export function MuseSidebar({
           question: trimmed,
         });
 
+        if (!isCurrent()) return;
         const fallbackReason =
           res.fallback_reason ??
           (simulateFallback ? "llm_timeout（演示回退离线有据答案）" : null);
@@ -415,6 +434,7 @@ export function MuseSidebar({
 
         setTurns((prev) => [...prev, nextTurn]);
       } catch (err) {
+        if (!isCurrent()) return;
         const detail =
           err instanceof Error
             ? err.message
@@ -448,7 +468,7 @@ export function MuseSidebar({
 
         setTurns((prev) => [...prev, errorTurn]);
       } finally {
-        setThinking(false);
+        if (isCurrent()) setThinking(false);
       }
     },
     [overview, replyStyle, scopes, simulateFallback, thinking, onToast],

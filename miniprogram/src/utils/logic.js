@@ -69,17 +69,19 @@ export function toggleBookmarkId(ids, sessionId) {
 export function detectSessionConflicts(sessions, bookmarkIds) {
   const list = Array.isArray(sessions) ? sessions : []
   const bookmarkSet = new Set(Array.isArray(bookmarkIds) ? bookmarkIds : [])
+  const timestamp = (raw) => Date.parse(String(raw).trim().replace(' ', 'T'))
   const selected = list
     .filter((item) => item && bookmarkSet.has(item.id) && item.start_time && item.end_time)
-    .slice()
-    .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)))
+    .map((item) => ({ ...item, start: timestamp(item.start_time), end: timestamp(item.end_time) }))
+    .filter((item) => item.end > item.start)
+    .sort((a, b) => a.start - b.start)
 
   const conflicts = []
   for (let i = 0; i < selected.length; i += 1) {
     for (let j = i + 1; j < selected.length; j += 1) {
       const a = selected[i]
       const b = selected[j]
-      if (a.start_time < b.end_time && b.start_time < a.end_time) {
+      if (a.start < b.end && b.start < a.end) {
         const shortA = String(a.title || '').slice(0, 10)
         const shortB = String(b.title || '').slice(0, 10)
         conflicts.push({
@@ -137,14 +139,14 @@ export function formatMaterialCategory(category) {
 }
 
 export function isSafeMaterialUrl(url) {
-  const value = String(url || '').trim()
-  if (!value || /[\u0000-\u001f\u007f]/.test(value)) {
+  const value = String(url || '')
+  if (!value || /[\s\\\x00-\x1f\x7f-\x9f]/.test(value)) {
     return false
   }
   if (value.startsWith('/')) {
     return !value.startsWith('//')
   }
-  return /^https?:\/\/[^\s]+$/i.test(value)
+  return /^https?:\/\/[^/?#:@]+(?::\d+)?(?:[/?#]|$)/i.test(value)
 }
 
 export function validateRegistrationForm(form = {}) {

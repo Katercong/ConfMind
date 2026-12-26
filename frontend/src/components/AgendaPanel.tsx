@@ -10,14 +10,15 @@ import {
 } from "../api/client";
 import { ModalFrame } from "./ModalFrame";
 import type { PushToastInput } from "./ToastStack";
-import { validateSessionTimes } from "../utils/format";
+import { isValidSortOrder, validateSessionTimes } from "../utils/format";
 
 export interface AgendaPanelProps {
   conferenceCode: string;
   sessions: SessionItem[];
   isOrganizerUnlocked: boolean;
+  onUnauthorized: (afterUnlock?: () => void) => void;
   onRequestUnlock: (afterUnlock?: () => void) => void;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<boolean>;
   onToast: (toast: PushToastInput) => void;
 }
 
@@ -75,6 +76,7 @@ export function AgendaPanel({
   sessions,
   isOrganizerUnlocked,
   onRequestUnlock,
+  onUnauthorized,
   onChanged,
   onToast,
 }: AgendaPanelProps) {
@@ -180,7 +182,7 @@ export function AgendaPanel({
       0
     );
     setEditingSession(null);
-    setFormState(createEmptyFormState(maxSort + 1));
+    setFormState(createEmptyFormState(Math.min(maxSort + 1, 9999)));
     setFormErrors({});
     setSubmitError(null);
     setEditorOpen(true);
@@ -259,8 +261,8 @@ export function AgendaPanel({
     let sortOrder = 0;
     if (sortOrderRaw) {
       const parsed = Number(sortOrderRaw);
-      if (!Number.isInteger(parsed) || parsed < 0) {
-        errors.sort_order = "排序须为非负整数";
+      if (!isValidSortOrder(parsed)) {
+        errors.sort_order = "排序须为 0 至 9999 的整数";
       } else {
         sortOrder = parsed;
       }
@@ -320,7 +322,7 @@ export function AgendaPanel({
           title: "需要主办方解锁",
           detail: "请先验证主办方管理口令",
         });
-        onRequestUnlock();
+        onUnauthorized();
       } else {
         const message =
           err instanceof ApiError ? err.detail : "保存议程失败，请稍后重试";
@@ -356,7 +358,7 @@ export function AgendaPanel({
           title: "需要主办方解锁",
           detail: "请先验证主办方管理口令",
         });
-        onRequestUnlock();
+        onUnauthorized();
       } else {
         const message =
           err instanceof ApiError ? err.detail : "删除议程失败，请稍后重试";
@@ -722,6 +724,7 @@ export function AgendaPanel({
               id="cm-agenda-sort"
               type="number"
               min={0}
+              max={9999}
               step={1}
               className="cm-input tabular"
               value={formState.sort_order}

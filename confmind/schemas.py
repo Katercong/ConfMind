@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
@@ -67,17 +68,20 @@ class RegistrationCreate(BaseModel):
     )
 
 
-class RegistrationItem(BaseModel):
+class PublicRegistrationOut(BaseModel):
     id: int
     conference_code: str
     name: str
     organization: str
     role: str
-    contact: str
     checkin_code: str
     status: RegistrationStatus
     created_at: str
     checked_in_at: str | None = None
+
+
+class RegistrationItem(PublicRegistrationOut):
+    contact: str
 
 
 class CheckinRequest(BaseModel):
@@ -91,7 +95,7 @@ class CheckinRequest(BaseModel):
 class CheckinResult(BaseModel):
     already_checked_in: bool
     message: str
-    registration: RegistrationItem
+    registration: PublicRegistrationOut
     method: CheckinMethod
     operator: str
     checked_in_at: str
@@ -124,7 +128,7 @@ class AnnouncementItem(BaseModel):
 class ConferenceOverview(BaseModel):
     conference: ConferenceSummary
     sessions: list[SessionItem]
-    registrations: list[RegistrationItem]
+    registrations: list[PublicRegistrationOut]
     materials: list[MaterialItem]
     announcements: list[AnnouncementItem]
 
@@ -196,9 +200,19 @@ class SessionCreate(_Input):
 
     @model_validator(mode="after")
     def times(self) -> Self:
-        try:
-            start, end = map(datetime.fromisoformat, (self.start_time, self.end_time))
-        except ValueError:
+        def parse(value: str) -> datetime | None:
+            if not re.match(r"^\d{4}-\d{1,2}-\d{1,2}", value):
+                return None
+            if not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?"
+                r"(?:Z|[+-]\d{2}:?[0-5]\d)?)?",
+                value,
+            ):
+                raise ValueError("请填写有效的日期和时间")
+            return datetime.fromisoformat(value)
+
+        start, end = parse(self.start_time), parse(self.end_time)
+        if start is None or end is None:
             return self
         if (start.tzinfo is None) != (end.tzinfo is None) or end <= start:
             raise ValueError("时间须使用一致的时区格式，结束时间须晚于开始时间")
@@ -235,13 +249,15 @@ class MaterialCreate(_Input):
     summary: str = Field("", max_length=500)
     session_id: SqliteId | None = None
 
-    @field_validator("file_url")
+    @field_validator("file_url", mode="before")
     @classmethod
     def safe_url(cls, value: str) -> str:
         if (
-            not value.startswith(("/", "http://", "https://"))
-            or value.startswith("//")
-            or any(c in value for c in "\\\r\n\t")
+            not isinstance(value, str)
+            or re.search(r"[\s\\\x00-\x1f\x7f-\x9f\ufeff]", value)
+            or not re.match(
+                r"/(?!/)|https?://[^/?#:@]+(?::[0-9]+)?(?:[/?#]|$)", value, re.IGNORECASE | re.ASCII
+            )
         ):
             raise ValueError("请使用站内路径或 HTTP(S) 链接")
         return value

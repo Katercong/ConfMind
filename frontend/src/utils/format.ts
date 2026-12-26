@@ -129,60 +129,49 @@ export function normalizeCheckinInput(raw: string): string {
 }
 
 export function isSafeMaterialUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (!trimmed) {
+  if (/[\s\\\x00-\x1f\x7f-\x9f]/.test(url)) {
     return false;
   }
-  if (/[\r\n\t\\]/.test(trimmed)) {
-    return false;
+  if (url.startsWith("/")) {
+    return !url.startsWith("//");
   }
-  if (trimmed.startsWith("/")) {
-    return !trimmed.startsWith("//");
-  }
-  return /^https?:\/\//i.test(trimmed);
+  return /^https?:\/\/[^/?#:@]+(?::\d+)?(?:[/?#]|$)/i.test(url);
 }
 
-function parseSessionDateTime(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return null;
-  }
-  const match = trimmed.match(
-    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/,
-  );
-  if (match) {
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    const hour = match[4] ? Number(match[4]) : 0;
-    const minute = match[5] ? Number(match[5]) : 0;
-    const second = match[6] ? Number(match[6]) : 0;
-    const ms = Date.UTC(year, month - 1, day, hour, minute, second);
-    const check = new Date(ms);
-    if (
-      check.getUTCFullYear() === year &&
-      check.getUTCMonth() === month - 1 &&
-      check.getUTCDate() === day &&
-      check.getUTCHours() === hour &&
-      check.getUTCMinutes() === minute &&
-      check.getUTCSeconds() === second
-    ) {
-      return ms;
-    }
-    return null;
-  }
+export function isValidSortOrder(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 9999;
+}
 
-  const parsed = Date.parse(trimmed);
-  return Number.isNaN(parsed) ? null : parsed;
+function parseSessionDateTime(raw: string) {
+  const value = raw.trim().replace(" ", "T");
+  if (!/^\d{4}-\d{1,2}-\d{1,2}/.test(value)) {
+    return null;
+  }
+  const match = value.match(
+    /^(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/,
+  );
+  if (!match || value.startsWith("0000-")) return "invalid";
+  const [, date, time = "00:00", zone] = match;
+  // Date.parse rolls impossible days into the next month. Check before applying offsets.
+  const day = new Date(date);
+  if (Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date)) {
+    return "invalid";
+  }
+  const ms = Date.parse(date + "T" + time + (zone ?? "Z"));
+  return Number.isNaN(ms) ? "invalid" : { ms, zoned: Boolean(zone) };
 }
 
 export function validateSessionTimes(start: string, end: string): string | null {
-  const startMs = parseSessionDateTime(start);
-  const endMs = parseSessionDateTime(end);
-  if (startMs === null || endMs === null) {
-    return null;
+  const from = parseSessionDateTime(start);
+  const to = parseSessionDateTime(end);
+  if (from === "invalid" || to === "invalid") {
+    return "请填写有效的日期和时间";
   }
-  if (endMs <= startMs) {
+  if (!from || !to) return null;
+  if (from.zoned !== to.zoned) {
+    return "开始和结束时间须使用一致的时区格式";
+  }
+  if (to.ms <= from.ms) {
     return "结束时间必须晚于开始时间";
   }
   return null;

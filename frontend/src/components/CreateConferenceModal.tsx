@@ -7,6 +7,7 @@ import { ModalFrame } from "./ModalFrame";
 export interface CreateConferenceModalProps {
   open: boolean;
   onClose: () => void;
+  onUnauthorized: () => void;
   onCreate: (payload: ConferenceCreate) => Promise<ConferenceSummary>;
 }
 
@@ -25,6 +26,7 @@ interface FieldErrors {
 export function CreateConferenceModal({
   open,
   onClose,
+  onUnauthorized,
   onCreate,
 }: CreateConferenceModalProps) {
   const [code, setCode] = useState("");
@@ -122,6 +124,7 @@ export function CreateConferenceModal({
         if (err.status === 409) {
           setSubmitError(err.detail || "该会议编码已存在，请更换编码后重试。");
         } else if (err.status === 401) {
+          onUnauthorized();
           setSubmitError("主办方口令无效或已过期，请重新解锁后再创建。");
         } else if (err.status === 422) {
           setSubmitError(err.detail || "提交参数校验失败，请检查表单内容。");

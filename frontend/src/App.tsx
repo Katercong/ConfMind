@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -108,6 +108,9 @@ export default function App() {
 
   const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
   const [activeCode, setActiveCode] = useState<string>(loadSavedActiveCode);
+  const activeCodeRef = useRef(activeCode);
+  const overviewSeq = useRef(0);
+  const [refreshSeq, setRefreshSeq] = useState(0);
   const [overview, setOverview] = useState<ConferenceOverview | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -121,6 +124,16 @@ export default function App() {
   const [museOpen, setMuseOpen] = useState<boolean>(false);
 
   const { toasts, pushToast, dismissToast, pauseAll, resumeAll } = useToasts();
+
+  const selectCode = useCallback((code: string) => {
+    activeCodeRef.current = code;
+    setActiveCode(code);
+    saveActiveCode(code);
+    setOverview(null);
+    setError(null);
+    setPopupBoard(null);
+    setCheckinPresetCode("");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,25 +158,27 @@ export default function App() {
     }
 
     const bootstrap = async () => {
+      const seq = ++overviewSeq.current;
+      const stale = () => cancelled || seq !== overviewSeq.current;
       setLoading(true);
       setError(null);
       try {
         const list = await listConferences();
-        if (cancelled) return;
+        if (stale()) return;
         setConferences(list);
 
         let targetCode = loadSavedActiveCode();
         if (list.length > 0 && !list.some((item) => item.code === targetCode)) {
           targetCode = list[0].code;
-          setActiveCode(targetCode);
-          saveActiveCode(targetCode);
+          selectCode(targetCode);
         }
 
         try {
           const data = await getConferenceOverview(targetCode);
-          if (cancelled) return;
+          if (stale()) return;
           setOverview(data);
         } catch (overviewErr) {
+          if (stale()) return;
           if (
             overviewErr instanceof ApiError &&
             overviewErr.isNotFound &&
@@ -171,20 +186,19 @@ export default function App() {
             list[0].code !== targetCode
           ) {
             const fallbackCode = list[0].code;
-            setActiveCode(fallbackCode);
-            saveActiveCode(fallbackCode);
+            selectCode(fallbackCode);
             const fallbackData = await getConferenceOverview(fallbackCode);
-            if (cancelled) return;
+            if (stale()) return;
             setOverview(fallbackData);
           } else {
             throw overviewErr;
           }
         }
       } catch (err) {
-        if (cancelled) return;
+        if (stale()) return;
         setError(extractErrorMessage(err, "无法连接后端服务，请确认后端已启动。"));
       } finally {
-        if (!cancelled) {
+        if (!stale()) {
           setLoading(false);
         }
       }
@@ -195,7 +209,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [selectCode]);
 
   const handleThemeChange = useCallback(
     (next: ThemeId) => {
@@ -211,21 +225,21 @@ export default function App() {
   );
 
   const handleSelectConference = useCallback(
-    async (code: string) => {
-      setPopupBoard(null);
-      setCheckinPresetCode("");
-      setActiveCode(code);
-      saveActiveCode(code);
+    async (code: string, created = false) => {
+      const seq = ++overviewSeq.current;
+      selectCode(code);
+      setLoading(true);
       setRefreshing(true);
       try {
         const data = await getConferenceOverview(code);
+        if (seq !== overviewSeq.current) return;
         setOverview(data);
-        setError(null);
         pushToast({
           tone: "ok",
-          title: `已切换至会议 ${code}`,
+          title: created ? `已创建并切换至会议 ${code}` : `已切换至会议 ${code}`,
         });
       } catch (err) {
+        if (seq !== overviewSeq.current) return;
         const msg = extractErrorMessage(err, `加载会议 ${code} 失败`);
         setError(msg);
         pushToast({
@@ -234,10 +248,13 @@ export default function App() {
           detail: msg,
         });
       } finally {
-        setRefreshing(false);
+        if (seq === overviewSeq.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [pushToast]
+    [pushToast, selectCode]
   );
 
   const handleAuthAction = useCallback(() => {
@@ -267,6 +284,13 @@ export default function App() {
     }
     setUnlockOpen(true);
   }, []);
+
+  const onUnauthorized = useCallback((afterUnlock?: () => void) => {
+    clearOrganizerToken();
+    setOrganizerToken("");
+    setOrganizerUnlocked(false);
+    handleRequestUnlock(afterUnlock);
+  }, [handleRequestUnlock]);
 
   const handleVerifyToken = useCallback(
     async (token: string) => {
@@ -302,70 +326,56 @@ export default function App() {
 
   const handleCreateConference = useCallback(
     async (payload: ConferenceCreate): Promise<ConferenceSummary> => {
+      const seq = overviewSeq.current;
       const created = await createConference(payload);
       const list = await listConferences();
-      setPopupBoard(null);
-      setCheckinPresetCode("");
-      setConferences(list);
-      setActiveCode(created.code);
-      saveActiveCode(created.code);
-      const nextOverview = await getConferenceOverview(created.code);
-      setOverview(nextOverview);
-      setError(null);
-      pushToast({
-        tone: "ok",
-        title: `已创建并切换至会议 ${created.code}`,
-      });
+      if (seq === overviewSeq.current) {
+        setConferences(list);
+        await handleSelectConference(created.code, true);
+      }
       return created;
     },
-    [pushToast]
+    [handleSelectConference]
   );
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
+  const loadOverview = useCallback(async (manual: boolean) => {
+    if (activeCode !== activeCodeRef.current) return false;
+    const seq = ++overviewSeq.current;
+    if (manual) {
+      setRefreshing(true);
+      setRefreshSeq((prev) => prev + 1);
+    }
     try {
       const [list, data] = await Promise.all([
         listConferences(),
         getConferenceOverview(activeCode),
       ]);
+      if (seq !== overviewSeq.current) return false;
       setConferences(list);
       setOverview(data);
       setError(null);
-      pushToast({
-        tone: "ok",
-        title: "会议数据已刷新",
-      });
+      if (manual) pushToast({ tone: "ok", title: "会议数据已刷新" });
+      return true;
     } catch (err) {
-      const msg = extractErrorMessage(err, "无法连接后端服务，请稍后重试。");
-      setError(msg);
+      if (seq !== overviewSeq.current) return false;
+      const msg = extractErrorMessage(err, manual ? "无法连接后端服务，请稍后重试。" : "后台同步会议统计失败");
+      if (manual) setError(msg);
       pushToast({
-        tone: "bad",
-        title: "刷新失败",
+        tone: manual ? "bad" : "warn",
+        title: manual ? "刷新失败" : "统计同步提醒",
         detail: msg,
       });
+      return false;
     } finally {
-      setRefreshing(false);
+      if (seq === overviewSeq.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [activeCode, pushToast]);
 
-  const handleBoardChanged = useCallback(async () => {
-    try {
-      const [list, data] = await Promise.all([
-        listConferences(),
-        getConferenceOverview(activeCode),
-      ]);
-      setConferences(list);
-      setOverview(data);
-      setError(null);
-    } catch (err) {
-      const msg = extractErrorMessage(err, "后台同步会议统计失败");
-      pushToast({
-        tone: "warn",
-        title: "统计同步提醒",
-        detail: msg,
-      });
-    }
-  }, [activeCode, pushToast]);
+  const handleRefresh = useCallback(() => loadOverview(true), [loadOverview]);
+  const handleBoardChanged = useCallback(() => loadOverview(false), [loadOverview]);
 
   const handleQuickCheckin = useCallback(
     (code: string) => {
@@ -470,6 +480,7 @@ export default function App() {
             conferenceCode={conference.code}
             sessions={sessions}
             isOrganizerUnlocked={organizerUnlocked}
+            onUnauthorized={onUnauthorized}
             onRequestUnlock={handleRequestUnlock}
             onChanged={handleBoardChanged}
             onToast={pushToast}
@@ -478,10 +489,12 @@ export default function App() {
       case "registrations":
         return (
           <RegistrationsPanel
+            refreshSeq={refreshSeq}
             conferenceCode={conference.code}
             overviewCount={conference.stats.registration_count}
             checkedInCount={conference.stats.checked_in_count}
             isOrganizerUnlocked={organizerUnlocked}
+            onUnauthorized={onUnauthorized}
             onRequestUnlock={handleRequestUnlock}
             onChanged={handleBoardChanged}
             onToast={pushToast}
@@ -506,6 +519,7 @@ export default function App() {
             announcements={announcements}
             sessions={sessions}
             isOrganizerUnlocked={organizerUnlocked}
+            onUnauthorized={onUnauthorized}
             onRequestUnlock={handleRequestUnlock}
             onChanged={handleBoardChanged}
             onToast={pushToast}
@@ -728,6 +742,7 @@ export default function App() {
         overview={overview}
         contextLabel={museContextLabel}
         isOrganizerUnlocked={organizerUnlocked}
+        onUnauthorized={onUnauthorized}
         onRequestUnlock={handleRequestUnlock}
         onChanged={handleBoardChanged}
         onOpenBoard={handleMuseOpenBoard}
@@ -751,6 +766,7 @@ export default function App() {
       <CreateConferenceModal
         open={createConfOpen}
         onClose={() => setCreateConfOpen(false)}
+        onUnauthorized={onUnauthorized}
         onCreate={handleCreateConference}
       />
     </div>

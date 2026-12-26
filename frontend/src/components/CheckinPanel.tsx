@@ -12,7 +12,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { ApiError, submitCheckin } from "../api/client";
-import type { CheckinMethod, CheckinResult, RegistrationItem } from "../types";
+import type { CheckinMethod, CheckinResult, PublicRegistrationItem } from "../types";
 import {
   formatCheckinMethodLabel,
   formatDateTimeShort,
@@ -23,9 +23,9 @@ import type { PushToastInput } from "./ToastStack";
 
 export interface CheckinPanelProps {
   conferenceCode: string;
-  sampleRegistrations: RegistrationItem[];
+  sampleRegistrations: PublicRegistrationItem[];
   initialCode?: string;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<boolean>;
   onToast: (toast: PushToastInput) => void;
 }
 

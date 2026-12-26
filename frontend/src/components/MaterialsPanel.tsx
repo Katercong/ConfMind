@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   BookOpen,
@@ -42,8 +42,9 @@ export interface MaterialsPanelProps {
   announcements: AnnouncementItem[];
   sessions: SessionItem[];
   isOrganizerUnlocked: boolean;
+  onUnauthorized: (afterUnlock?: () => void) => void;
   onRequestUnlock: (afterUnlock?: () => void) => void;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<boolean>;
   onToast: (toast: PushToastInput) => void;
 }
 
@@ -77,13 +78,15 @@ export function MaterialsPanel({
   sessions,
   isOrganizerUnlocked,
   onRequestUnlock,
+  onUnauthorized,
   onChanged,
   onToast,
 }: MaterialsPanelProps) {
   const [subTab, setSubTab] = useState<SubTabId>("materials");
   const [categoryFilter, setCategoryFilter] = useState<MaterialCategoryFilter>("all");
   const [downloadDeltas, setDownloadDeltas] = useState<Record<number, number>>({});
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const inflight = useRef(new Set<number>());
+  const [downloadingIds, setDownloadingIds] = useState(new Set<number>());
 
   const [materialModalOpen, setMaterialModalOpen] = useState(false);
   const [matTitle, setMatTitle] = useState("");
@@ -173,25 +176,22 @@ export function MaterialsPanel({
   };
 
   const handleDownloadMaterial = async (item: MaterialItem) => {
-    if (downloadingId === item.id) return;
-    setDownloadingId(item.id);
+    if (inflight.current.has(item.id)) return;
+    if (!isSafeMaterialUrl(item.file_url)) {
+      onToast({ tone: "warn", title: "资料链接格式不受信任" });
+      return;
+    }
+    inflight.current.add(item.id);
+    setDownloadingIds(new Set(inflight.current));
     setDownloadDeltas((prev) => ({
       ...prev,
       [item.id]: (prev[item.id] ?? 0) + 1,
     }));
 
-    const trimmedUrl = item.file_url.trim();
-    const canOpenUrl =
-      isSafeMaterialUrl(trimmedUrl) &&
-      (trimmedUrl.startsWith("http://") ||
-        trimmedUrl.startsWith("https://") ||
-        trimmedUrl.startsWith("/"));
-
-    if (canOpenUrl && typeof window !== "undefined") {
-      window.open(trimmedUrl, "_blank", "noopener,noreferrer");
-    }
-
     try {
+      if (typeof window !== "undefined") {
+        window.open(item.file_url, "_blank", "noopener,noreferrer");
+      }
       await recordMaterialDownload(conferenceCode, item.id);
       await onChanged();
     } catch (err) {
@@ -211,14 +211,15 @@ export function MaterialsPanel({
         detail,
       });
     } finally {
-      setDownloadingId(null);
+      inflight.current.delete(item.id);
+      setDownloadingIds(new Set(inflight.current));
     }
   };
 
   const handleSubmitMaterial = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const title = matTitle.trim();
-    const fileUrl = matFileUrl.trim();
+    const fileUrl = matFileUrl;
     const fileSize = matFileSize.trim();
     const summary = matSummary.trim();
 
@@ -256,6 +257,7 @@ export function MaterialsPanel({
       await onChanged();
     } catch (err) {
       if (err instanceof ApiError && err.isUnauthorized) {
+        onUnauthorized();
         setMatError("主办方口令已失效，请重新解锁后再试。");
       } else if (err instanceof ApiError) {
         setMatError(err.detail || err.message);
@@ -302,6 +304,7 @@ export function MaterialsPanel({
       await onChanged();
     } catch (err) {
       if (err instanceof ApiError && err.isUnauthorized) {
+        onUnauthorized();
         setAnnError("主办方口令已失效，请重新解锁后再试。");
       } else if (err instanceof ApiError) {
         setAnnError(err.detail || err.message);
@@ -450,16 +453,16 @@ export function MaterialsPanel({
                         <button
                           type="button"
                           className="cm-btn cm-btn-sm"
-                          disabled={downloadingId === item.id}
+                          disabled={downloadingIds.has(item.id)}
                           onClick={() => handleDownloadMaterial(item)}
-                          title={safeUrl ? "记录下载并打开资料" : "记录下载次数"}
+                          title={safeUrl ? "记录下载并打开资料" : "资料链接格式不受信任"}
                         >
                           {safeUrl ? (
                             <ExternalLink size={13} aria-hidden="true" />
                           ) : (
                             <Download size={13} aria-hidden="true" />
                           )}
-                          <span>{downloadingId === item.id ? "处理中..." : "下载 / 查看"}</span>
+                          <span>{downloadingIds.has(item.id) ? "处理中..." : "下载 / 查看"}</span>
                         </button>
                       </div>
                     </article>

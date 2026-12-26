@@ -31,7 +31,7 @@ const question = ref(QUICK_QUESTIONS[0])
 const aiBusy = ref(false)
 const aiError = ref('')
 const aiResult = ref<AiAskResponse | null>(null)
-const downloadingId = ref<number | null>(null)
+const downloadingIds = ref(new Set<number>())
 
 const materials = computed(() => overview.value?.materials || [])
 const categories = computed(() => {
@@ -62,16 +62,20 @@ async function submitQuestion(preset?: string) {
 }
 
 async function handleMaterialOpen(item: MaterialItem) {
-  if (downloadingId.value === item.id) return
+  if (downloadingIds.value.has(item.id)) return
   if (!isSafeMaterialUrl(item.file_url)) {
     uni.showToast({ title: '资料链接格式不受信任', icon: 'none' })
     return
   }
 
-  downloadingId.value = item.id
+  downloadingIds.value.add(item.id)
   try {
     const updated = await downloadMaterial(item.id)
     const targetUrl = updated.file_url || item.file_url
+    if (!isSafeMaterialUrl(targetUrl)) {
+      uni.showToast({ title: '资料链接格式不受信任', icon: 'none' })
+      return
+    }
     uni.setClipboardData({
       data: targetUrl,
       success: () => {
@@ -85,7 +89,7 @@ async function handleMaterialOpen(item: MaterialItem) {
     const info = err as ApiErrorInfo
     uni.showToast({ title: info?.message || '记录查阅失败', icon: 'none' })
   } finally {
-    downloadingId.value = null
+    downloadingIds.value.delete(item.id)
   }
 }
 
@@ -221,7 +225,7 @@ onPullDownRefresh(async () => {
             class="cm-btn-ghost cm-btn-sm"
             @click="handleMaterialOpen(item)"
           >
-            {{ downloadingId === item.id ? '记录中…' : '查阅 / 复制链接' }}
+            {{ downloadingIds.has(item.id) ? '记录中…' : '查阅 / 复制链接' }}
           </text>
         </view>
       </view>

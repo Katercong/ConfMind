@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from confmind import schemas as m
-from confmind.ai import answer_question
+from confmind.ai import _redact, answer_question
 from confmind.schemas import (
     AiAskResponse,
     AnnouncementItem,
@@ -519,7 +519,7 @@ def get_conference_overview(db_path: str | Path, code: str) -> ConferenceOvervie
             ).fetchall()
         ]
         reg_rows = conn.execute(_REG_SQL + " ORDER BY r.id DESC", (code,))
-        registrations = [_row_to_registration(r) for r in reg_rows]
+        registrations = [m.PublicRegistrationOut(**dict(r)) for r in reg_rows]
         materials = [
             MaterialItem(**dict(r))
             for r in conn.execute(
@@ -563,7 +563,7 @@ def create_registration(
             )
 
         for _ in range(20):
-            candidate = f"CF-{secrets.randbelow(900000) + 100000}"
+            candidate = f"CF-{secrets.randbelow(899999) + 100000}"
             row = conn.execute(
                 """
                 INSERT INTO registrations
@@ -652,7 +652,7 @@ def perform_checkin(
             message=f"{reg['name']} 已于 {reg['checked_in_at']} 完成签到，本次未重复计数。"
             if already
             else f"{reg['name']} 签到成功！欢迎参加本场学术会议。",
-            registration=_row_to_registration(reg),
+            registration=m.PublicRegistrationOut(**dict(reg)),
             method=reg["method"],
             operator=reg["operator"],
             checked_in_at=reg["checked_in_at"],
@@ -918,7 +918,17 @@ def create_announcement(db_path, code, payload: m.AnnouncementCreate) -> Announc
 
 def answer_conference_question(db_path: str | Path, code: str, question: str) -> AiAskResponse:
     q = question.strip()
-    result = answer_question(get_conference_overview(db_path, code), q)
+    overview = get_conference_overview(db_path, code)
+    with open_read_connection(db_path) as conn:
+        contacts = [
+            row["contact"]
+            for row in conn.execute(
+                "SELECT contact FROM registrations WHERE conference_code=? "
+                "ORDER BY length(contact) DESC",
+                (code,),
+            )
+        ]
+    result = answer_question(overview, q, contacts)
     with write_transaction(db_path) as conn:
         conn.execute(
             """
@@ -927,7 +937,7 @@ def answer_conference_question(db_path: str | Path, code: str, question: str) ->
         """,
             (
                 code,
-                q,
+                _redact(q, contacts),
                 result.answer,
                 json.dumps(result.sources, ensure_ascii=False),
                 result.mode,

@@ -34,11 +34,30 @@ const busy = ref(false)
 const qrError = ref('')
 const resultFeedback = ref<{ ok: boolean; msg: string; status?: string } | null>(null)
 
+watch(
+  [activeConferenceCode, activeCheckinCode],
+  ([conference, code], [previousConference, previousCode]) => {
+    if (conference !== previousConference) resultFeedback.value = null
+    if (conference !== previousConference || !codeInput.value || codeInput.value === previousCode) {
+      codeInput.value = code
+    }
+  },
+  { immediate: true }
+)
+
 const qrPayload = computed(() =>
-  activeAttendee.value
+  activeAttendee.value && activeAttendee.value.status !== 'cancelled'
     ? buildQrPayload(activeConferenceCode.value, activeAttendee.value.checkin_code)
     : ''
 )
+
+function isCancelledCode(raw: string) {
+  const code = normalizeCheckinCode(raw)
+  return publicAttendees.value.some((item) => item.checkin_code === code && item.status === 'cancelled')
+}
+
+const defaultInput = computed(() => codeInput.value || activeAttendee.value?.checkin_code || '')
+const inputCancelled = computed(() => isCancelledCode(defaultInput.value))
 
 const statusMeta = computed(() =>
   activeAttendee.value
@@ -146,17 +165,18 @@ async function syncStatus() {
 }
 
 async function submitCheckin(explicitCode?: string) {
-  const raw = explicitCode ?? (codeInput.value || activeAttendee.value?.checkin_code || '')
-  const normalized = normalizeCheckinCode(raw)
-  if (!normalized || busy.value) return
+  const raw = explicitCode ?? defaultInput.value
+  if (busy.value || !normalizeCheckinCode(raw) || isCancelledCode(raw)) return
   busy.value = true
   resultFeedback.value = null
+  const originCode = activeConferenceCode.value
 
   try {
     const res = await checkinAttendeeCode(
       String(raw).trim(),
       String(raw).toUpperCase().startsWith('CONFMIND:') ? 'qr' : 'code'
     )
+    if (originCode !== activeConferenceCode.value) return
     resultFeedback.value = {
       ok: true,
       msg: res.already_checked_in
@@ -171,6 +191,7 @@ async function submitCheckin(explicitCode?: string) {
       setTimeout(drawPassQr, 40)
     })
   } catch (err) {
+    if (originCode !== activeConferenceCode.value) return
     const info = err as ApiErrorInfo
     resultFeedback.value = {
       ok: false,
@@ -183,11 +204,7 @@ async function submitCheckin(explicitCode?: string) {
 
 onShow(() => {
   initTheme()
-  void syncStatus().then(() => {
-    if (!codeInput.value && activeAttendee.value) {
-      codeInput.value = activeAttendee.value.checkin_code
-    }
-  })
+  void syncStatus()
 })
 
 onPullDownRefresh(async () => {
@@ -229,7 +246,7 @@ onPullDownRefresh(async () => {
 
       <view class="cm-ticket-cut" />
 
-      <view class="cm-ticket-body">
+      <view v-if="qrPayload" class="cm-ticket-body">
         <view class="cm-qr-frame">
           <canvas
             canvas-id="passQrCanvas"
@@ -303,7 +320,7 @@ onPullDownRefresh(async () => {
         placeholder="输入签到码或二维码载荷"
         :disabled="busy"
       />
-      <button class="cm-btn-primary mt-3 w-full" :disabled="busy" @click="submitCheckin()">
+      <button class="cm-btn-primary mt-3 w-full" :disabled="busy || inputCancelled" @click="submitCheckin()">
         {{ busy ? '核销中…' : '立即签到核销' }}
       </button>
 

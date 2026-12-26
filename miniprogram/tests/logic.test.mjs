@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+import * as vue from 'vue'
+import { compileScript, parse } from 'vue/compiler-sfc'
+import * as env from '../src/config/env.ts'
+import * as logic from '../src/utils/logic.js'
 import {
   buildQrPayload,
   detectSessionConflicts,
@@ -38,6 +43,248 @@ function collectSourceFiles(dir) {
   }
   return results
 }
+
+// Run the real store and Vue setup functions with isolated uni storage and controllable requests.
+function fixture(api = {}) {
+  const storage = new Map([[env.ACTIVE_CONF_STORAGE_KEY, 'A']])
+  const uni = {
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    showToast() {},
+    setClipboardData() {},
+  }
+  const modules = {
+    vue: { ...vue, nextTick() {} },
+    '@dcloudio/uni-app': { onShow() {}, onPullDownRefresh() {} },
+    qrcode: {},
+    '../config/env': env,
+    '../services/api': api,
+    '../../services/api': api,
+    '../utils/logic': logic,
+    '../../utils/logic': logic,
+    '../../composables/useTheme': { useTheme: () => ({ themeClass: vue.ref('') }) },
+  }
+  function load(filename) {
+    let source = fs.readFileSync(path.join(SRC_DIR, filename), 'utf8')
+    if (filename.endsWith('.vue')) {
+      source = compileScript(parse(source).descriptor, { id: filename }).content
+    }
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    })
+    const exports = {}
+    new Function('require', 'exports', 'uni', outputText)((id) => modules[id], exports, uni)
+    return exports
+  }
+  const store = load('composables/useConferenceStore.ts')
+  modules['../../composables/useConferenceStore'] = store
+  return {
+    ...store.useConferenceStore(),
+    uni,
+    saved: (key) => JSON.parse(storage.get(key)),
+    page: (name) => load('pages/' + name + '/index.vue').default.setup({}, { expose() {} }),
+  }
+}
+
+const attendee = (checkin_code, status = 'registered') => ({ checkin_code, status })
+const overview = (code, registrations = []) => ({ conference: { code }, registrations, sessions: [] })
+
+test('only the newest overview can replace state, including repeat loads for the same code', async () => {
+  const first = Promise.withResolvers()
+  const second = Promise.withResolvers()
+  const responses = [first.promise, second.promise]
+  const store = fixture({ fetchOverview: () => responses.shift() })
+  const old = store.loadOverview()
+  const current = store.loadOverview()
+  second.resolve(overview('A', [attendee('CF-100002')]))
+  await current
+  first.resolve(overview('A', [attendee('CF-100001')]))
+  await old
+  assert.equal(store.activeCheckinCode.value, 'CF-100002')
+})
+
+test('switching clears the old overview and stale errors cannot end a newer load', async () => {
+  const old = Promise.withResolvers()
+  const current = Promise.withResolvers()
+  const store = fixture({ fetchOverview: (code) => code === 'A' ? old.promise : current.promise })
+  store.overview.value = overview('A')
+  const stale = store.loadOverview()
+  const latest = store.switchConference('B')
+  old.reject(new Error('late A'))
+  await stale
+  assert.equal(store.errorMsg.value, '')
+  assert.equal(store.loading.value, true)
+  current.reject(new Error('failed B'))
+  await latest
+  assert.equal(store.errorMsg.value, 'failed B')
+  assert.equal(store.overview.value, null)
+})
+
+test('fallback conference selection loads its own overview when saved code no longer exists', async () => {
+  const store = fixture({ fetchConferences: async () => [{ code: 'B' }], fetchOverview: (code) => overview(code) })
+  await Promise.all([store.loadConferences(), store.loadOverview()])
+  assert.equal(store.activeConferenceCode.value, 'B')
+  assert.equal(store.overview.value?.conference.code, 'B')
+})
+
+test('an old conference list and overview cannot undo a user selection', async () => {
+  const list = Promise.withResolvers()
+  const old = Promise.withResolvers()
+  const store = fixture({
+    fetchConferences: () => list.promise,
+    fetchOverview: (code) => code === 'A' ? old.promise : overview(code),
+  })
+  const ready = Promise.all([store.loadConferences(), store.loadOverview()])
+  await store.switchConference('B')
+  list.resolve([{ code: 'A' }])
+  old.resolve(overview('A'))
+  await ready
+  assert.equal(store.activeConferenceCode.value, 'B')
+  assert.equal(store.overview.value.conference.code, 'B')
+})
+
+for (const action of ['registerAttendee', 'checkinAttendeeCode']) {
+  test(action + ' stores a late result only under the originating conference', async () => {
+    const pending = Promise.withResolvers()
+    const loads = []
+    const store = fixture({
+      createRegistration: () => pending.promise,
+      performCheckin: () => pending.promise,
+      fetchOverview: (code) => {
+        loads.push(code)
+        return overview(code)
+      },
+    })
+    const operation = store[action]('CF-100001')
+    await store.switchConference('B')
+    store.setActiveCheckinCode('CF-100002')
+    const registration = attendee('CF-100001')
+    pending.resolve(action === 'registerAttendee' ? registration : { registration })
+    await operation
+    assert.deepEqual(store.saved(env.CHECKIN_CODE_STORAGE_KEY), { A: 'CF-100001', B: 'CF-100002' })
+    assert.equal(store.activeCheckinCode.value, 'CF-100002')
+    assert.equal(store.stampBurstCode.value, '')
+    assert.deepEqual(loads, ['B'])
+  })
+}
+
+test('only a successful complete overview prunes bookmarks for its own conference', async () => {
+  let response
+  const store = fixture({ fetchOverview: () => response })
+  store.toggleBookmark(5)
+  response = overview('B')
+  await store.switchConference('B')
+  store.toggleBookmark(1)
+  store.toggleBookmark(2)
+  response = Promise.reject(new Error('offline'))
+  await store.loadOverview()
+  assert.deepEqual(store.activeBookmarkIds.value, [1, 2])
+  response = { conference: { code: 'B' } }
+  await store.loadOverview()
+  assert.deepEqual(store.activeBookmarkIds.value, [1, 2])
+  response = { ...overview('B'), sessions: [{ id: 2 }] }
+  await store.loadOverview()
+  assert.deepEqual(store.activeBookmarkIds.value, [2])
+  assert.deepEqual(store.saved(env.BOOKMARKS_STORAGE_KEY), { A: [5], B: [2] })
+  response = overview('B')
+  await store.loadOverview()
+  assert.deepEqual(store.saved(env.BOOKMARKS_STORAGE_KEY), { A: [5], B: [] })
+})
+
+test('checkin input tracks the last default while preserving an explicit manual code', async () => {
+  const store = fixture()
+  const page = store.page('checkin')
+  store.overview.value = overview('A', [attendee('CF-100001'), attendee('CF-100002')])
+  await vue.nextTick()
+  assert.equal(page.codeInput.value, 'CF-100001')
+  store.setActiveCheckinCode('CF-100002')
+  await vue.nextTick()
+  assert.equal(page.codeInput.value, 'CF-100002')
+  page.codeInput.value = 'CF-123456'
+  store.setActiveCheckinCode('CF-100001')
+  await vue.nextTick()
+  assert.equal(page.codeInput.value, 'CF-123456')
+})
+
+test('late page results cannot display another conference’s registration or checkin', async () => {
+  const store = fixture({
+    fetchOverview: (code) => overview(code, [attendee('CF-100002')]),
+    createRegistration: async () => attendee('CF-100001'),
+    performCheckin: async () => ({ registration: attendee('CF-100001'), message: 'ok' }),
+  })
+  const home = store.page('home')
+  const page = store.page('checkin')
+  Object.assign(home.regForm, { name: '测试', organization: 'PTU', contact: 'demo@example.org' })
+  await Promise.all([home.handleRegister(), page.submitCheckin('CF-100001'), store.switchConference('B')])
+  assert.equal(home.regFeedback.value, null)
+  assert.equal(page.resultFeedback.value, null)
+  assert.equal(page.codeInput.value, 'CF-100002')
+})
+
+test('switching clears old registration and checkin feedback, including a manual code', async () => {
+  const store = fixture({ fetchOverview: (code) => overview(code, [attendee('CF-100002')]) })
+  const home = store.page('home')
+  const page = store.page('checkin')
+  home.regFeedback.value = { ok: true, msg: 'CF-100001' }
+  page.resultFeedback.value = { ok: true, msg: 'CF-100001' }
+  page.codeInput.value = 'CF-123456'
+  await store.switchConference('B')
+  assert.equal(home.regFeedback.value, null)
+  assert.equal(page.resultFeedback.value, null)
+  assert.equal(page.codeInput.value, 'CF-100002')
+})
+
+test('cancelled tickets have no QR and cannot be checked in via a typed code or QR payload', async () => {
+  const calls = []
+  const store = fixture({ performCheckin: (code, payload) => calls.push(payload.checkin_code) })
+  store.overview.value = overview('A', [attendee('CF-100001', 'cancelled'), attendee('CF-100002')])
+  const page = store.page('checkin')
+  assert.equal(page.qrPayload.value, '')
+  await page.submitCheckin()
+  await page.submitCheckin('CONFMIND:A:CF-100001')
+  page.selectAttendee('CF-100002')
+  assert.equal(page.qrPayload.value, 'CONFMIND:A:CF-100002')
+  page.codeInput.value = ' cf-100001 '
+  await page.submitCheckin()
+  assert.deepEqual(calls, [])
+  await page.submitCheckin('CF-100002')
+  assert.deepEqual(calls, ['CF-100002'])
+})
+
+test('material download never copies an unsafe replacement URL', async () => {
+  let file_url = '//example.invalid/redirect'
+  const store = fixture({ recordMaterialDownload: () => ({ file_url }) })
+  const copied = []
+  store.uni.setClipboardData = ({ data }) => copied.push(data)
+  const { handleMaterialOpen } = store.page('materials')
+  const item = { id: 1, file_url: '/slides' }
+  await handleMaterialOpen(item)
+  file_url = 'HTTPS://example.invalid/slides'
+  await handleMaterialOpen(item)
+  assert.deepEqual(copied, [file_url])
+})
+
+test('interleaved material opens lock each ID independently and release after failure', async () => {
+  const calls = []
+  const first = Promise.withResolvers()
+  const store = fixture({
+    recordMaterialDownload: (code, id) => {
+      calls.push(id)
+      return id === 1 ? first.promise : { file_url: '/b' }
+    },
+  })
+  const { handleMaterialOpen } = store.page('materials')
+  const open = (id) => handleMaterialOpen({ id, file_url: '/slides' })
+  const a = open(1)
+  const b = open(2)
+  const duplicate = open(1)
+  await b
+  assert.deepEqual(calls, [1, 2])
+  first.reject(new Error('offline'))
+  await Promise.all([a, duplicate])
+  await open(1)
+  assert.deepEqual(calls, [1, 2, 1])
+})
 
 test('normalizeCheckinCode trims, uppercases, strips spaces and unwraps CONFMIND QR payloads', () => {
   assert.equal(normalizeCheckinCode('  cf-100 002 '), 'CF-100002')
@@ -91,6 +338,19 @@ test('toggleBookmarkId adds and removes unique session IDs', () => {
   assert.deepEqual(toggleBookmarkId([1, 2], 1), [2])
 })
 
+test('session conflicts use actual timestamps for mixed separators and offsets', () => {
+  const count = (start_time, end_time) => detectSessionConflicts([
+    { id: 1, start_time: '2026-06-18 09:00+08:00', end_time: '2026-06-18 10:00+08:00' },
+    { id: 2, start_time, end_time },
+  ], [1, 2]).length
+  assert.equal(count('2026-06-18T09:30+08:00', '2026-06-18T10:30+08:00'), 1)
+  assert.equal(count('2026-06-18T01:30Z', '2026-06-18T02:30Z'), 1)
+  assert.equal(count('2026-06-18 09:30Z', '2026-06-18 10:30Z'), 0)
+  assert.equal(count('2026-06-18T02:00Z', '2026-06-18T03:00Z'), 0)
+  assert.equal(count('2026-06-18 09:30+08:00', '2026-06-18 09:20+08:00'), 0)
+  assert.equal(count('上午场', '下午场'), 0)
+})
+
 test('detectSessionConflicts flags overlapping bookmarked sessions and ignores touching boundaries', () => {
   const sessions = [
     { id: 1, title: '主旨报告', start_time: '2026-06-18 09:00', end_time: '2026-06-18 10:00' },
@@ -131,6 +391,12 @@ test('formatMaterialCategory, formatAiModeLabel, and formatShortTimeRange work c
 })
 
 test('isSafeMaterialUrl accepts only safe relative or http(s) URLs', () => {
+  assert.equal(isSafeMaterialUrl('HtTPs://example.org:8080/file?q=x'), true)
+  for (const url of [
+    'https://', 'https:///docs', 'http://?q=x', 'https://:80', 'https://user@/',
+    ' https://example.org', 'http://example.org ', '/a b', '/a\\b', '/\x01', '/\x80',
+    'http://example.org\\file', 'https://example.org\n',
+  ]) assert.equal(isSafeMaterialUrl(url), false, JSON.stringify(url))
   assert.equal(isSafeMaterialUrl('https://example.com/slides.pdf'), true)
   assert.equal(isSafeMaterialUrl('http://127.0.0.1:8000/files/a.pdf'), true)
   assert.equal(isSafeMaterialUrl('/static/handbook.pdf'), true)

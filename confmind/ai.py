@@ -45,7 +45,7 @@ def _extract_keywords(question: str) -> list[str]:
 
 
 def build_offline_answer(
-    overview: ConferenceOverview, question: str
+    overview: ConferenceOverview, question: str, contacts: list[str]
 ) -> tuple[str, list[str], list[AiSourceCard]]:
     conf = overview.conference
     stats = conf.stats
@@ -53,7 +53,14 @@ def build_offline_answer(
     q = question.lower()
 
     def add(kind, title, detail, ref_id):
-        cards.append(AiSourceCard(kind=kind, title=title, detail=detail, ref_id=ref_id))
+        cards.append(
+            AiSourceCard(
+                kind=kind,
+                title=_redact(title, contacts),
+                detail=_redact(detail, contacts),
+                ref_id=ref_id,
+            )
+        )
 
     def matches(*words):
         return any(word in q for word in words)
@@ -112,24 +119,26 @@ _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
 _FORBIDDEN_SCHOOL_NAME = "\u8386\u7530\u5b66\u9662"
 
 
-def _redact(text, registrations):
+def _redact(text: str, contacts: list[str]) -> str:
     # 问题、公告等自由文本也可能重复报名联系方式，归一化后防御全角/空格/零宽字符绕过。
     text = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", text))
-    for reg in registrations:
-        contact = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", reg.contact))
+    for contact in contacts:
+        contact = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", contact))
         if not contact.strip():
             continue
         digits = re.sub(r"[\s().+-]", "", contact)
         if digits.isdecimal():
-            pattern = r"[\s().-]*".join(digits)
+            pattern = r"\+?" + r"[\s().+-]*".join(digits)
         else:
             pattern = r"\s*".join(map(re.escape, "".join(contact.split())))
         text = re.sub(pattern, "[已隐藏]", text, flags=re.IGNORECASE)
     return re.sub(r"[\w.+-]+@[\w.-]+|\+?\d(?:[ ()-]*\d){9,}", "[已隐藏]", text)
 
 
-def answer_question(overview: ConferenceOverview, question: str) -> AiAskResponse:
-    answer, sources, cards = build_offline_answer(overview, question)
+def answer_question(
+    overview: ConferenceOverview, question: str, contacts: list[str]
+) -> AiAskResponse:
+    answer, sources, cards = build_offline_answer(overview, question, contacts)
     result = AiAskResponse(answer=answer, sources=sources, source_cards=cards)
     key = os.getenv("CONFMIND_LLM_API_KEY", "").strip()
     if not key:
@@ -149,7 +158,7 @@ def answer_question(overview: ConferenceOverview, question: str) -> AiAskRespons
         },
         {
             "role": "user",
-            "content": _redact(f"会议事实：{answer}\n问题：{question}", overview.registrations),
+            "content": _redact(f"会议事实：{answer}\n问题：{question}", contacts),
         },
     ]
     try:
@@ -168,7 +177,7 @@ def answer_question(overview: ConferenceOverview, question: str) -> AiAskRespons
         if _FORBIDDEN_SCHOOL_NAME in content:
             raise ValueError
         content.encode("utf-8")
-        result.answer = content.strip()
+        result.answer = _redact(content.strip(), contacts)
         result.mode = "llm_augmented"
     except httpx.TimeoutException:
         result.fallback_reason = "llm_timeout"
