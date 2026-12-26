@@ -4,40 +4,70 @@
 
 原项目 `CampusMind 校园智答`（`D:\Univeristy`）按原方案“可自主细化”做成了通用校园生活管家。2026-12-26 正式群通知收紧口径：**必须严格从 4 个限定选题中选择一个**。团队拍板选择 **选题 3「学术会议会务服务系统」**，并新建独立本地目录 `D:\ConfMind` 与公开 GitHub 仓库 `https://github.com/Katercong/ConfMind` 开展干净重构，**不保留任何原校园管家业务代码**。
 
-## 2. 当前 v0.1 脚手架已就绪内容
+## 2. 当前已就绪内容（截至 `15fc765`）
 
-- **通用视觉资产（只读迁移自原项目）**：
-  - Web 紫霄建筑插画与吉祥物：`frontend/public/campus/`（日间/夜间双图自动切换）
-  - 小程序底栏双主题图标与吉祥物：`miniprogram/src/static/`
-  - 4 套 Web 皮肤（默认 `scholar` 闽派书院 / `sky` / `cream` / `midnight` 书院夜灯）与小程序双主题 CSS 变量
-- **可运行后端（`confmind/`）**：
-  - FastAPI + SQLite WAL + 外键约束，已建 7 张核心表（`conferences`、`sessions`、`registrations`、`checkins`、`materials`、`announcements`、`ai_messages`）
-  - 幂等写入演示会议 `PTU-2026`（`2026 PTU 人工智能与软件工程学术研讨会`，`is_demo=1`，全部虚构数据）
-  - 已实现健康检查、会议列表、会议总览、防重复报名（`409`）、幂等核销签到、资料列表、离线有据 AI 会务问答
-  - 后端单测（`tests/test_health_and_overview.py`）覆盖上述链路与 `PTU` 校名合规扫描
-- **可构建 Web 工作台脚手架（`frontend/`）**：React 19 + Vite 6 + Tailwind v4 + TypeScript，已接通总览 KPI、4 套主题切换、议程展示、快速核销签到、资料列表与 AI 问答
-- **可构建小程序脚手架（`miniprogram/`）**：Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`，4 个标签页（首页/议程/签到/资料与问答），已带 `tests/logic.test.mjs` 纯逻辑单测
+### 2.1 Phase 1 后端完整闭环（已完成，提交 `d554c55`）
+
+- **数据层与并发加固（`confmind/db.py`）**：
+  - SQLite WAL + 外键约束，已建 **8 张核心表**（`conferences`、`sessions`、`registrations`、`checkins`、`materials`、`announcements`、`ai_messages`、`registration_audits`）。
+  - 封装 `open_read_connection` 与 `write_transaction`（`BEGIN IMMEDIATE` + 有限抖动重试，并在 `finally` 强制关闭连接，避免 Windows 句柄泄漏与并发锁冲突）。
+  - 幂等写入演示会议 `PTU-2026`（`2026 PTU 人工智能与软件工程学术研讨会`，`is_demo=1`，全部虚构数据）。
+- **主办方轻量口令保护（`confmind/api.py`）**：
+  - 支持 `X-Organizer-Token: <token>` 或 `Authorization: Bearer <token>`（直接比较 `request.headers.raw` 字节以兼容中文/非 ASCII 口令），采用 `secrets.compare_digest` 常量时间比较。
+  - 口令解析优先级：显式参数 > 环境变量 `CONFMIND_ORGANIZER_TOKEN` > 默认演示口令 `ptu-demo-2026`。
+  - 提供 `POST /api/v1/organizer/verify`；原有参会端 / v0.1 公共接口保持免口令兼容。
+- **完整 REST API 能力（契约见 [spec-v1.md](spec-v1.md)）**：
+  - 会议与议程：创建会议、议程筛选（`track` / `q`）与增删改（严格限定 `conference_code`，删除议程保留关联资料并将 `session_id` 置空）。
+  - 报名管理与导出：筛选（`status` / `q`，转义 LIKE 通配符并注册确定性 `casefold` 支持 Unicode 与长词）、状态变更（`registered ↔ cancelled` 写入 `registration_audits`，已签到记录禁止取消返回 `409`）、UTF-8 BOM 防公式注入 CSV 导出（暴露 `Content-Disposition` 响应头）。
+  - 二维码与核销：`confmind/qr.py` 使用纯 Python `qrcode` + `struct`/`zlib` 输出 8-bit 灰度 PNG（载荷 `CONFMIND:{code}:{checkin_code}`，响应头 `Cache-Control: no-store`、`X-Checkin-Code`，无需 Pillow/PyPNG）；`POST .../checkins` 兼容原始签到码与二维码载荷并严格幂等（跨会议二维码返 `404`）。
+  - 资料与公告：发布资料（校验 `file_url` 安全前缀与 `session_id` 归属）、原子自增 `download_count`、公告查询与发布。
+  - 增强 AI 会务问答（`confmind/ai.py`）：保留离线有据模式并新增 `source_cards[]`；配置 `CONFMIND_LLM_API_KEY` 后可调用 OpenAI 兼容接口增强，请求前通过 NFKC 归一化与零宽字符剥离隐藏参会者 `contact` PII，超时/异常/违规文本自动回退离线模式并记录 `fallback_reason`。
+- **验证基线**：`uv run pytest -q`（**32 passed**，含 16 线程并发签到、12 线程重复/唯一报名、16 线程资料下载、取消 vs 签到竞态及 Codex 对抗式审查 TDD 修复）+ `uv run ruff check confmind tests` 零报错 + `PTU` 校名合规扫描全绿。
+
+### 2.2 前端交互产品原型 v2.2（已定稿，提交 `15fc765`）
+
+- **离线可交互原型文件**：[docs/prototypes/frontend-prototype.html](prototypes/frontend-prototype.html)（已修复弹出层 `×` 与内部按钮点击被内联 `stopPropagation()` 拦截的问题，可作为 Phase 2 / Phase 3 的直接视觉与交互规格基准）。
+- **已确认锁定的 Web 端设计决策（来自 `/grill-me` 与实操评审）**：
+  1. **视觉与 4 套皮肤**：保留 4 套皮肤（默认 `scholar` 闽派书院 / `sky` 晴空玻璃 / `cream` 暖阳手账 / `midnight` 书院夜灯），融合 `lucianlabs.dev/uxui-prompt` 触感壳层（外层画布留白 + `22px` 主面板 + `20px` 卡片 + 极细 `1px` 描边 + `max-width: 1240px` 居中对齐 + 底部留白防悬浮胶囊遮挡）。
+  2. **顶部横向弹簧导航栏**（已明确放弃左侧悬浮栏）：5 个分栏（总览看板 / 议程编排 / 报名名单 / 核销签到台 / 资料与公告）横排居中对齐，选中高亮块带水平 FLIP 弹簧滑动动效，移动端横向平滑滚动；「虚构模拟数据」提示低调置于导航栏右侧。
+  3. **总览「居中放大悬浮交互看板」**：在总览看板内点击 KPI 卡片、功能按钮（核销/议程/报名/资料/公告）或列表条目时，直接在总览上方缩放弹出宽幅交互看板（`min(960px, 95vw)`），操作后背后总览 KPI 与签到率圆环实时同步更新；看板右上角提供「展开为独立分栏」与 `90°` 旋转关闭按钮（支持 `Esc` 与直接点击遮罩关闭）。
+  4. **全套丝滑动效**：弹簧滑动指示块（FLIP）、卡片悬停微放大/按压回弹、交错入场动画、打孔电子票据 + 首次核销「已核销」朱砂印章落印动画（配可选 Web Audio 提示音）、底部毛玻璃 `Ctrl+K` 快捷命令胶囊（聚焦展宽，搜参会人/议程/快捷操作）、右下角堆叠弹簧 Toast（最多 3 条、悬停展开并暂停倒计时、自绘勾选图标）。严禁 `transition: all`，必须尊重 `prefers-reduced-motion`。
+  5. **Muse 风格 Web AI 助手侧栏（「智会 Muse」）**：带呼吸边距的 `24px` 圆角悬浮侧栏、专属星辉头像与脉动在线点、「文档」精读模式（无气泡）与「加宽 / 收窄」（`468px ↔ 620px`）切换、当前视图上下文挂载胶囊（可独立开关签到统计 / 议程 / 资料 / 公告检索范围）、欢迎态实时会务态势卡 + 2×2 Spaces 快捷空间（签到态势速报 / 议程与冲突巡检 / 草拟会务公告 / 资料与会场指引）、检索轨迹条、内嵌进度条/冲突提醒/来源跳转卡片、**Human-in-the-Loop 公告草稿人工审批卡片**（经主办方口令批准后调用 `POST .../announcements` 正式发布）、多行悬浮输入栏（`Enter` 发送、`Shift+Enter` 换行、精简 / 答辩详述风格、模拟回退开关）。
+- **小程序参会端联动原型**：已包含 4 标签页（首页在线报名防重、议程收藏与时间重叠冲突提示、电子参会证二维码与朱砂落印同步、资料查阅与 AI 问答）及宣纸 / 夜灯双主题。
+
+### 2.3 通用资产与构建脚手架
+
+- **视觉资产**：Web 紫霄建筑插画与吉祥物（`frontend/public/campus/`，日/夜双图）、小程序底栏双主题图标与吉祥物（`miniprogram/src/static/`）。
+- **基础脚手架**：`frontend/`（React 19 + Vite 6 + Tailwind v4 + TypeScript）与 `miniprogram/`（Uni-app Vue 3 + Tailwind 3 + `weapp-tailwindcss`）当前均可正常通过构建与基础单测。
 - **规范与契约**：[AGENTS.md](../AGENTS.md)、[README.md](../README.md)、[competition-requirements.md](competition-requirements.md)、[spec-v1.md](spec-v1.md)
 
-## 3. 分阶段开发路线图（建议在新对话按序推进）
+## 3. 分阶段开发路线图（新对话直接从 Phase 2.1 开始）
 
 ### Phase 1 · 后端完整闭环与并发加固（已完成）
-1. 补齐主办方端 CRUD：创建会议、议程增删改、报名列表筛选、报名状态变更、资料发布与下载计数、公告发布。
-2. 补齐实用会务能力：签到二维码 PNG 生成接口、参会与签到核对 CSV 花名册导出、主办方口令校验（轻量 Demo 安全边界，默认环境变量可配）。
-3. 增强 AI 会务问答：保持离线有据问答兜底，增加可选 OpenAI 兼容 LLM 接入与引用来源卡片。
-4. 补充单元测试与多线程并发签到/重复报名压测，确保 `pytest` 与 `ruff` 全绿。
+- 详见第 2.1 节；已提交并推送 `d554c55`。
 
-### Phase 2 · Web 主办方工作台（主视觉演示端）
-1. 拆分多视图工作台：会议总览看板（含签到率可视化）、议程编排管理、报名名单管理与 CSV 导出、现场扫码/输码核销签到台（带声音/状态反馈与实时列表）、资料分发与公告中心、AI 会务助手侧栏。
-2. 补齐新增/编辑弹窗、空状态、加载态、异常重试态，以及明确的“虚构演示数据”角标。
-3. 支持直接展示“参会端演示二维码 / 会议码 `PTU-2026`”，方便现场答辩双端联动。
+### Phase 2 · Web 主办方工作台（当前下一步 · 原型 v2.2 已定稿，直接落 React 生产代码）
+> 按子阶段拆分推进，**每完成一个子阶段立即通过全量测试构建并 commit + push 至 `origin/main`**。
+
+- **Phase 2.1 · 壳层、皮肤、API 客户端与主办方口令体系**：
+  1. 拆分 `frontend/src/` 模块目录（如 `types.ts`、`api/client.ts`、`theme.ts`、`index.css`、`components/`），严格对齐 [spec-v1.md](spec-v1.md) 字段名（`snake_case`）。
+  2. 落地 4 套皮肤 + Lucian 触感壳层（`max-width: 1240px` 居中对齐、显式属性过渡、`prefers-reduced-motion`）、顶部工具栏（会议切换、新建会议弹窗、口令解锁弹窗调用 `POST /api/v1/organizer/verify` 并在本地会话持有 token）、居中顶部横向 FLIP 弹簧导航栏、4 种界面态（加载骨架 / 空状态 / 异常重试 / 正常态）与堆叠弹簧 Toast。
+- **Phase 2.2 · 总览看板、4 大居中悬浮交互看板与业务闭环联调**：
+  1. 总览看板：集成紫霄日/夜建筑插画（`/campus/`）、参会端会议码 `PTU-2026` 与演示二维码展示、4 个可弹出看板的 KPI 卡片、签到率 SVG 环形图、身份分布条、近期议程与最新公告预览。
+  2. 4 个居中放大悬浮交互看板（右上角均支持「展开为独立分栏」、`90°` 旋转关闭、`Esc` 与 `e.target === e.currentTarget` 遮罩关闭）：
+     - **议程编排**：筛选/搜索、新增/编辑/删除弹窗（提示关联资料保留置空）。
+     - **报名名单与审核**：状态筛选/关键词搜索、新增报名（含 `409` 防重提示）、取消/恢复状态变更弹窗（填写原因与操作人写入审计流水，已签到锁定不可取消）、真实 CSV 下载（带 `X-Organizer-Token` 解析 `Content-Disposition`）、真实 `/qrcode` PNG 电子票据弹窗。
+     - **现场核销签到台**：兼容 `CF-XXXXXX` 与 `CONFMIND:` 二维码载荷、核销方式/工位、打孔电子票据 + 首次核销朱砂「已核销」落印动画 + Web Audio 提示音开关 + 实时核销流水 + 快捷测试样本按钮。
+     - **资料与公告中心**：分类筛选、发布资料（安全 URL 校验与关联议程）、原子下载计数自增、发布公告。
+- **Phase 2.3 · Muse 风格 AI 侧栏、底部 `Ctrl+K` 快捷胶囊与全量验收**：
+  1. 实现「智会 Muse」侧栏：实体头像与在线点、文档精读模式、加宽/收窄切换、视图上下文挂载胶囊、欢迎态实时态势卡 + 2×2 Spaces、检索轨迹条、内嵌进度条/冲突提醒/来源跳转卡片、公告草稿经主办方口令直连 `POST /api/v1/conferences/{code}/announcements` 审批发布，以及真实调用 `POST /api/v1/conferences/{code}/ai/ask`（正确展示 `mode` 与 `fallback_reason`）。
+  2. 实现底部毛玻璃 `Ctrl+K` 快捷搜索与命令胶囊（独立组件避免输入重渲染打断主视图）。
+  3. 同步更新 [README.md](../README.md)，通过全量后端/Web/小程序检查并提交推送。
 
 ### Phase 3 · 微信小程序参会端（随身补充端）
-1. **会议首页**：展示大会主视觉、倒计时/地点、实时公告与一键在线报名表单（防连点与字段校验）。
-2. **大会议程**：按专题/场地筛选，支持收藏“我的议程”并展示时间冲突提示。
-3. **参会签到**：展示本人电子参会证与动态签到码二维码（`canvas` 渲染），支持扫码/手动查询核销状态。
-4. **资料与问答**：按类别浏览/复制/打开会议资料（含下载计数），内置 AI 会务问答（可直接问议程时间、报告厅位置、签到规则和资料）。
-5. 补齐主题切换（书院宣纸 / 书院夜灯）与 `test:logic` 全覆盖测试，并在微信开发者工具实测。
+1. 先基于原型中的小程序视图确认是否有需要微调的细节；确认后再落 `miniprogram/src/` Uni-app 生产代码。
+2. 4 个标签页：会议首页（大会主视觉、公告、在线报名防连点校验）、大会议程（专题筛选、收藏「我的议程」与时间冲突提醒）、参会签到（本人电子参会证与 `canvas` 真可扫二维码、朱砂落印同步）、资料与问答（下载计数与 AI 会务问答）。
+3. 补齐宣纸 / 夜灯双主题切换与 `test:logic` 全覆盖测试，并在微信开发者工具实测。
 
 ### Phase 4 · 竞赛交付打包
 1. 参考 `D:\Univeristy\scripts\` 下的成熟自动化思路，按新项目重新编写演示视频分镜录制脚本（≤5 分钟、全程 `PTU`）与参数化 DOCX/PDF 作品说明文档生成脚本（严禁拷贝旧业务文案）。
@@ -46,7 +76,8 @@
 
 ## 4. 关键提醒
 
-- 严格遵守 [AGENTS.md](../AGENTS.md) 中的 `PTU` 校名红线，界面/代码/API/README 禁止出现 `莆田学院`。
+- 严格遵守 [AGENTS.md](../AGENTS.md) 中的 `PTU` 校名红线，界面 / 代码 / API / README / 原型禁止出现禁用中文校名。
 - 每次改动完成以及每完成一次阶段性任务（Phase / 子阶段 / 原型里程碑），都必须立即 commit 并推送至 `origin/main`，核实远端已包含最新提交。
-- 前端开发（Web 工作台与微信小程序端）进入新阶段或重大页面改造前，须先产出可交互产品原型供用户审阅确认，确认后再开展 React / Uni-app 生产代码实现与联调。
+- 前端开发（Web 工作台与微信小程序端）进入新阶段或重大页面改造前，须先产出可交互产品原型供用户审阅确认，确认后再开展 React / Uni-app 生产代码实现与联调（Phase 2 原型已定稿，Phase 3 若有大改请先确认原型）。
+- 后端如需补充接口或并发加固，可继续与本地 Codex CLI 协作（遵循 `codex-workflow.md`：锁契约 → TDD 抓漏 → 全绿验收）。
 - `D:\Univeristy` 原仓库仅作参考，不再往里提交新功能。
