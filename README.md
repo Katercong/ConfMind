@@ -92,4 +92,5 @@ cd miniprogram && npm run test:logic && npm run build:h5 && npm run build:mp-wei
 
 - [竞赛规则与交付需求](docs/competition-requirements.md)
 - [v1.0 接口与数据模型契约](docs/spec-v1.md)
+- [前端交互产品原型（Web 工作台 + 小程序预览）](docs/prototypes/frontend-prototype.html)
 - [新对话启动交接蓝图](docs/HANDOFF-START.md)
